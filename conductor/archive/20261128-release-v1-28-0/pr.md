@@ -13,7 +13,7 @@ This release PR is behavior-neutral: it bumps the version, updates release docum
 ## Release record
 
 - `package.json`: 1.27.0 → 1.28.0; the existing Vite define exposes the same version in the built shell.
-- `docs/release-notes-v1.28.0.md`: DRAFT notes for #109 → #110 → #111 in merge order, with Installation, Release Verification, Known Issues and `SKIPPED — accepted gap` device policy.
+- `docs/release-notes-v1.28.0.md`: FINAL notes for #109 → #110 → #111 in merge order, with Installation, Release Verification, Known Issues and `SKIPPED — accepted gap` device policy.
 - `README.md`: Documentation link and dated Releases row.
 - `docs/perf-baseline.md`: dated measured v1.28.0 candidate section; historical measurements preserved.
 - `scripts/measure-first-tap.mjs`: five-row grid geometry (`GRID_ROWS = 5`, `TILE_ROW_SPACING = 18`, `WIDE_BOARD_TOP = 108`) so candidate measurement matches the merged app.
@@ -50,5 +50,14 @@ CI remains authoritative. All required checks for PR #112 passed before track co
 - After merge, close issue #108 with a completion comment linking PR #110 and this release PR.
 - Tagging/deploy is a separate decision: merge approval does not authorize pushing `v1.28.0` or triggering Coolify.
 - Notes remain DRAFT until tag CI, deploy and live verification pass; only then may they become FINAL.
+
+## Post-merge ship completion (2026-11-30)
+
+- PR #112 is merged; clean `master` and `origin/master` were `4ed96ace5a686049b10b0f3ea8f984db37105875`.
+- Issue #108 was closed with the prepared completion comment linking PR #110 and PR #112.
+- Annotated tag object `1497a58086f2bc9f6c2b19d76b5e1b9bccbb6e0d` targets that merge commit and was pushed once as `v1.28.0`.
+- Master CI `46212620326` and tag CI `46392272693` passed all required quality/browser jobs; the tag run also passed Deploy to Coolify.
+- Live verification passed at `https://aby-little-lab.ansyar-world.top/`: HTTP 200, title `Aby's Little Lab`, shell `assets/index-B7LXOJIw.js`, embedded `1.28.0`, exact local/remote SHA-256 `38C975B5726894CE38926434C242894A677A32551139AD7E5C0B9DB736C715C3`, service-worker shell reference and manifest identity.
+- The notes are FINAL. Post-tag finalization is documentation/Conductor-only; the tag and runtime artifact are unchanged. Physical-device smoke remains `SKIPPED — accepted gap`.
 
 Refs #108. No screenshots are attached because this PR introduces no visual/runtime change; the release documents the already-merged parent-visible features.

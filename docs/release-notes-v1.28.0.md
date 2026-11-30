@@ -1,13 +1,13 @@
 # Release Notes - v1.28.0
 
-> Status: DRAFT
-> Tag: pending
+> Status: FINAL
+> Tag: v1.28.0 (`1497a580` → `4ed96ace`, 2026-11-30)
 > Base: v1.27.0 (`019a26cd`, 2026-11-27)
-> Date: 2026-11-28
+> Date: 2026-11-30
 
 Three PRs have merged since v1.27.0. All three are parent-visible: a 25th game called Repeat Machine, a hub-grid fix that keeps every tile visible and tappable on wide screens, and a per-profile narration pace control in Settings. The games, rules and controls are otherwise unchanged, and nothing new is asked of a child. Profiles, stickers, settings and saves carry over without migration.
 
-This remains a DRAFT. Candidate verification is measured and recorded below; CI, tag, deploy and live results are still pending, so no shipped version or production hash is claimed.
+The annotated `v1.28.0` tag targets merged `master` commit `4ed96ace`. Tag CI, the guarded Coolify deploy and live artifact verification passed; production serves `assets/index-B7LXOJIw.js`, embeds `1.28.0`, and matches the local SHA-256 exactly.
 
 ## What Shipped Since v1.27.0
 
@@ -37,36 +37,37 @@ Three PRs merged after v1.27.0, listed in merge order.
 
 ## Installation
 
-Nothing to install by hand: this release is the PWA shell plus its content-addressed chunks, served from the live URL after the tag deploy. Offline play uses the precached entries from the first visit. There is no storage migration: existing profiles, stickers, settings and saves carry over exactly as they were. Tag, deploy and live-build verification are pending for this draft, so no served version or shell hash is claimed yet.
+Nothing to install by hand: this release is the PWA shell plus its content-addressed chunks, served from the live URL after the tag deploy. Offline play uses the precached entries from the first visit. There is no storage migration: existing profiles, stickers, settings and saves carry over exactly as they were. The live shell is `assets/index-B7LXOJIw.js` with SHA-256 `38C975B5726894CE38926434C242894A677A32551139AD7E5C0B9DB736C715C3`, matching the local release build.
 
 ## Release Verification
 
-> **Candidate verified locally; ship gate pending.** Status remains DRAFT. The
-> integrated gate, headed first-tap measurement and four-project local browser
-> matrix passed. PR CI, the immutable tag, Coolify deploy and live verification
-> have not run yet.
+> **Verified and shipped.** Master CI, tag CI, the guarded Coolify deploy and
+> live artifact checks all passed. The annotated tag is immutable and production
+> matches the local release build.
 
+- Master CI: **PASS** — run [`46212620326`](https://github.com/mansyar/aby-little-lab/actions/runs/46212620326) passed Quality Gates, both Chromium shards, Firefox, WebKit, mobile Chromium and the Browser Journeys rollup. Deploy was skipped by design on the master push.
+- Tag and tag CI: **PASS** — annotated tag object `1497a58086f2bc9f6c2b19d76b5e1b9bccbb6e0d` targets `4ed96ace5a686049b10b0f3ea8f984db37105875`. Run [`46392272693`](https://github.com/mansyar/aby-little-lab/actions/runs/46392272693) passed Quality Gates, both Browser Journeys shards, the WebKit/Firefox/mobile Chromium engine matrix, the rollup and Deploy to Coolify.
+- Coolify deploy: **PASS** — the tag workflow completed the authenticated deploy webhook after the master-lineage and secret-presence guards.
+- Live artifact: **PASS** — `https://aby-little-lab.ansyar-world.top/` returned HTTP 200 with title `Aby's Little Lab`; `assets/index-B7LXOJIw.js` returned HTTP 200 as `application/javascript`, contained `1.28.0`, and matched local SHA-256 `38C975B5726894CE38926434C242894A677A32551139AD7E5C0B9DB736C715C3` over decompressed transfer bytes. `sw.js` returned 200 and names the served shell; `manifest.webmanifest` returned 200 with name `Aby's Little Lab` and short name `Aby Lab`.
 - Integrated gate: **PASS** — Biome checked 393 files; application and E2E TypeScript projects passed; Vitest passed 165 files / 3,559 tests; coverage reached 96.91 % statements, 90.23 % branches, 96.22 % functions and 98.06 % lines. Vite built 501 modules. Bundle, module-size, texture, PWA and docs validators all passed; the shell entry is 190.3 kB via `validate-bundle`, PWA validation is 16/0 with 55 chunks precached, and texture figures remain 76.42 / 321.00 MiB with ratio 0.238.
 - Boot and first tap: **PASS** — the corrected headed cold-control run recorded 50 cold / 0 warm samples, exactly 10 per game. Aggregate cold p95 response / finished / total was 40.9 / 32.4 / 265.2 ms, cold median total was 202.4 ms, and the worst cold total was 273.2 ms (Find the Word), inside the 400 ms gate. Boot median was 450.1 ms; 4×-throttled boot median was 1957.1 ms.
 - Browser matrix: **PASS after one caused rerun** — Chromium 30/30, WebKit 10/10, Firefox 10/10 and mobile Chromium 10/10, 60/60 total with zero local retries. The first attempt's single boot-toast timeout and the identical successful rerun are retained in the release track. This is local emulated-browser evidence; PR CI remains authoritative.
 - Physical-device coverage: **SKIPPED — accepted gap.** No physical iOS Safari, Android Chrome or Fire tablet pass is claimed. See [device-testing-checklist.md](device-testing-checklist.md).
-- Tag, deploy and live verification: pending. No tag commit, CI run, deploy, HTTP status, served version or shell hash is claimed here.
 
-Measured evidence is recorded in [the v1.28.0 performance-baseline section](perf-baseline.md#v1280-release-candidate-2026-11-28) and the release track's [integrated verification report](../conductor/archive/20261128-release-v1-28-0/verification/integrated.md).
+Measured evidence is recorded in [the v1.28.0 performance-baseline section](perf-baseline.md#v1280-release-candidate-2026-11-28), the release track's [integrated verification report](../conductor/archive/20261128-release-v1-28-0/verification/integrated.md), and the [post-merge ship evidence](../conductor/archive/20261128-release-v1-28-0/verification/phase-5.md).
 
 ## Known Issues
 
 The full list of known issues lives in the README's [Known Issues](../README.md#known-issues) section, and planned work lives in [conductor/roadmap.md §10](../conductor/roadmap.md#10-roadmap); nothing below duplicates either.
 
 - Physical iOS Safari, Android Chrome and Fire tablet behaviour remains an accepted gap; see [device-testing-checklist.md](device-testing-checklist.md). No physical-device pass is claimed.
-- Candidate verification is green locally; CI, tag, deploy and live verification remain pending while this document is DRAFT.
 
 ## Post-merge Ship Runbook
 
-This section records the exact post-merge sequence. Nothing below has happened
-yet: Status stays DRAFT, Tag stays pending, and every CI, deploy and live field
-stays pending until the ship evidence exists. Preparing this runbook authorizes
-no merge, tag, deploy or live action.
+This section records the completed post-merge sequence. Status is FINAL, the
+annotated tag is published, and every CI, deploy and live gate below has passed.
+The sequence remains here as the immutable release record; it authorizes no
+additional merge, tag move, deploy or runtime change.
 
 ### Merge and issue #108 closure
 
@@ -86,9 +87,9 @@ close #108 before the merge is confirmed.
 
 ### Authorized tag, deploy and live verification
 
-Tagging requires a separate explicit go-ahead. Do not infer it from the merge
-answer, and do not create, push, move or delete any tag before that go-ahead.
-Once it is given, perform these steps in order:
+Tagging required a separate explicit go-ahead; merge approval did not authorize
+it. The owner gave that go-ahead after the preflight was green, and the sequence
+was performed in this order:
 
 1. Merge the release PR with the configured `merge` method only after explicit
    approval and green required checks (Quality Gates and Browser Journeys),
@@ -104,18 +105,21 @@ Once it is given, perform these steps in order:
    equal, `sw.js` names the served shell, and `manifest.webmanifest` returns
    HTTP 200.
 
-Until steps 1–5 pass, all CI run IDs, the deploy/live URL, the served shell name
-and hash, the embedded version, and the service-worker/manifest results remain
-pending here. No shipped version or production hash is claimed by this draft.
+Steps 1–5 passed. The release PR was merged as PR #112, issue #108 was closed
+with the prepared evidence comment, clean merged `master` at `4ed96ace` was
+rebuilt locally, and annotated tag object `1497a580` was pushed once. Tag CI run
+`46392272693` and Coolify passed. Live verification confirmed HTTP 200, title,
+embedded version, exact shell hash, service-worker shell reference and manifest
+identity at `https://aby-little-lab.ansyar-world.top/`.
 
 ### FINAL notes and rollback
 
-The notes stay DRAFT until all ship evidence exists. Only when every step above
-passes may Status flip to FINAL and Tag to the annotated `v1.28.0` target, with
-the tag commit, CI run IDs, deploy/live URL, served shell/hash/version,
-service-worker and manifest results, and `SKIPPED — accepted gap` for physical
-devices recorded. Post-tag finalization is documentation/Conductor-only: it may
-not change runtime code, assets, dependencies, the tag or its target commit.
+All ship evidence exists, so Status is FINAL and Tag records the annotated
+`v1.28.0` target. The tag commit, CI run IDs, deploy/live URL, served
+shell/hash/version, service-worker and manifest results, and
+`SKIPPED — accepted gap` for physical devices are recorded above and in the
+archived ship evidence. Post-tag finalization is documentation/Conductor-only:
+it changes no runtime code, assets, dependencies, tag or target commit.
 
 Rollback rules:
 

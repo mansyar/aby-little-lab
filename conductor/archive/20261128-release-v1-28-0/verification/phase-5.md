@@ -5,7 +5,7 @@
 - Date: 2026-11-28
 - Branch: `chore/20261128-release-v1-28-0`
 - Phase base: `3127634fb07d0c8f0168832664c319502cf6c33d`
-- Result: **verified** — the exact post-merge runbook is recorded in the DRAFT notes; no external mutation or tag was performed.
+- Result: **verified** — the exact post-merge runbook was recorded before shipping; the later authorized ship execution is recorded in the final section.
 
 ## Scope and boundary
 
@@ -125,4 +125,28 @@ The primary independently reproduced the denied local tag check and ran the comp
 | `git -c core.whitespace=cr-at-eol diff --check` | exit 0, no whitespace errors. PASS. |
 | Exact ten-command `verify_phase` chain | exit 0 — Biome 393 files; app + e2e typecheck; 165 files / 3,559 tests; coverage 96.91 statements / 90.23 branches / 96.22 functions / 98.06 lines; build 501 modules; bundle, module-size, textures, PWA and docs validators all PASS. |
 
-The subagent's local-tag shell denial is therefore resolved by primary evidence. Phase 5 is accepted at checkpoint `532a7aae`; no external mutation occurred.
+The subagent's local-tag shell denial is therefore resolved by primary evidence. Phase 5 is accepted at checkpoint `532a7aae`; no external mutation occurred during that pre-ship phase.
+
+## Post-merge ship execution (2026-11-30)
+
+This section records the separately authorized post-merge operation. It does not
+rewrite the pre-ship phase evidence above.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Authorization | PASS | Owner selected **Close #108 and ship v1.28.0** after the pre-tag assessment. |
+| Issue #108 | PASS | Closed `2026-11-30T09:36:14Z` with the prepared completion comment linking PR #110 and release PR #112. |
+| Merged master preflight | PASS | Clean `master` and `origin/master` at `4ed96ace5a686049b10b0f3ea8f984db37105875`; no local or remote `v1.28.0` tag existed. |
+| Fresh local build | PASS | `package.json` 1.28.0; Vite built 501 modules; shell `assets/index-B7LXOJIw.js`; SHA-256 `38C975B5726894CE38926434C242894A677A32551139AD7E5C0B9DB736C715C3`; shell contains 1.28.0. |
+| Annotated tag | PASS | Tag object `1497a58086f2bc9f6c2b19d76b5e1b9bccbb6e0d` targets `4ed96ace5a686049b10b0f3ea8f984db37105875`; pushed once as `v1.28.0`; never moved, deleted or recreated. |
+| Master CI | PASS | Run [`46212620326`](https://github.com/mansyar/aby-little-lab/actions/runs/46212620326): Quality Gates, Chromium shards 1/2, Firefox, WebKit, mobile Chromium and Browser Journeys rollup succeeded; master-push deploy skipped by design. |
+| Tag CI | PASS | Run [`46392272693`](https://github.com/mansyar/aby-little-lab/actions/runs/46392272693): Quality Gates, both Chromium shards, WebKit, Firefox, mobile Chromium, Browser Journeys rollup and Deploy to Coolify succeeded. |
+| Coolify deploy | PASS | Tag workflow passed master-lineage and secret-presence guards, then completed the authenticated deploy webhook. |
+| Live root and shell | PASS | `https://aby-little-lab.ansyar-world.top/` returned HTTP 200 and title `Aby's Little Lab`. Literal asset URL returned HTTP 200, `application/javascript`, 194874 bytes, embedded `1.28.0`, and SHA-256 `38C975B5726894CE38926434C242894A677A32551139AD7E5C0B9DB736C715C3`, equal to the local build. Hash was measured on decompressed bytes via `curl --compressed`; an HTML SPA fallback was not accepted as JavaScript. |
+| Service worker and manifest | PASS | `sw.js` returned HTTP 200 and names `index-B7LXOJIw.js`; `manifest.webmanifest` returned HTTP 200 with name `Aby's Little Lab` and short name `Aby Lab`. |
+| Physical devices | SKIPPED — accepted gap | No physical iOS Safari, Android Chrome or Fire tablet pass is claimed. |
+| FINALization scope | PASS | Release notes and Conductor evidence only; no runtime code, assets, dependencies, tag or target commit changed. |
+
+Final live verification was recorded at `2026-11-30T09:49:18Z` under
+`.conductor/evidence/v1.28.0-ship/` (ignored raw evidence). The authoritative
+committed evidence is this section plus the FINAL release notes.
