@@ -66,6 +66,9 @@ pr:
   watch_ci: true
   watch_timeout_minutes: 15
   merge_method: "merge"
+agents:
+  phase: "opencode:opencode/muse-ember-1.1-free"
+  reviewer: "inherit"
 ```
 
 ## Development Commands

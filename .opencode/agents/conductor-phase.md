@@ -2,7 +2,7 @@
 description: Executes one Conductor phase, verifies it, and reports structured results. Use only from conductor-implement.
 mode: subagent
 color: "#4f8cff"
-model: opencode-go/hy4-flash-free
+model: opencode/muse-ember-1.1-free
 permissions:
   - action: "*"
     resource: "*"
