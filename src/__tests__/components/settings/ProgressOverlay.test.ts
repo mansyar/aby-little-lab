@@ -15,12 +15,16 @@ import {
 import { ADAPTIVE_DISABLED_LINE, ADAPTIVE_SPARSE_LINE } from "../../../game/adaptiveSummary";
 import { GAME_REGISTRY, stickerKeyForGame } from "../../../game/gameRegistry";
 import { summariseInsights } from "../../../game/insightsSummary";
+import type { ProfileV2 } from "../../../types";
 import {
   addProfile,
+  applyImport,
   earnSticker,
+  exportSave,
   getActiveProfile,
   getProfiles,
   recordGameResult,
+  resetProgress,
   setPlayTimeLimit,
   updateSettings,
 } from "../../../utils/storage";
@@ -714,6 +718,73 @@ describe("ProgressOverlay — sticker album page", () => {
     // Viewing p1 never activated it and never wrote to storage.
     expect(getActiveProfile().id).toBe("p2");
     expect(JSON.stringify(getProfiles())).toBe(profilesBefore);
+  });
+
+  it("shows every sticker unearned after resetProgress clears the active profile", () => {
+    earnSticker("shape-sorter");
+    earnSticker("animal-trace");
+
+    // The real reset path a parent's Reset confirm takes (storageProfiles).
+    resetProgress();
+
+    const overlay = new ProgressOverlay({
+      scene: new MockScene() as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+    goToAlbumPage(overlay);
+
+    expect(liveTexts(`0 of ${GAME_REGISTRY.length} stickers`)).toHaveLength(1);
+    expect(albumLabelsInOrder()).toEqual(GAME_REGISTRY.map((game) => game.label));
+    // No earned sticker image anywhere; every cell is a dashed empty slot.
+    expect(stickerImages()).toHaveLength(0);
+    expect(live().filter((obj) => obj.kind === "graphics")).toHaveLength(GAME_REGISTRY.length);
+    expect(liveTexts("Today")).toHaveLength(0);
+    expect(liveTexts("Yesterday")).toHaveLength(0);
+  });
+
+  it("reflects the merged stickers and earliest earned dates after a backup merge", () => {
+    // This device earned shape-sorter today (fixed clock: 9 Dec 2026 noon).
+    earnSticker("shape-sorter");
+
+    // A backup from another device holding the same profile: shape-sorter was
+    // earned there three days earlier, plus two stickers only that side has.
+    const incoming: ProfileV2 = JSON.parse(JSON.stringify(exportSave())) as ProfileV2;
+    const profile = incoming.profiles[0];
+    if (!profile) throw new Error("no profile to merge into");
+    profile.stickers["shape-sorter"] = {
+      earned: true,
+      earnedAt: new Date(2026, 11, 6, 8, 0, 0).toISOString(),
+    };
+    profile.stickers["animal-trace"] = {
+      earned: true,
+      earnedAt: new Date(2026, 11, 8, 8, 0, 0).toISOString(),
+    };
+    profile.stickers["pop-freeze"] = {
+      earned: true,
+      earnedAt: new Date(2026, 11, 7, 8, 0, 0).toISOString(),
+    };
+
+    expect(applyImport("merge", incoming, new Date(2026, 11, 9, 12, 0, 0))).toEqual({ ok: true });
+
+    const overlay = new ProgressOverlay({
+      scene: new MockScene() as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+    goToAlbumPage(overlay);
+
+    // The union of both sides' earned stickers, with the earliest stamp kept.
+    expect(liveTexts(`3 of ${GAME_REGISTRY.length} stickers`)).toHaveLength(1);
+    expect(stickerImageFor(stickerKeyForGame("shape-sorter"))).toBeDefined();
+    expect(stickerImageFor(stickerKeyForGame("animal-trace"))).toBeDefined();
+    expect(stickerImageFor(stickerKeyForGame("pop-freeze"))).toBeDefined();
+    expect(stickerImageFor(stickerKeyForGame("shadow-match"))).toBeUndefined();
+    expect(live().filter((obj) => obj.kind === "graphics")).toHaveLength(GAME_REGISTRY.length - 3);
+    expect(liveTexts("3d ago")).toHaveLength(1);
+    expect(liveTexts("Yesterday")).toHaveLength(1);
+    expect(liveTexts("2d ago")).toHaveLength(1);
+    expect(liveTexts("Today")).toHaveLength(0);
   });
 });
 
