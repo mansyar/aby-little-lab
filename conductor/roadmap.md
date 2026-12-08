@@ -30,7 +30,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-10 | Add a parent-facing sticker collection album in Progress | feature | low | — | 20261209-sticker-album | user |
 
 ## Dropped
 
