@@ -6,7 +6,7 @@
   "priority": "low",
   "depends_on": [],
   "created_at": "2026-12-08T18:30:26Z",
-  "updated_at": "2026-12-08T18:31:45Z",
+  "updated_at": "2026-12-08T18:39:40Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261209-sticker-album",
@@ -14,11 +14,11 @@
   "base_sha": "62ec794090ac4ecd969b79966bebadcce0051d4f",
   "progress": {
     "phases_total": 3,
-    "phases_verified": 0,
+    "phases_verified": 1,
     "tasks_total": 8,
-    "tasks_done": 0
+    "tasks_done": 2
   },
-  "last_checkpoint": null,
+  "last_checkpoint": "3fb2c48b253d59075e3bdd5287b3b5be2ffe5a12",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

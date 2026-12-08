@@ -14,15 +14,15 @@
 - **Covers:** FR-2, FR-3, FR-4, FR-5, FR-8; AC-2, AC-3, AC-4, AC-5, AC-10; NFR-1, NFR-2, NFR-5
 - **Touches:** `src/components/settings/stickerAlbum.ts` (new), `src/__tests__/components/settings/stickerAlbum.test.ts` (new)
 - **Verification:** `pnpm test -- --run src/__tests__/components/settings/stickerAlbum.test.ts && pnpm typecheck && pnpm check`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Album view-model builder** — covers: FR-2, FR-3, FR-8
-  - [ ] **P1.T1.1:** Build ordered cells from `GAME_REGISTRY` + the viewed profile's sticker record (`stickerKeyForGame` keys, labels, earned flags, relative earned-date labels via `progressLogic` semantics — omitted when `earnedAt` is null/invalid).
-  - [ ] **P1.T1.2:** Derive the earned/total header values, including the fresh-profile zero case.
-- [ ] **P1.T2: Album cell & grid rendering** — covers: FR-4, FR-5, NFR-2, NFR-3
-  - [ ] **P1.T2.1:** Earned cell — full-color sticker texture (`displayScale`), label, earned-date text.
-  - [ ] **P1.T2.2:** Unearned cell — dimmed dashed slot using the `EMPTY_SLOT_*` presentation constants, label, no date, touch-inert.
-  - [ ] **P1.T2.3:** Single-page grid geometry fitting the existing panel; all objects registered in the overlay lifecycle bucket.
+- [x] **P1.T1: Album view-model builder** — covers: FR-2, FR-3, FR-8
+  - [x] **P1.T1.1:** Build ordered cells from `GAME_REGISTRY` + the viewed profile's sticker record (`stickerKeyForGame` keys, labels, earned flags, relative earned-date labels via `progressLogic` semantics — omitted when `earnedAt` is null/invalid).
+  - [x] **P1.T1.2:** Derive the earned/total header values, including the fresh-profile zero case.
+- [x] **P1.T2: Album cell & grid rendering** — covers: FR-4, FR-5, NFR-2, NFR-3
+  - [x] **P1.T2.1:** Earned cell — full-color sticker texture (`displayScale`), label, earned-date text.
+  - [x] **P1.T2.2:** Unearned cell — dimmed dashed slot using the `EMPTY_SLOT_*` presentation constants, label, no date, touch-inert.
+  - [x] **P1.T2.3:** Single-page grid geometry fitting the existing panel; all objects registered in the overlay lifecycle bucket.
 
 ## Phase 2: Progress overlay integration
 
@@ -31,7 +31,7 @@
 - **Covers:** FR-1, FR-6, FR-7; AC-1, AC-6, AC-7; NFR-3
 - **Touches:** `src/components/settings/ProgressOverlay.ts`, `src/__tests__/components/settings/ProgressOverlay.test.ts`
 - **Verification:** `pnpm test -- --run src/__tests__/components/settings/ProgressOverlay.test.ts src/__tests__/components/settings/stickerAlbum.test.ts && pnpm typecheck && pnpm check`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Paging wiring** — covers: FR-1
   - [ ] **P2.T1.1:** Add the album as the final page in `render()`/page-count after the stats pages; `open()` still resets to Overview and `e2eState` reflects the new page count.
