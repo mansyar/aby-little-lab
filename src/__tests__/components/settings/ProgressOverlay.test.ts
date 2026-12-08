@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockFn } from "../../helpers/phaserMock";
 import { type MockObject, MockScene, mockRegistry } from "../../helpers/phaserMock";
 
@@ -8,17 +8,23 @@ vi.mock("phaser", async () => {
 });
 
 import { ProgressOverlay } from "../../../components/settings/ProgressOverlay";
+import {
+  ALBUM_STICKER_SIZE,
+  stickerAlbumCellPosition,
+} from "../../../components/settings/stickerAlbum";
 import { ADAPTIVE_DISABLED_LINE, ADAPTIVE_SPARSE_LINE } from "../../../game/adaptiveSummary";
-import { GAME_REGISTRY } from "../../../game/gameRegistry";
+import { GAME_REGISTRY, stickerKeyForGame } from "../../../game/gameRegistry";
 import { summariseInsights } from "../../../game/insightsSummary";
 import {
   addProfile,
+  earnSticker,
   getActiveProfile,
   getProfiles,
   recordGameResult,
   setPlayTimeLimit,
   updateSettings,
 } from "../../../utils/storage";
+import { displayScale } from "../../../utils/textureTiers";
 
 /** Registry objects whose destroy has not been called (current render). */
 function live(): MockObject[] {
@@ -91,6 +97,38 @@ function collectStatsLines(): string[] {
   return found;
 }
 
+/** Total pages: Overview + per-game pages (6 rows each) + the sticker album last. */
+const ALBUM_PAGE_COUNT = 1 + Math.ceil(GAME_REGISTRY.length / 6) + 1;
+
+/** Pages forward until the album (the final page) is showing. */
+function goToAlbumPage(overlay: ProgressOverlay): void {
+  let state = overlay.e2eState();
+  while (state && state.page < state.pageCount - 1) {
+    nextPage();
+    state = overlay.e2eState();
+  }
+}
+
+/** Earned-sticker images on the page currently drawn. */
+function stickerImages(): MockObject[] {
+  return live().filter(
+    (obj) => obj.kind === "image" && String(obj.args?.[2] ?? "").startsWith("sticker_"),
+  );
+}
+
+/** The earned-sticker image for one texture key, if drawn. */
+function stickerImageFor(textureKey: string): MockObject | undefined {
+  return stickerImages().find((obj) => obj.args?.[2] === textureKey);
+}
+
+/** Album cell labels on the current page, in the order they were drawn. */
+function albumLabelsInOrder(): string[] {
+  const labels = new Set<string>(GAME_REGISTRY.map((game) => game.label));
+  return live()
+    .filter((obj) => obj.kind === "text" && labels.has(String(obj.args?.[2] ?? "")))
+    .map((obj) => String(obj.args?.[2]));
+}
+
 beforeEach(() => {
   mockRegistry.length = 0;
   localStorage.clear();
@@ -111,9 +149,9 @@ describe("ProgressOverlay", () => {
     expect(panels()).toHaveLength(1);
     expect(liveTexts("Learning Progress")).toHaveLength(1);
     expect(liveTexts("X")).toHaveLength(1);
-    // 25 games over 6 rows per page -> 5 game pages behind the Overview.
-    expect(liveTexts("1 / 6")).toHaveLength(1);
-    expect(liveTexts("1 / 5")).toHaveLength(0);
+    // 25 games over 6 rows per page -> Overview + 5 game pages + album = 7.
+    expect(liveTexts("1 / 7")).toHaveLength(1);
+    expect(liveTexts("1 / 6")).toHaveLength(0);
     expect(rowIcons()).toHaveLength(0);
     expect(liveTexts("‹")).toHaveLength(1);
     expect(liveTexts("›")).toHaveLength(1);
@@ -215,22 +253,28 @@ describe("ProgressOverlay", () => {
     overlay.open();
 
     nextPage();
-    expect(liveTexts("2 / 6")).toHaveLength(1);
+    expect(liveTexts("2 / 7")).toHaveLength(1);
     expect(rowIcons()).toHaveLength(6);
 
     nextPage();
     nextPage();
     nextPage();
-    expect(liveTexts("5 / 6")).toHaveLength(1);
-    // 24 games still fill this page; the 25th spills onto the final page.
+    expect(liveTexts("5 / 7")).toHaveLength(1);
+    // 24 games still fill this page; the 25th spills onto the next page.
     expect(rowIcons()).toHaveLength(6);
 
     nextPage();
-    expect(liveTexts("6 / 6")).toHaveLength(1);
+    expect(liveTexts("6 / 7")).toHaveLength(1);
     expect(rowIcons()).toHaveLength(1);
 
+    // The sticker album is the final page, after every stats page.
     nextPage();
-    expect(liveTexts("6 / 6")).toHaveLength(1);
+    expect(liveTexts("7 / 7")).toHaveLength(1);
+    expect(rowIcons()).toHaveLength(0);
+    expect(liveTexts(`0 of ${GAME_REGISTRY.length} stickers`)).toHaveLength(1);
+
+    nextPage();
+    expect(liveTexts("7 / 7")).toHaveLength(1);
   });
 
   it("pages back from page 1 to the Overview", () => {
@@ -246,7 +290,7 @@ describe("ProgressOverlay", () => {
     expect(liveTexts(lines[0])).toHaveLength(0);
     previousPage();
 
-    expect(liveTexts("1 / 6")).toHaveLength(1);
+    expect(liveTexts("1 / 7")).toHaveLength(1);
     expect(rowIcons()).toHaveLength(0);
     for (const line of lines) expect(liveTexts(line)).toHaveLength(1);
   });
@@ -262,7 +306,7 @@ describe("ProgressOverlay", () => {
 
     previousPage();
 
-    expect(liveTexts("1 / 6")).toHaveLength(1);
+    expect(liveTexts("1 / 7")).toHaveLength(1);
     // No re-render happened: the live object count is unchanged.
     expect(live()).toHaveLength(before);
   });
@@ -426,7 +470,7 @@ describe("ProgressOverlay", () => {
 
     const opened = overlay.e2eState();
     expect(opened?.page).toBe(0);
-    expect(opened?.pageCount).toBe(6);
+    expect(opened?.pageCount).toBe(7);
     // The strings the page printed, captured as each text was created.
     expect(opened?.lines).toEqual([...statementLines()]);
     expect(opened?.prev).toEqual({ x: 402, y: 559 });
@@ -545,6 +589,134 @@ describe("ProgressOverlay", () => {
   });
 });
 
+describe("ProgressOverlay — sticker album page", () => {
+  // Fixed clock: stickers earned in these tests stamp "today" (9 Dec 2026),
+  // so the earned-date label is deterministic.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, 12, 0, 0));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows the album as the last page, complete and in registry order", () => {
+    earnSticker("shape-sorter");
+    const overlay = new ProgressOverlay({
+      scene: new MockScene() as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+
+    expect(overlay.e2eState()?.pageCount).toBe(ALBUM_PAGE_COUNT);
+
+    goToAlbumPage(overlay);
+
+    const state = overlay.e2eState();
+    expect(state?.page).toBe(ALBUM_PAGE_COUNT - 1);
+    expect(liveTexts(`${ALBUM_PAGE_COUNT} / ${ALBUM_PAGE_COUNT}`)).toHaveLength(1);
+    expect(rowIcons()).toHaveLength(0);
+    expect(liveTexts(`1 of ${GAME_REGISTRY.length} stickers`)).toHaveLength(1);
+    // One cell per registry game, drawn in registry order.
+    expect(albumLabelsInOrder()).toEqual(GAME_REGISTRY.map((game) => game.label));
+
+    // The earned sticker is drawn full-color at its cell; the rest are slots.
+    const earnedIndex = GAME_REGISTRY.findIndex((game) => game.gameId === "shape-sorter");
+    const textureKey = stickerKeyForGame("shape-sorter");
+    const image = stickerImageFor(textureKey);
+    if (!image) throw new Error("no earned sticker image");
+    const earnedPos = stickerAlbumCellPosition(earnedIndex, 512, 384);
+    expect(image.args?.[0]).toBe(earnedPos.x);
+    expect(image.args?.[1]).toBe(earnedPos.y);
+    expect(image.setTint).not.toHaveBeenCalled();
+    expect((image.setScale as MockFn).mock.calls[0]?.[0]).toBeCloseTo(
+      displayScale(textureKey, ALBUM_STICKER_SIZE),
+      5,
+    );
+    expect(liveTexts("Today")).toHaveLength(1);
+
+    const slotRings = live().filter((obj) => obj.kind === "graphics");
+    expect(slotRings).toHaveLength(GAME_REGISTRY.length - 1);
+    // No dashed slot sits on the earned cell; the first unearned cell has one.
+    for (const ring of slotRings) {
+      expect(ring.setPosition).not.toHaveBeenCalledWith(earnedPos.x, earnedPos.y);
+    }
+    const firstUnearnedPos = stickerAlbumCellPosition(earnedIndex + 1, 512, 384);
+    expect(slotRings[0]?.setPosition).toHaveBeenCalledWith(firstUnearnedPos.x, firstUnearnedPos.y);
+
+    // Re-opening always lands back on the Overview page.
+    overlay.open();
+    expect(overlay.e2eState()?.page).toBe(0);
+    expect(liveTexts(`1 of ${GAME_REGISTRY.length} stickers`)).toHaveLength(0);
+    expect(liveTexts(`1 / ${ALBUM_PAGE_COUNT}`)).toHaveLength(1);
+  });
+
+  it("follows the viewed-profile chip read-only, leaving active and storage untouched", () => {
+    earnSticker("shape-sorter"); // p1's sticker
+    addProfile("dog"); // p2 becomes the active profile
+    earnSticker("animal-trace"); // p2's sticker
+    const profilesBefore = JSON.stringify(getProfiles());
+    expect(getActiveProfile().id).toBe("p2");
+
+    const overlay = new ProgressOverlay({
+      scene: new MockScene() as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+    goToAlbumPage(overlay);
+
+    // The viewed profile is the active p2: only its sticker is earned.
+    expect(liveTexts(`1 of ${GAME_REGISTRY.length} stickers`)).toHaveLength(1);
+    expect(stickerImageFor(stickerKeyForGame("animal-trace"))).toBeDefined();
+    expect(stickerImageFor(stickerKeyForGame("shape-sorter"))).toBeUndefined();
+    expect(liveTexts("Today")).toHaveLength(1);
+
+    // Album cells are display-only: no interactive registration anywhere.
+    const cellLabels = new Set<string>(GAME_REGISTRY.map((game) => game.label));
+    const cellObjects = [
+      ...stickerImages(),
+      ...live().filter((obj) => obj.kind === "graphics"),
+      ...live().filter((obj) => obj.kind === "text" && cellLabels.has(String(obj.args?.[2] ?? ""))),
+    ];
+    expect(cellObjects.length).toBeGreaterThan(GAME_REGISTRY.length);
+    for (const obj of cellObjects) {
+      expect(obj.setInteractive).not.toHaveBeenCalled();
+      expect(obj.allHandlers).toHaveLength(0);
+    }
+
+    // Browsing away from and back to the album writes nothing.
+    previousPage();
+    nextPage();
+    expect(overlay.e2eState()?.page).toBe(ALBUM_PAGE_COUNT - 1);
+    expect(JSON.stringify(getProfiles())).toBe(profilesBefore);
+
+    // First chip sits at centerX − 28 (484, chip Y 189); the album follows p1.
+    const firstChip = live().find(
+      (obj) => obj.kind === "image" && obj.args?.[0] === 484 && obj.args?.[1] === 189,
+    );
+    if (!firstChip) throw new Error("no first chip");
+    tap(firstChip);
+
+    expect(overlay.e2eState()?.page).toBe(ALBUM_PAGE_COUNT - 1);
+    expect(liveTexts(`${ALBUM_PAGE_COUNT} / ${ALBUM_PAGE_COUNT}`)).toHaveLength(1);
+    expect(liveTexts(`1 of ${GAME_REGISTRY.length} stickers`)).toHaveLength(1);
+    expect(albumLabelsInOrder()).toEqual(GAME_REGISTRY.map((game) => game.label));
+    const shapeImage = stickerImageFor(stickerKeyForGame("shape-sorter"));
+    if (!shapeImage) throw new Error("no p1 sticker image");
+    const shapeIndex = GAME_REGISTRY.findIndex((game) => game.gameId === "shape-sorter");
+    const shapePos = stickerAlbumCellPosition(shapeIndex, 512, 384);
+    expect(shapeImage.args?.[0]).toBe(shapePos.x);
+    expect(shapeImage.args?.[1]).toBe(shapePos.y);
+    expect(stickerImageFor(stickerKeyForGame("animal-trace"))).toBeUndefined();
+    expect(liveTexts("Today")).toHaveLength(1);
+
+    // Viewing p1 never activated it and never wrote to storage.
+    expect(getActiveProfile().id).toBe("p2");
+    expect(JSON.stringify(getProfiles())).toBe(profilesBefore);
+  });
+});
+
 /** The static parent note kept on the per-game pages. */
 const STATIC_NOTE = "Difficulty adapts to your kid's recent answers · disable in Settings";
 
@@ -569,7 +741,7 @@ describe("ProgressOverlay — current band spread on the Overview", () => {
     expect(liveTexts(MIXED_NOTE)).toHaveLength(1);
     expect(liveTexts(STATIC_NOTE)).toHaveLength(0);
     for (const line of statementLines()) expect(liveTexts(line)).toHaveLength(1);
-    expect(liveTexts("1 / 6")).toHaveLength(1);
+    expect(liveTexts("1 / 7")).toHaveLength(1);
 
     // A game page keeps the static note and drops the spread readout.
     nextPage();
@@ -579,7 +751,7 @@ describe("ProgressOverlay — current band spread on the Overview", () => {
 
     previousPage();
     expect(liveTexts(MIXED_NOTE)).toHaveLength(1);
-    expect(liveTexts("1 / 6")).toHaveLength(1);
+    expect(liveTexts("1 / 7")).toHaveLength(1);
   });
 
   it("wraps the longest mixed note inside the card and leaves the per-game note alone", () => {

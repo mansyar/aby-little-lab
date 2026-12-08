@@ -234,3 +234,19 @@ export function drawStickerAlbum(
     }
   });
 }
+
+/**
+ * Builds the album from one profile's sticker record and draws it in a single
+ * call, so the overlay's paging wiring stays a one-line dispatch (the overlay
+ * is at its module-size budget; see `drawActivityStrip` for the same split).
+ * Read-only: the record is only read, never mutated.
+ */
+export function drawStickerAlbumPage(
+  view: StickerAlbumView,
+  centerX: number,
+  centerY: number,
+  stickers: Partial<Record<GameId, StickerData>> | null | undefined,
+  now: Date = new Date(),
+): void {
+  drawStickerAlbum(view, centerX, centerY, buildStickerAlbum(stickers, now));
+}

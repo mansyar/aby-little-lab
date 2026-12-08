@@ -32,6 +32,7 @@ import {
 } from "./primitives";
 import { ACCURACY_FILL_COLOR, drawActivityStrip } from "./progressActivity";
 import { bandLabel } from "./progressBand";
+import { drawStickerAlbumPage } from "./stickerAlbum";
 
 /** Mastery badge shown next to games with at least 3 wins. */
 const MASTERY_STAR = "★";
@@ -167,21 +168,17 @@ export class ProgressOverlay {
       .setInteractive();
     backdrop.on("pointerdown", () => this.close());
     this.deps.overlayObjects.push(backdrop);
-    this.deps.overlayObjects.push(
-      scene.add
-        .rectangle(centerX, centerY, PANEL_WIDTH, PANEL_HEIGHT, PANEL_COLOR)
-        .setStrokeStyle(4, OUTLINE_COLOR),
-    );
+    const panel = scene.add
+      .rectangle(centerX, centerY, PANEL_WIDTH, PANEL_HEIGHT, PANEL_COLOR)
+      .setStrokeStyle(4, OUTLINE_COLOR);
+    this.deps.overlayObjects.push(panel);
     this.deps.overlayObjects.push(
       scene.add
         .text(
           centerX,
           centerY - 250,
           "Learning Progress",
-          textStyle({
-            color: "#2d3748",
-            fontSize: "36px",
-          }),
+          textStyle({ color: "#2d3748", fontSize: "36px" }),
         )
         .setOrigin(0.5),
     );
@@ -191,10 +188,7 @@ export class ProgressOverlay {
         centerX + PANEL_WIDTH / 2 - 32,
         centerY - 250,
         "X",
-        textStyle({
-          color: "#2d3748",
-          fontSize: "32px",
-        }),
+        textStyle({ color: "#2d3748", fontSize: "32px" }),
       )
       .setOrigin(0.5);
     // Custom hit areas are tested in the engine frame: InputManager adds the
@@ -317,7 +311,7 @@ export class ProgressOverlay {
       }
     }
 
-    const pageCount = OVERVIEW_PAGES + Math.ceil(PROGRESS_ROWS.length / PROGRESS_PAGE_SIZE);
+    const pageCount = OVERVIEW_PAGES + Math.ceil(PROGRESS_ROWS.length / PROGRESS_PAGE_SIZE) + 1;
     this.deps.overlayObjects.push(
       scene.add
         .text(
@@ -365,6 +359,10 @@ export class ProgressOverlay {
     addPageChevron("‹", centerX - 110, -1);
     addPageChevron("›", centerX + 110, 1);
     this.pageCount = pageCount;
+
+    if (this.page === pageCount - 1) {
+      drawStickerAlbumPage(this.deps, centerX, centerY, viewedProfile.stickers);
+    }
 
     drawActivityStrip(
       { scene, overlayObjects: this.deps.overlayObjects },
