@@ -50,7 +50,7 @@ export interface StickerAlbumModel {
   readonly headerLabel: string;
 }
 
-/** Columns in the single-page grid (25 games fill 7 x 7 x 7 x 4 rows). */
+/** Columns in the single-page grid (25 games fill 7 columns × 4 rows). */
 export const ALBUM_COLUMNS = 7;
 /** Display size of a cell's sticker texture or empty-slot ring (px). */
 export const ALBUM_STICKER_SIZE = 28;

@@ -7,6 +7,7 @@ vi.mock("phaser", async () => {
   return createPhaserModuleMock().module;
 });
 
+import { OUTLINE_COLOR } from "../../../components/settings/primitives";
 import {
   ALBUM_COLUMNS,
   ALBUM_ROW_PITCH,
@@ -206,7 +207,7 @@ describe("drawStickerAlbum", () => {
     if (!ring) throw new Error("no empty-slot ring");
     expect(ring.lineStyle).toHaveBeenCalledWith(
       EMPTY_SLOT_LINE_WIDTH,
-      expect.any(Number),
+      OUTLINE_COLOR,
       EMPTY_SLOT_ALPHA,
     );
     expect(ring.beginPath).toHaveBeenCalledTimes(EMPTY_SLOT_DASH_COUNT);
