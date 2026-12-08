@@ -31,15 +31,15 @@
 - **Covers:** FR-1, FR-6, FR-7; AC-1, AC-6, AC-7; NFR-3
 - **Touches:** `src/components/settings/ProgressOverlay.ts`, `src/__tests__/components/settings/ProgressOverlay.test.ts`
 - **Verification:** `pnpm test -- --run src/__tests__/components/settings/ProgressOverlay.test.ts src/__tests__/components/settings/stickerAlbum.test.ts && pnpm typecheck && pnpm check`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Paging wiring** — covers: FR-1
-  - [ ] **P2.T1.1:** Add the album as the final page in `render()`/page-count after the stats pages; `open()` still resets to Overview and `e2eState` reflects the new page count.
-- [ ] **P2.T2: Viewed-profile data path** — covers: FR-7
-  - [ ] **P2.T2.1:** Read the viewed profile's stickers via `getProfiles()` (the `BackupPanel` precedent); chip switches re-render the album without mutating the active profile.
-- [ ] **P2.T3: Component tests** — covers: FR-1, FR-6, FR-7
-  - [ ] **P2.T3.1:** Gate → album as last page; cell completeness/order; earned vs unearned presentation.
-  - [ ] **P2.T3.2:** Chip isolation between profiles; album cells touch-inert and storage/active-profile unchanged after browsing.
+- [x] **P2.T1: Paging wiring** — covers: FR-1
+  - [x] **P2.T1.1:** Add the album as the final page in `render()`/page-count after the stats pages; `open()` still resets to Overview and `e2eState` reflects the new page count.
+- [x] **P2.T2: Viewed-profile data path** — covers: FR-7
+  - [x] **P2.T2.1:** Read the viewed profile's stickers via `getProfiles()` (the `BackupPanel` precedent); chip switches re-render the album without mutating the active profile.
+- [x] **P2.T3: Component tests** — covers: FR-1, FR-6, FR-7
+  - [x] **P2.T3.1:** Gate → album as last page; cell completeness/order; earned vs unearned presentation.
+  - [x] **P2.T3.2:** Chip isolation between profiles; album cells touch-inert and storage/active-profile unchanged after browsing.
 
 ## Phase 3: Consistency proof, docs & full verification
 
@@ -48,7 +48,7 @@
 - **Covers:** FR-9, FR-10; AC-8, AC-9, AC-10; NFR-1, NFR-4, NFR-5
 - **Touches:** album/overlay tests, `conductor/product.md`, `docs/PRD.md`, `docs/TDD.md` (only the sections enumerating Progress pages/stickers)
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Reset & backup consistency tests** — covers: FR-9, FR-10
   - [ ] **P3.T1.1:** After `resetProgress()`, the album shows 0-of-N with every slot unearned.
