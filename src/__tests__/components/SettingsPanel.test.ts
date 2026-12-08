@@ -174,6 +174,7 @@ interface MockGameObject {
 
 interface MockScene {
   add: {
+    graphics: MockFn;
     image: MockFn;
     rectangle: MockFn;
     text: MockFn;
@@ -215,6 +216,17 @@ function createGameObject(): MockGameObject {
   object.setText.mockReturnValue(object);
   object.setX.mockReturnValue(object);
   return object;
+}
+
+/** A graphics double for the album page's dashed empty-slot rings. */
+function createGraphicsObject(): MockGameObject {
+  return Object.assign(createGameObject(), {
+    arc: vi.fn(),
+    beginPath: vi.fn(),
+    lineStyle: vi.fn(),
+    setPosition: vi.fn(),
+    strokePath: vi.fn(),
+  });
 }
 
 /** Counts how many handlers were registered for an event on a mock object. */
@@ -397,6 +409,7 @@ function findImagesByTexture(scene: MockScene, texture: string): MockGameObject[
 function createScene(): MockScene {
   return {
     add: {
+      graphics: vi.fn(() => createGraphicsObject()),
       image: vi.fn(() => createGameObject()),
       // Captures constructor args so geometry-based assertions can identify shapes.
       rectangle: vi.fn((...args: unknown[]) => {
@@ -2336,7 +2349,7 @@ describe("SettingsPanel progress report", () => {
     expect(findImagesByTexture(scene, PROFILE_AVATAR_TEXTURES.cat).length).toBe(1);
     // The overlay opens on the Overview page: its three statements, the page
     // counter over the extra page, and the 7-day strip.
-    expect(findTextByLabel(scene, "1 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "1 / 7")).toBeDefined();
     expect(findTextByLabel(scene, "Last 7 days · 0 plays")).toBeDefined();
     // Activity strip bars are 24px wide; the toggle knobs are 24×24 squares.
     const bars = scene.add.rectangle.mock.calls.filter((call) => call[2] === 24 && call[3] !== 24);
@@ -2417,25 +2430,25 @@ describe("SettingsPanel progress report", () => {
     expect(findTextByLabel(scene, "Shape Sorter")).toBeUndefined();
     expect(findTextByLabel(scene, "Color Match")).toBeUndefined();
     expect(findTextByLabel(scene, "Story Order")).toBeUndefined();
-    expect(findTextByLabel(scene, "1 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "1 / 7")).toBeDefined();
 
     triggerPointerdown(nextChevron() as MockGameObject);
     const pageOneRow = findTextByLabel(scene, "Shape Sorter") as MockGameObject;
-    expect(findTextByLabel(scene, "2 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "2 / 7")).toBeDefined();
     expect(pageOneRow).toBeDefined();
     expect(findTextByLabel(scene, "Pattern Builder")).toBeUndefined();
     expect(findTextByLabel(scene, "Color Match")).toBeUndefined();
 
     triggerPointerdown(nextChevron() as MockGameObject);
     expect(pageOneRow.destroy).toHaveBeenCalled();
-    expect(findTextByLabel(scene, "3 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "3 / 7")).toBeDefined();
     expect(findTextByLabel(scene, "Pattern Builder")).toBeDefined();
     expect(findTextByLabel(scene, "First Sounds")).toBeDefined();
     expect(findTextByLabel(scene, "Color Match")).toBeUndefined();
     expect(findTextByLabel(scene, "Take Away")).toBeUndefined();
 
     triggerPointerdown(nextChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "4 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "4 / 7")).toBeDefined();
     expect(findTextByLabel(scene, "Color Match")).toBeDefined();
     expect(findTextByLabel(scene, "Add It Up")).toBeDefined();
     expect(findTextByLabel(scene, "Take Away")).toBeDefined();
@@ -2443,7 +2456,7 @@ describe("SettingsPanel progress report", () => {
     expect(findTextByLabel(scene, "Story Order")).toBeUndefined();
 
     triggerPointerdown(nextChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "5 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "5 / 7")).toBeDefined();
     expect(findTextByLabel(scene, "Decode It")).toBeDefined();
     expect(findTextByLabel(scene, "Number Order")).toBeDefined();
     expect(findTextByLabel(scene, "Feelings Faces")).toBeDefined();
@@ -2455,30 +2468,35 @@ describe("SettingsPanel progress report", () => {
     // The 25th game spills onto one final row of its own.
     const finalPageMark = scene.add.text.mock.calls.length;
     triggerPointerdown(nextChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "6 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "6 / 7")).toBeDefined();
     expect(findTextByLabel(scene, "Repeat Machine")).toBeDefined();
     const finalPageRows = scene.add.text.mock.calls
       .slice(finalPageMark)
       .filter((call) => call[0] === 354 && call[3]?.fontSize === "30px");
     expect(finalPageRows).toHaveLength(1);
 
-    // The last page clamps instead of wrapping around.
+    // The sticker album is the last page and clamps instead of wrapping.
     triggerPointerdown(nextChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "6 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "7 / 7")).toBeDefined();
+    triggerPointerdown(nextChevron() as MockGameObject);
+    expect(findTextByLabel(scene, "7 / 7")).toBeDefined();
 
     // Previous pages walk back to the Overview, which also clamps.
     triggerPointerdown(prevChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "5 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "6 / 7")).toBeDefined();
+    expect(findTextByLabel(scene, "Repeat Machine")).toBeDefined();
     triggerPointerdown(prevChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "4 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "5 / 7")).toBeDefined();
     triggerPointerdown(prevChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "3 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "4 / 7")).toBeDefined();
     triggerPointerdown(prevChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "2 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "3 / 7")).toBeDefined();
     triggerPointerdown(prevChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "1 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "2 / 7")).toBeDefined();
     triggerPointerdown(prevChevron() as MockGameObject);
-    expect(findTextByLabel(scene, "1 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "1 / 7")).toBeDefined();
+    triggerPointerdown(prevChevron() as MockGameObject);
+    expect(findTextByLabel(scene, "1 / 7")).toBeDefined();
   });
 
   it("shows Story Order as the 22nd row, reading its own progress record", () => {
@@ -2491,7 +2509,7 @@ describe("SettingsPanel progress report", () => {
       triggerPointerdown(findTextByLabel(scene, "›") as MockGameObject);
     }
 
-    expect(findTextByLabel(scene, "5 / 6")).toBeDefined();
+    expect(findTextByLabel(scene, "5 / 7")).toBeDefined();
     expect(findTextByLabel(scene, "Story Order")).toBeDefined();
     expect(findTextByLabel(scene, "Feelings Faces")).toBeDefined();
     // Exactly one row reports a play: story-order's own record.
@@ -2949,7 +2967,7 @@ describe("SettingsPanel affordance cohesion", () => {
     new SettingsPanel(scene as never);
     triggerPointerdown(findTextByLabel(scene, "Progress") as MockGameObject);
 
-    const pageLabel = () => findLastTextByLabel(scene, "1 / 6");
+    const pageLabel = () => findLastTextByLabel(scene, "1 / 7");
     expect(pageLabel()).toBeDefined();
 
     // The ambiguous single More/Back button is gone.
@@ -2966,20 +2984,23 @@ describe("SettingsPanel affordance cohesion", () => {
     triggerPointerdown(next);
     triggerPointerdown(next);
     triggerPointerdown(next);
-    expect(findLastTextByLabel(scene, "5 / 6")).toBeDefined();
+    expect(findLastTextByLabel(scene, "5 / 7")).toBeDefined();
     triggerPointerdown(next);
-    expect(findLastTextByLabel(scene, "6 / 6")).toBeDefined();
+    expect(findLastTextByLabel(scene, "6 / 7")).toBeDefined();
     triggerPointerdown(next);
-    expect(findLastTextByLabel(scene, "6 / 6")).toBeDefined(); // clamped
+    expect(findLastTextByLabel(scene, "7 / 7")).toBeDefined();
+    triggerPointerdown(next);
+    expect(findLastTextByLabel(scene, "7 / 7")).toBeDefined(); // clamped
 
     triggerPointerdown(prev);
     triggerPointerdown(prev);
     triggerPointerdown(prev);
     triggerPointerdown(prev);
     triggerPointerdown(prev);
-    expect(findLastTextByLabel(scene, "1 / 6")).toBeDefined();
     triggerPointerdown(prev);
-    expect(findLastTextByLabel(scene, "1 / 6")).toBeDefined(); // clamped
+    expect(findLastTextByLabel(scene, "1 / 7")).toBeDefined();
+    triggerPointerdown(prev);
+    expect(findLastTextByLabel(scene, "1 / 7")).toBeDefined(); // clamped
   });
 
   it("highlights the viewed profile in the progress report", () => {

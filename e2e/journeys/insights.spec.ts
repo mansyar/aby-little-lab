@@ -140,7 +140,7 @@ test("a parent reads the three insight statements on the first Progress page", a
 
   const overview = await progressState(page);
   if (!overview) throw new Error("the Progress overlay closed before it was read");
-  expect(overview.pageCount).toBe(6);
+  expect(overview.pageCount).toBe(7);
 
   const lines = overview.lines;
   expect(lines, "the Overview should print all three statements").toHaveLength(3);

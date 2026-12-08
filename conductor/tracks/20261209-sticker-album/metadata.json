@@ -1,0 +1,31 @@
+{
+  "id": "20261209-sticker-album",
+  "title": "Add a parent-facing sticker collection album in Progress",
+  "type": "feature",
+  "status": "in_review",
+  "priority": "low",
+  "depends_on": [],
+  "created_at": "2026-12-08T18:30:26Z",
+  "updated_at": "2026-12-08T19:00:46Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261209-sticker-album",
+  "base_branch": "master",
+  "base_sha": "62ec794090ac4ecd969b79966bebadcce0051d4f",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 8,
+    "tasks_done": 8
+  },
+  "last_checkpoint": "13d2ba5247bb9c491a62659691f67cca9b48ebab",
+  "review_verdict": "approve_with_fixes — no blockers; two low findings fixed (d852f02c)",
+  "review_rounds": 1,
+  "doc_sync": "done",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/114",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": null,
+  "archive_path": null
+}
