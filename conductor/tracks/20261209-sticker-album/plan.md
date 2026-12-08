@@ -48,12 +48,12 @@
 - **Covers:** FR-9, FR-10; AC-8, AC-9, AC-10; NFR-1, NFR-4, NFR-5
 - **Touches:** album/overlay tests, `conductor/product.md`, `docs/PRD.md`, `docs/TDD.md` (only the sections enumerating Progress pages/stickers)
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Reset & backup consistency tests** — covers: FR-9, FR-10
-  - [ ] **P3.T1.1:** After `resetProgress()`, the album shows 0-of-N with every slot unearned.
-  - [ ] **P3.T1.2:** After a backup import/merge fixture, earned cells and dates reflect the merged stickers.
-- [ ] **P3.T2: Documentation sync** — covers: NFR-5
-  - [ ] **P3.T2.1:** Update the sticker/progress descriptions in `conductor/product.md` and any Progress-page inventory in `docs/PRD.md`/`docs/TDD.md`.
-- [ ] **P3.T3: Full verification** — covers: NFR-4, NFR-5
-  - [ ] **P3.T3.1:** Run the configured verification chain and smoke layer; confirm the module-size guard reports no new warnings.
+- [x] **P3.T1: Reset & backup consistency tests** — covers: FR-9, FR-10
+  - [x] **P3.T1.1:** After `resetProgress()`, the album shows 0-of-N with every slot unearned.
+  - [x] **P3.T1.2:** After a backup import/merge fixture, earned cells and dates reflect the merged stickers.
+- [x] **P3.T2: Documentation sync** — covers: NFR-5
+  - [x] **P3.T2.1:** Update the sticker/progress descriptions in `conductor/product.md` and any Progress-page inventory in `docs/PRD.md`/`docs/TDD.md`.
+- [x] **P3.T3: Full verification** — covers: NFR-4, NFR-5
+  - [x] **P3.T3.1:** Run the configured verification chain and smoke layer; confirm the module-size guard reports no new warnings.
