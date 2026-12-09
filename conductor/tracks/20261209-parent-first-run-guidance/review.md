@@ -89,7 +89,7 @@ All 3 phases and all 19 tasks are marked `[x]` with Result/Checkpoint/Evidence b
 
 ## Doc sync
 
-`pending` — living-doc suite counts were already refreshed pre-review (`d64788a4`); post-review doc sync follows.
+`updated` — living-doc suite counts refreshed pre-review (`d64788a4`). Post-review, `docs/TDD.md` now documents `Settings.parentGuideSeen` (§6.2, including the ResetModal row correction in §5.5), the Hub `ParentGuideCard` first-run guidance and `HelpOverlay.open(topicId?)` deep-link (§5.5), and `voiceAvailability.ts` settled/pending/live semantics (§8.5). No code changed during doc sync; `validate-docs.js` rerun green (5 passed, 0 failed), and all other `verify_phase` layers were already green on this code in `verification/integrated.md`.
 
 ## History
 
