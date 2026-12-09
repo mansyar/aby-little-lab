@@ -34,14 +34,14 @@
 - **Covers:** FR-4, FR-6, FR-7, NFR-4, AC-8, AC-10
 - **Touches:** `src/components/settings/ProgressOverlay.ts`, `src/__tests__/components/settings/ProgressOverlay.test.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Render and publish the guidance block** — covers: FR-4, FR-6
-  - [ ] **P2.T1.1: Derive guidance once per render from the viewed profile** — covers: FR-6
-  - [ ] **P2.T1.2: Draw the fourth Overview block and publish it in drawn-lines state** — covers: FR-4
-- [ ] **P2.T2: Overlay component tests** — covers: FR-6, FR-7
-  - [ ] **P2.T2.1: Assert page-0 statements plus guidance or fallback** — covers: FR-4, FR-7
-  - [ ] **P2.T2.2: Assert profile switching, page count, rows, and sticker album remain unchanged** — covers: FR-6, FR-7
+- [x] **P2.T1: Render and publish the guidance block** — covers: FR-4, FR-6
+  - [x] **P2.T1.1: Derive guidance once per render from the viewed profile** — covers: FR-6
+  - [x] **P2.T1.2: Draw the fourth Overview block and publish it in drawn-lines state** — covers: FR-4
+- [x] **P2.T2: Overlay component tests** — covers: FR-6, FR-7
+  - [x] **P2.T2.1: Assert page-0 statements plus guidance or fallback** — covers: FR-4, FR-7
+  - [x] **P2.T2.2: Assert profile switching, page count, rows, and sticker album remain unchanged** — covers: FR-6, FR-7
 
 ## Phase 3: Browser journey proof
 
@@ -50,7 +50,7 @@
 - **Covers:** FR-4, FR-5, FR-7, AC-10
 - **Touches:** `e2e/journeys/insights.spec.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js && pnpm exec playwright test e2e/journeys/insights.spec.ts --project=chromium`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Update the seeded insights journey** — covers: FR-4, FR-7
   - [ ] **P3.T1.1: Expect four Overview lines with existing statements, page count, and paging unchanged** — covers: FR-7
