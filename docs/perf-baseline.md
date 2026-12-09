@@ -640,7 +640,7 @@ measured, dated figure and is a candidate for the roadmap in `conductor/roadmap.
 | JavaScript chunks emitted | **42** (42 precached) | `node scripts/validate-pwa.js` |
 | Service-worker precache | **54 entries** (1707.70 KiB) | the build's PWA step |
 | Boot textures rasterized | 53 keys (the game art is lazy) | `src/scenes/PreloadScene.ts` |
-| Test suite (current living value, verified 2026-11-28) | 180 files / 3,739 tests | `pnpm test -- --run` |
+| Test suite (current living value, verified 2026-12-09) | 180 files / 3,739 tests | `pnpm test -- --run` |
 | Coverage | statements 97.39 % / branches 92.03 % / functions 96.4 % / lines 98.34 % | `pnpm test:coverage` |
 
 The Test-suite row is a current living value verified 2026-11-27. The
@@ -979,7 +979,7 @@ current living value refreshed on 2026-11-25 for docs truth.
 | JavaScript chunks emitted | **49** (49 precached) | `node scripts/validate-pwa.js` |
 | Service-worker precache | **61 entries** (1794.60 KiB) | the build's PWA step |
 | Boot textures rasterized | 55 (23 tiles, 23 stickers, 2 mascot poses, `icon_speaker`, 6 avatars) | `SHELL_ASSETS` in `src/scenes/PreloadScene.ts` |
-| Test suite (current living value, verified 2026-11-28) | 180 files / 3,739 tests | `pnpm test -- --run` |
+| Test suite (current living value, verified 2026-12-09) | 180 files / 3,739 tests | `pnpm test -- --run` |
 | Coverage | statements 96.91 % / branches 90.23 % / functions 96.22 % / lines 98.06 % | `pnpm test:coverage` |
 | Browser journeys | 23 journeys in 18 spec files, 23 launches; 4.6 min wall clock on two workers, `launch-all` alone at 2.9 min | `pnpm test:e2e` |
 
@@ -1012,7 +1012,7 @@ current living value refreshed on 2026-11-25 for docs truth.
 | JavaScript chunks emitted | **51** (51 precached) | `node scripts/validate-pwa.js` |
 | Service-worker precache | **63 entries** (1826.19 KiB) | the build's PWA step |
 | Boot textures rasterized | 57 (24 tiles, 24 stickers, 2 mascot poses, `icon_speaker`, 6 avatars) | `SHELL_ASSETS` in `src/scenes/PreloadScene.ts` |
-| Test suite (current living value, verified 2026-11-28) | 180 files / 3,739 tests | `pnpm test -- --run` |
+| Test suite (current living value, verified 2026-12-09) | 180 files / 3,739 tests | `pnpm test -- --run` |
 | Coverage | statements 96.91 % / branches 90.23 % / functions 96.22 % / lines 98.06 % | `pnpm test:coverage` |
 | Browser journeys | **26 browser tests in 19 spec files, 24 launches in two parallel halves**; **3.8-4.3 min** on three workers across two runs on the development host, `launch-all` at 1.8 min; CI splits them across two shards of 13 browser cases each, 2.5 and 3.7 min | `pnpm test:e2e` |
 
@@ -1073,7 +1073,7 @@ headroom; the structural ratio check is the real anti-bloat guard and must never
 | Typical tiered GPU bytes | **76.42 MiB** (cap **80 MiB**) | `node scripts/validate-textures.js` |
 | Full uniform 512² bytes | **321.00 MiB** (cap **322 MiB**) | `node scripts/validate-textures.js` |
 | Tier ratio (typical / full) | **0.238** (hard cap **0.5**) | `node scripts/validate-textures.js` |
-| Unit suite after this track (current living value, verified 2026-11-28) | 180 files / 3,739 tests | `pnpm test -- --run` |
+| Unit suite after this track (current living value, verified 2026-12-09) | 180 files / 3,739 tests | `pnpm test -- --run` |
 
 `scripts/validate-textures.js` enumerates every `src/assets/svg/**/*.svg`, resolves each key's tier
 with the same ordered prefix rules as `src/utils/textureTiers.ts` (`tile_`, `group_`, `sm_shadow_`,

@@ -127,7 +127,7 @@ pnpm build
 ### Before Committing
 
 ```bash
-pnpm check && pnpm typecheck && pnpm test -- --run
+pnpm verify
 ```
 
 The full pre-phase-acceptance gate is `pnpm verify` — check, typecheck, one

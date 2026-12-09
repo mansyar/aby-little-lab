@@ -101,7 +101,7 @@ jobs:
         if: steps.changes.outputs.tier == 'code'
         run: |
           command -v docker >/dev/null 2>&1 || { echo "::error::Docker is required to validate the security headers"; exit 1; }
-          docker buildx build --cache-from type=gha --cache-to type=gha,mode=max --tag aby-little-lab:headers --load .
+          docker buildx build --cache-from type=gha --cache-to type=gha,mode=max,ignore-error=true --tag aby-little-lab:headers --load .
           node scripts/validate-headers.js
 
   e2e-shard:

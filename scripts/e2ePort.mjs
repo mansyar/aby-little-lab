@@ -75,7 +75,7 @@ export async function resolveE2ePlan(env) {
     baseURL: url,
     port,
     webServer: {
-      command: `pnpm exec vite preview --port ${port} --strictPort --host 127.0.0.1`,
+      command: `node node_modules/vite/bin/vite.js preview --port ${port} --strictPort --host 127.0.0.1`,
       url,
       reuseExistingServer: false,
       timeout: 120_000,

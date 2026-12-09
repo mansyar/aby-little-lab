@@ -47,7 +47,7 @@ if (plan.webServer) {
   // probe a different port. Pinning the first probed port into the
   // environment makes every evaluation agree on the one managed webServer;
   // forked workers inherit it from this process.
-  if (!process.env.E2E_PORT) {
+  if (!process.env.E2E_PORT?.trim()) {
     process.env.E2E_PORT = String(plan.port);
   }
   console.log(`[e2e] managed preview server at ${plan.baseURL}`);
