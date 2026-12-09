@@ -1,6 +1,6 @@
 # Performance Baseline — Boot-Time Asset Profiling
 
-> **Live figures — refreshed 2026-11-28.** The v1.28.0 release candidate (`20261128-release-v1-28-0`, measured at candidate head `60875e34`) has 167 test files / 3,616 tests across 96.91 % statements, 90.23 % branches, 96.22 % functions and 98.06 % lines. Vite built 501 modules; shell entry `index-B7LXOJIw.js` is 190.3 kB via `validate-bundle` (194.87 kB as Vite prints it, 48.95 kB gzip); the separate `parent-help-Ctv7USUC.js` chunk is 19.71 kB / 7.50 kB gzip; there are **55** JavaScript chunks and **67** PWA precache entries (1901.93 KiB), with PWA validation at 16 passes / 0 failures. The local browser matrix passed 60/60 on its caused rerun across Chromium (30), WebKit (10), Firefox (10) and mobile Chromium (10); the first attempt's single boot-toast timeout is retained in the release track. The corrected headed first-tap run recorded 50 cold / 0 warm samples, aggregate cold p95 response / finished / total 40.9 / 32.4 / 265.2 ms, cold median total 202.4 ms, and worst cold total 273.2 ms (Find the Word), all inside the unchanged 400 ms gate; boot median was 450.1 ms and 4×-throttled boot median was 1957.1 ms. See [v1.28.0 release candidate (2026-11-28)](#v1280-release-candidate-2026-11-28). Historical sections retain their dated build, coverage, browser and first-tap figures. The four suite-count rows explicitly labeled as current living values and both current paired coverage rows were refreshed on 2026-11-28 for docs truth, not taken from those dated sessions. Where a historical figure disagrees with this header, the header is current truth and the record is history.
+> **Live figures — refreshed 2026-11-28.** The v1.28.0 release candidate (`20261128-release-v1-28-0`, measured at candidate head `60875e34`) has 167 test files / 3,621 tests across 96.91 % statements, 90.23 % branches, 96.22 % functions and 98.06 % lines. Vite built 501 modules; shell entry `index-B7LXOJIw.js` is 190.3 kB via `validate-bundle` (194.87 kB as Vite prints it, 48.95 kB gzip); the separate `parent-help-Ctv7USUC.js` chunk is 19.71 kB / 7.50 kB gzip; there are **55** JavaScript chunks and **67** PWA precache entries (1901.93 KiB), with PWA validation at 16 passes / 0 failures. The local browser matrix passed 60/60 on its caused rerun across Chromium (30), WebKit (10), Firefox (10) and mobile Chromium (10); the first attempt's single boot-toast timeout is retained in the release track. The corrected headed first-tap run recorded 50 cold / 0 warm samples, aggregate cold p95 response / finished / total 40.9 / 32.4 / 265.2 ms, cold median total 202.4 ms, and worst cold total 273.2 ms (Find the Word), all inside the unchanged 400 ms gate; boot median was 450.1 ms and 4×-throttled boot median was 1957.1 ms. See [v1.28.0 release candidate (2026-11-28)](#v1280-release-candidate-2026-11-28). Historical sections retain their dated build, coverage, browser and first-tap figures. The four suite-count rows explicitly labeled as current living values and both current paired coverage rows were refreshed on 2026-11-28 for docs truth, not taken from those dated sessions. Where a historical figure disagrees with this header, the header is current truth and the record is history.
 >
 > The standing debts live in the README's Known Issues, and the planned work behind these numbers lives in [`conductor/roadmap.md` §10](../conductor/roadmap.md#10-roadmap).
 
@@ -640,7 +640,7 @@ measured, dated figure and is a candidate for the roadmap in `conductor/roadmap.
 | JavaScript chunks emitted | **42** (42 precached) | `node scripts/validate-pwa.js` |
 | Service-worker precache | **54 entries** (1707.70 KiB) | the build's PWA step |
 | Boot textures rasterized | 53 keys (the game art is lazy) | `src/scenes/PreloadScene.ts` |
-| Test suite (current living value, verified 2026-11-28) | 167 files / 3,616 tests | `pnpm test -- --run` |
+| Test suite (current living value, verified 2026-11-28) | 167 files / 3,621 tests | `pnpm test -- --run` |
 | Coverage | statements 97.39 % / branches 92.03 % / functions 96.4 % / lines 98.34 % | `pnpm test:coverage` |
 
 The Test-suite row is a current living value verified 2026-11-27. The
@@ -979,7 +979,7 @@ current living value refreshed on 2026-11-25 for docs truth.
 | JavaScript chunks emitted | **49** (49 precached) | `node scripts/validate-pwa.js` |
 | Service-worker precache | **61 entries** (1794.60 KiB) | the build's PWA step |
 | Boot textures rasterized | 55 (23 tiles, 23 stickers, 2 mascot poses, `icon_speaker`, 6 avatars) | `SHELL_ASSETS` in `src/scenes/PreloadScene.ts` |
-| Test suite (current living value, verified 2026-11-28) | 167 files / 3,616 tests | `pnpm test -- --run` |
+| Test suite (current living value, verified 2026-11-28) | 167 files / 3,621 tests | `pnpm test -- --run` |
 | Coverage | statements 96.91 % / branches 90.23 % / functions 96.22 % / lines 98.06 % | `pnpm test:coverage` |
 | Browser journeys | 23 journeys in 18 spec files, 23 launches; 4.6 min wall clock on two workers, `launch-all` alone at 2.9 min | `pnpm test:e2e` |
 
@@ -1012,7 +1012,7 @@ current living value refreshed on 2026-11-25 for docs truth.
 | JavaScript chunks emitted | **51** (51 precached) | `node scripts/validate-pwa.js` |
 | Service-worker precache | **63 entries** (1826.19 KiB) | the build's PWA step |
 | Boot textures rasterized | 57 (24 tiles, 24 stickers, 2 mascot poses, `icon_speaker`, 6 avatars) | `SHELL_ASSETS` in `src/scenes/PreloadScene.ts` |
-| Test suite (current living value, verified 2026-11-28) | 167 files / 3,616 tests | `pnpm test -- --run` |
+| Test suite (current living value, verified 2026-11-28) | 167 files / 3,621 tests | `pnpm test -- --run` |
 | Coverage | statements 96.91 % / branches 90.23 % / functions 96.22 % / lines 98.06 % | `pnpm test:coverage` |
 | Browser journeys | **26 browser tests in 19 spec files, 24 launches in two parallel halves**; **3.8-4.3 min** on three workers across two runs on the development host, `launch-all` at 1.8 min; CI splits them across two shards of 13 browser cases each, 2.5 and 3.7 min | `pnpm test:e2e` |
 
@@ -1073,7 +1073,7 @@ headroom; the structural ratio check is the real anti-bloat guard and must never
 | Typical tiered GPU bytes | **76.42 MiB** (cap **80 MiB**) | `node scripts/validate-textures.js` |
 | Full uniform 512² bytes | **321.00 MiB** (cap **322 MiB**) | `node scripts/validate-textures.js` |
 | Tier ratio (typical / full) | **0.238** (hard cap **0.5**) | `node scripts/validate-textures.js` |
-| Unit suite after this track (current living value, verified 2026-11-28) | 167 files / 3,616 tests | `pnpm test -- --run` |
+| Unit suite after this track (current living value, verified 2026-11-28) | 167 files / 3,621 tests | `pnpm test -- --run` |
 
 `scripts/validate-textures.js` enumerates every `src/assets/svg/**/*.svg`, resolves each key's tier
 with the same ordered prefix rules as `src/utils/textureTiers.ts` (`tile_`, `group_`, `sm_shadow_`,
