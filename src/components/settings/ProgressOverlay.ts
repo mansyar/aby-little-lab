@@ -3,6 +3,7 @@ import { bandShiftFor } from "../../game/adaptiveLogic";
 import { summariseAdaptiveSpread } from "../../game/adaptiveSummary";
 import type { E2EProgressState } from "../../game/e2eBridge";
 import { GAME_REGISTRY } from "../../game/gameRegistry";
+import { deriveInsightsGuidance } from "../../game/insightsGuidance";
 import { summariseInsights } from "../../game/insightsSummary";
 import { PROFILE_AVATAR_TEXTURES } from "../../game/profileLogic";
 import {
@@ -48,8 +49,8 @@ const PROGRESS_ROW_PITCH = 56;
 const PROGRESS_ROW_START_Y = -150;
 /** Center-relative Y of the first Overview statement: the top of the row band. */
 const OVERVIEW_LINE_START_Y = PROGRESS_ROW_START_Y;
-/** Vertical pitch between Overview statements; each band holds three wrapped lines. */
-const OVERVIEW_LINE_PITCH = 100;
+/** Pitch between the four Overview blocks: three 24px wrapped lines stand 72px tall, so 78 keeps every block clear of the next and the fourth clear of the page counter. */
+const OVERVIEW_LINE_PITCH = 78;
 /** Width an Overview statement wraps inside: the 480px panel less a 20px margin each side. */
 const OVERVIEW_TEXT_WIDTH = 430;
 /** Track color for the per-game accuracy bar. */
@@ -71,7 +72,7 @@ export interface ProgressOverlayDeps {
 
 /**
  * The Learning Progress overlay: per-profile chips, an Overview page (the three
- * insight statements plus the 7-day activity strip), then paginated per-game
+ * insight statements, one guidance line and the 7-day activity strip), then
  * rows (plays, accuracy bar + %, mastery star, last played). Read-only:
  * switching the viewed profile never changes the active profile.
  */
@@ -155,9 +156,11 @@ export class ProgressOverlay {
     const progress = getProgress(viewedId);
     const profiles = getProfiles();
     // The Overview follows the viewed profile, not the active one; the summary
-    // is derived once per render so the page never recomputes on its own.
+    // and guidance are derived once per render so the page never recomputes them.
     const viewedProfile = profiles.find((profile) => profile.id === viewedId) ?? getActiveProfile();
-    const summary = summariseInsights(viewedProfile, new Date());
+    const now = new Date();
+    const summary = summariseInsights(viewedProfile, now);
+    const guidanceLine = deriveInsightsGuidance(progress, now).line;
     // The Overview note reports the viewed profile's current band spread. Both
     // inputs are explicit so this never falls back to the active profile.
     const adaptiveEnabled = getSettings().adaptiveDifficulty;
@@ -224,11 +227,11 @@ export class ProgressOverlay {
       this.deps.overlayObjects.push(chip);
     });
 
-    // Page 0 is the Overview: the three statements, one text block each. They
-    // wrap to the panel width rather than shrink, so a long strongest/hardest
-    // line still reads at the same size as the others.
+    // Page 0 is the Overview: the three statements plus the guidance line, one
+    // text block each. They wrap to the panel width rather than shrink, so a
+    // long strongest/hardest (or guidance) line still reads at the same size.
     if (this.page === 0) {
-      summary.lines.forEach((line, index) => {
+      [...summary.lines, guidanceLine].forEach((line, index) => {
         this.deps.overlayObjects.push(
           scene.add
             .text(
