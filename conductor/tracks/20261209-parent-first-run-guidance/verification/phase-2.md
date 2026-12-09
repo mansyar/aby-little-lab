@@ -66,3 +66,78 @@ panel overlay (taps pass through; large play controls uncovered).
   AC-6 are not in this phase's brief coverage.
 - Commits: `3f616491` feat(components) ParentGuideCard, `78ffd0e6` feat(hub) Hub
   placement (+ hubPlayTime filter fix), `1cd86c36` feat(settings) Settings placement.
+
+## Corrective round — plan Phase 2 contract (guide button, Help deep-link, e2e)
+
+The round-1 brief paraphrased the plan away from three plan items; this round implements
+only those missing pieces on top of the round-1 commits. It supersedes the last Notes
+bullet above ("No 'Open parent guide' Help deep-link button…").
+
+- P2.T1: `ParentGuideCard` now carries the three-second-hold instruction, an
+  "Open parent guide" button, a dismiss button, and the no-voice notice slot bound to
+  voice state. Both controls are labelled; keyboard TAB cycles guide→dismiss (or
+  dismiss-only when no guide action exists), ENTER/SPACE activates the focused control,
+  ESC unfocuses, and creation never focuses anything (NFR-3).
+- P2.T2.1: `HelpOverlay.open(topicId?)` — optional initial topic; no argument keeps the
+  previous behaviour (lands on the topics menu); an unknown id falls back to the menu.
+- P2.T3.2: the Hub card's guide button opens Settings and lands Help directly on the
+  `parental-lock` topic (`HubScene.openSettingsPanel("parental-lock")` →
+  `SettingsPanel.openHelp(topicId)` → `helpOverlay.open(topicId)`), per spec AC-6.
+- P2.T3.3: e2e journeys in `e2e/journeys/parent-guide.spec.ts` (see deviations for the
+  path): AC-1 fresh profile shows the card, AC-2 legacy save (seen flag removed from the
+  stored payload) shows the card after reload, AC-3 dismiss persists across reload,
+  AC-6 guide button lands on `parental-lock`, AC-7 under a stubbed settled no-voice
+  engine the notice is present and a tile still launches.
+
+### Commands (corrective round)
+
+| Layer | Command | Exit | Summary |
+| --- | --- | --- | --- |
+| Lint/format | `pnpm check` | 0 | Biome clean, 402 files checked |
+| Types | `pnpm typecheck` | 0 | `tsc --noEmit` (app + e2e projects) clean |
+| Tests | `pnpm test -- --run src/__tests__/components/ParentGuideCard.test.ts src/__tests__/components/Hub.parentGuide.test.ts src/__tests__/components/Settings.parentGuide.test.ts` | 0 | 170 test files passed, 3621 tests passed (full suite via passthrough, as in round 1) |
+| Build + e2e | `pnpm build && pnpm exec playwright test --project=chromium e2e/journeys/parent-guide.spec.ts` | 0 | 5/5 journeys passed (AC-1, AC-2, AC-3, AC-6, AC-7) |
+| E2e sanity | `pnpm exec playwright test --project=chromium e2e/journeys/help.spec.ts e2e/journeys/parent-guide.spec.ts` | 0 | 7/7 passed (help.spec aligned, see deviations) |
+
+All commands run synchronously in the foreground. Failures met on the way and fixed:
+Biome formatting in `ParentGuideCard.ts`; a missing `e2eParentGuide` on the bridge test
+double; `MockSettingsPanel`/`FakeScene` doubles missing new surface; and the guide
+button overlapping Settings' Help control (see deviations).
+
+### Acceptance criteria (spec numbering)
+
+| ID | Criterion | Evidence | Status |
+| --- | --- | --- | --- |
+| AC-1 | Fresh profile shows the card with the hold instruction | e2e journey 1; `Hub.parentGuide.test.ts` | Pass |
+| AC-2 | Legacy save without the seen flag shows the card | e2e journey 2 (flag deleted from stored payload, reload) | Pass |
+| AC-3 | Dismiss persists — card absent after reload | e2e journey 3 | Pass |
+| AC-6 | Guide button lands Help on the `parental-lock` topic | e2e journey 4; `Hub.parentGuide.test.ts` (openHelp spy); `HelpOverlay.test.ts` (`open("parental-lock")`, default, unknown-id fallback) | Pass |
+| AC-7 | Stubbed absent/settled-empty voices: notice present, tile still launches | e2e journey 5 (init-script `speechSynthesis` stub, fired `voiceschanged`, launches `GAME_REGISTRY[0]`) | Pass |
+
+AC-4/AC-5/AC-8/AC-9 remain covered by the round-1 unit evidence above (unchanged).
+
+### Corrective-round deviations
+
+- `e2e/journeys/parent-guide.spec.ts` instead of the plan's nominal
+  `e2e/parent-guide.spec.ts` — sits alongside the existing journeys and is picked up by
+  the chromium project the same way.
+- E2e bridge plumbing for the card state: `src/game/e2eBridgeTypes.ts`,
+  `src/game/e2eBridge.ts`, `src/game/hub/hubE2E.ts` (`parentGuide` publisher),
+  `e2e/fixtures/game.ts` (`parentGuideState` helper), `src/__tests__/game/e2eBridge.test.ts`,
+  `src/__tests__/helpers/sceneFlowHarness.ts` (`MockSettingsPanel.openHelp`).
+- `src/components/SettingsPanel.ts`: the in-Settings card instance is dismiss-only (no
+  guide button). An interactive guide button there sat over the header Help control and
+  hijacked its taps in the help journey; the AC-6 entry point is the Hub card, and the
+  Settings card keeps the dismiss + voice line. `SettingsPanel.openHelp(topicId?)` is the
+  deep-link entry used by Hub.
+- `e2e/journeys/help.spec.ts`: the "Help never writes the save" baseline is now captured
+  after opening Settings, because opening Settings marks the guide seen (spec AC-4) —
+  itself a save write. Help/page-switch writes are still asserted absent. A grep confirms
+  no other journey compares a whole-save fingerprint across a Settings open.
+
+### Corrective-round commits
+
+- `2e0de55c` feat(components): add Open parent guide button to the parent guide card
+- `e9cfaff3` feat(settings): deep-link HelpOverlay to an initial topic
+- `ee140acc` feat(hub): open parental-lock help from the guide button
+- `d38e9c44` test(e2e): add parent guide journeys and align help save baseline
