@@ -1,15 +1,23 @@
 import type Phaser from "phaser";
+import { getVoiceAvailability, subscribeVoiceAvailability } from "../audio/voiceAvailability";
 import type {
   E2EBackupState,
   E2EHelpState,
   E2EProgressState,
   E2ESettingsToggle,
 } from "../game/e2eBridge";
+import { availableVoiceOptions, DEFAULT_VOICE_LABEL } from "../game/voiceLogic";
 import type { NarrationPace } from "../types";
 import { getInstallPromptTracker, type InstallTracker } from "../utils/pwaInstall";
-import { getSettings, isPersistenceDegraded } from "../utils/storage";
+import {
+  getSettings,
+  hasSeenParentGuide,
+  isPersistenceDegraded,
+  markParentGuideSeen,
+} from "../utils/storage";
 import { textStyle } from "../utils/typography";
 import { allowPinchZoom, restorePinchZoom } from "../utils/viewportZoom";
+import { ParentGuideCard } from "./ParentGuideCard";
 import { BackupPanel } from "./settings/BackupPanel";
 import { HelpButton } from "./settings/HelpButton";
 import { HelpOverlay } from "./settings/HelpOverlay";
@@ -99,6 +107,10 @@ export class SettingsPanel {
   private destroyed = false;
   /** Open-time snapshot of storage health; the panel never polls or subscribes. */
   private readonly persistenceDegraded: boolean;
+  /** First-run parent guide card shown near the top while unseen; `null` afterwards. */
+  private parentGuideCard: ParentGuideCard | null = null;
+  /** Removes the guide's live voice subscription on close; `null` when none. */
+  private unsubscribeParentGuideVoice: (() => void) | null = null;
 
   /** Refreshes the voice chip when the platform loads voices late. */
   private readonly voiceChangedHandler = (): void => {
@@ -245,6 +257,7 @@ export class SettingsPanel {
     // arguments are the point a finger lands on.
     this.switchPoint = { x: centerX, y: switchY };
     this.buildPage(settings);
+    this.createParentGuideCard();
     // Voices load asynchronously on some platforms; refresh the chip list.
     const synth = window.speechSynthesis;
     if (synth && typeof synth.addEventListener === "function") {
@@ -265,9 +278,70 @@ export class SettingsPanel {
     );
   }
 
+  /**
+   * Shows the first-run parent guide card near the top while unseen. Opening
+   * Settings is itself the gesture the card teaches, so the seen flag is set
+   * here; a storage failure never blocks or sticks the card.
+   */
+  private createParentGuideCard(): void {
+    let unseen: boolean;
+    try {
+      unseen = !hasSeenParentGuide();
+    } catch {
+      return;
+    }
+    if (!unseen) return;
+    try {
+      markParentGuideSeen();
+    } catch {
+      // The card still shows for this visit; dismiss retries the write.
+    }
+    const centerX = this.scene.cameras.main.width / 2;
+    const centerY = this.scene.cameras.main.height / 2;
+    this.parentGuideCard = new ParentGuideCard(this.scene, {
+      x: centerX,
+      y: centerY - 231,
+      width: 440,
+      voiceStatus: getVoiceAvailability(),
+      selectedVoiceLabel: this.selectedVoiceLabel(),
+      onDismiss: () => {
+        try {
+          markParentGuideSeen();
+        } catch {
+          // No stuck card: removal below happens whatever the write did.
+        }
+        this.destroyParentGuideCard();
+      },
+    });
+    this.unsubscribeParentGuideVoice = subscribeVoiceAvailability((status) => {
+      this.parentGuideCard?.updateVoiceStatus(status, this.selectedVoiceLabel());
+    });
+  }
+
+  /** Removes the guide card and its live voice subscription, if present. */
+  private destroyParentGuideCard(): void {
+    this.unsubscribeParentGuideVoice?.();
+    this.unsubscribeParentGuideVoice = null;
+    this.parentGuideCard?.destroy();
+    this.parentGuideCard = null;
+  }
+
+  /** Label of the stored voice preference, or the device default. */
+  private selectedVoiceLabel(): string | undefined {
+    try {
+      const voices = window.speechSynthesis?.getVoices?.() ?? [];
+      const options = availableVoiceOptions(voices);
+      const stored = getSettings().preferredVoiceURI;
+      return options.find((option) => option.voiceURI === stored)?.label ?? DEFAULT_VOICE_LABEL;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Destroys the modal, the install overlay, and all display objects. */
   destroy(): void {
     this.destroyed = true;
+    this.destroyParentGuideCard();
     // Closing Settings closes Help too, before the shared bucket is torn down.
     this.helpOverlay.close();
     const synth = window.speechSynthesis;
