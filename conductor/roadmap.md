@@ -18,7 +18,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-18 | Generate counting, comparison, and pattern pools procedurally within the texture budget | feature | medium | — | 20261210-procedural-pools | user |
 
 ## Next
 
