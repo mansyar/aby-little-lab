@@ -70,7 +70,7 @@ The primary appends after acceptance:
 - **Goal:** Chromium journey proves the ribbon and launch path in a browser; docs synced if needed; full gate green
 - **Depends on:** Phase 1, Phase 2
 - **Covers:** AC-3, AC-4, NFR-1, NFR-2, NFR-3
-- **Touches:** `e2e/journeys/hub-todays-picks.spec.ts`, `docs/TDD.md`, `docs/PRD.md`
+- **Touches:** `e2e/journeys/hub-todays-picks.spec.ts`, `src/game/hub/hubE2E.ts`, `docs/TDD.md`, `docs/PRD.md`
 - **Verification:** `pnpm verify && pnpm test:e2e:run e2e/journeys/hub-todays-picks.spec.ts`
 - **Status:** in_progress
 
