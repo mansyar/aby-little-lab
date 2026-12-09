@@ -28,6 +28,10 @@ export interface HubE2EState {
   pwaToasts: PwaToasts;
   playTime: PlayTimeUiController;
   parentGuideCard?: ParentGuideCard;
+  /** Today's-picks ribbon tiles currently drawn, in ribbon order. */
+  ribbonTiles?: Phaser.GameObjects.Rectangle[];
+  /** Game id per ribbon tile, parallel to `ribbonTiles`. */
+  ribbonGameIds?: readonly string[];
 }
 
 /** The tiles that are on screen, in draw order, keyed by registry index. */
@@ -46,6 +50,17 @@ export function hubTiles(v: HubE2EState): E2ERoundTarget[] {
     x: tile.x,
     y: tile.y,
   }));
+}
+
+/**
+ * The Today's-picks ribbon tiles on screen, keyed by game id. The ribbon is
+ * not part of the grid's attract targets, so it publishes under its own key;
+ * it is empty while a group filter hides the row.
+ */
+export function hubRibbonTiles(v: HubE2EState): E2ERoundTarget[] {
+  const tiles = v.ribbonTiles ?? [];
+  const gameIds = v.ribbonGameIds ?? [];
+  return tiles.map((tile, slot) => ({ id: gameIds[slot] ?? "", x: tile.x, y: tile.y }));
 }
 
 /** The live chip row and its filter selection. */

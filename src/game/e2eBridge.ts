@@ -14,6 +14,17 @@ import type {
   E2ERoundTarget,
   E2ESettingsState,
 } from "./e2eBridgeTypes";
+import {
+  hubGroups,
+  hubPlayTime,
+  hubReady,
+  hubRibbonTiles,
+  hubTiles,
+  hubToast,
+  parentGuide,
+  settings,
+} from "./hub/hubE2E";
+import { fallbackE2ESettings, registerHubPublishers } from "./hub/hubE2ERegistry";
 
 export type {
   E2EBackupState,
@@ -55,6 +66,7 @@ interface E2ESceneProbe {
   completedRounds?: number;
   e2eRoundGeometry?: () => E2ERoundGeometry | null;
   e2eHubTiles?: () => E2ERoundTarget[];
+  e2eHubRibbonTiles?: () => E2ERoundTarget[];
   e2eHubToast?: () => E2EHubToast | null;
   e2eParentGuide?: () => E2EParentGuideState | null;
   e2eHubReady?: () => boolean;
@@ -108,6 +120,23 @@ function earnedStickers(): number {
 }
 
 /**
+ * Install the hub publishers HubScene's e2e delegates dispatch through.
+ * Side-effect at module load: this chunk is only fetched when the suite
+ * asks for the bridge (?e2e=1), so registering here keeps the publishers
+ * themselves out of the shell entry chunk.
+ */
+registerHubPublishers({
+  hubTiles,
+  hubRibbonTiles,
+  hubGroups,
+  hubToast,
+  parentGuide,
+  hubReady,
+  settings,
+  hubPlayTime,
+});
+
+/**
  * Installs the read-only test window when the page URL asks for it.
  *
  * Inert without `?e2e=1`: nothing is assigned and the game instance is only
@@ -139,6 +168,12 @@ export function initE2EBridge(game: Phaser.Game): void {
       if (typeof hook !== "function") return [];
       return hook.call(probe);
     },
+    hubRibbonTiles: () => {
+      const probe = probeOf(activeScene(game));
+      const hook = probe?.e2eHubRibbonTiles;
+      if (typeof hook !== "function") return [];
+      return hook.call(probe);
+    },
     hubToast: () => {
       const probe = probeOf(activeScene(game));
       const hook = probe?.e2eHubToast;
@@ -160,28 +195,7 @@ export function initE2EBridge(game: Phaser.Game): void {
     settings: () => {
       const probe = probeOf(activeScene(game));
       const hook = probe?.e2eSettings;
-      if (typeof hook !== "function") {
-        return {
-          gate: null,
-          open: false,
-          toggles: [],
-          progressRow: null,
-          progress: null,
-          pace: null,
-          narrationPace: "gentle",
-          helpButton: null,
-          help: null,
-          degraded: false,
-          voiceLine: null,
-          resetRow: null,
-          resetConfirm: null,
-          page: 0,
-          switchPage: { x: 0, y: 0 },
-          backupRows: [],
-          backupResult: "",
-          choices: [],
-        };
-      }
+      if (typeof hook !== "function") return fallbackE2ESettings();
       return hook.call(probe);
     },
     hubPlayTime: () => {

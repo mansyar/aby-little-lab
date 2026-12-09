@@ -1,8 +1,32 @@
 import type Phaser from "phaser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  hubGroups,
+  hubPlayTime,
+  hubReady,
+  hubRibbonTiles,
+  hubTiles,
+  hubToast,
+  parentGuide,
+  settings,
+} from "../../game/hub/hubE2E";
+import { registerHubPublishers } from "../../game/hub/hubE2ERegistry";
 import { type MatchMediaStub, stubMatchMedia } from "../helpers/matchMediaStub";
 import { type MockFn, type MockObject, MockScene, mockRegistry } from "../helpers/phaserMock";
 import { settleLoad } from "../helpers/sceneFlowHarness";
+
+// HubScene's e2e delegates dispatch through the publisher registry the lazy
+// bridge chunk fills in the shipped app; register the real publishers here.
+registerHubPublishers({
+  hubTiles,
+  hubRibbonTiles,
+  hubGroups,
+  hubToast,
+  parentGuide,
+  hubReady,
+  settings,
+  hubPlayTime,
+});
 
 const { mockAudio, mockRecordGamePlay, idleScheduler, artScheduler, chunkLoaders } = vi.hoisted(
   () => {

@@ -222,11 +222,20 @@ describe("Feelings Faces hub entry", () => {
     hub.create();
     completeHubEntrances(hub);
 
-    const tiles = getRectangles(hub).filter((obj) =>
-      getMockFn(obj.on).mock.calls.some((call) => call[0] === "pointerup"),
+    // The ribbon's three tiles sit above the grid; this counts the grid's
+    // own 25 tiles and their icons.
+    const ribbonObjects = new Set<unknown>(
+      (hub as unknown as { ribbonObjects: unknown[] }).ribbonObjects,
+    );
+    const tiles = getRectangles(hub).filter(
+      (obj) =>
+        !ribbonObjects.has(obj) &&
+        getMockFn(obj.on).mock.calls.some((call) => call[0] === "pointerup"),
     );
     expect(tiles).toHaveLength(25);
-    const icons = getTileIcons(hub).map((icon) => icon.key);
+    const icons = getTileIcons(hub)
+      .filter((icon) => !ribbonObjects.has(icon.obj))
+      .map((icon) => icon.key);
     expect(icons).toHaveLength(25);
     expect(icons.at(-5)).toBe("tile_feelings_faces");
     expect(icons.at(-4)).toBe("tile_story_order");
