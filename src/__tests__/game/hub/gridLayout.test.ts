@@ -21,26 +21,28 @@ const makeScene = () => ({ tweens: { add: vi.fn() } });
 const makeTarget = () => ({ setAlpha: vi.fn(), setScale: vi.fn() });
 
 describe("gridLayout — wide grid geometry", () => {
-  it("anchors the 6-column, 5-row board below the chip band on a 1024x768 canvas", () => {
-    expect(wideGridOrigin(1024, 768)).toEqual({ startX: 25, startY: 108 });
+  it("anchors the 7-column, 4-row board below the ribbon row on a 1024x768 canvas", () => {
+    // Board top 242 = chip band bottom (108) + ribbon height (116) + row gap (18):
+    // startX 26 centres 7 x 120px tiles with 22px spacing in 1024px.
+    expect(wideGridOrigin(1024, 768)).toEqual({ startX: 26, startY: 242 });
   });
 
   it("places the first tile one half-tile in from the origin", () => {
     const { x, y } = wideTileCenter(0, wideGridOrigin(1024, 768));
-    expect(x).toBe(97);
-    expect(y).toBe(166);
-  });
-
-  it("wraps row-major: tile 6 drops to the second row", () => {
-    const { x, y } = wideTileCenter(6, wideGridOrigin(1024, 768));
-    expect(x).toBe(97);
+    expect(x).toBe(86);
     expect(y).toBe(300);
   });
 
-  it("places tile 21 in the fourth row of the five-row board", () => {
+  it("wraps row-major after seven columns: tile 7 drops to the second row", () => {
+    const origin = wideGridOrigin(1024, 768);
+    expect(wideTileCenter(6, origin)).toEqual({ x: 938, y: 300 });
+    expect(wideTileCenter(7, origin)).toEqual({ x: 86, y: 434 });
+  });
+
+  it("places tile 21 in the fourth row of the four-row board", () => {
     const { x, y } = wideTileCenter(21, wideGridOrigin(1024, 768));
-    expect(x).toBe(595);
-    expect(y).toBe(568);
+    expect(x).toBe(86);
+    expect(y).toBe(702);
   });
 
   it("keeps the first row clear of the interactive chip band", () => {

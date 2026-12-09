@@ -10,34 +10,52 @@ import { textureSizeFor } from "../../utils/textureTiers";
  * layout/entrance constants every grid concern reads.
  */
 
-/** Wide (6-column, 5-row board) grid tile size and spacing (px). */
-export const TILE_WIDTH = 144;
+/** Wide (7-column, 4-row board) grid tile size and spacing (px). */
+export const TILE_WIDTH = 120;
 /**
- * 25 tiles render as 6/6/6/6 + 1: the fifth row holds the 25th tile on-canvas
- * instead of pushing it below the fold. The 6x5 board is 652px tall (5x116 +
- * 4x18), so anchoring its top edge at WIDE_BOARD_TOP clears the interactive
- * chip band (row 0 starts at 108, below the chip zones' bottom edge) and its
- * bottom edge lands at 760 with an 8px margin. Tile size and horizontal
- * spacing are unchanged: the 25th game stays reachable from the All view, no
- * paging or shrinking required. The width is the widest that keeps 6 columns
- * inside 1024 with the 22px spacing.
+ * 25 tiles render as 7/7/7 + 4 on the wide board. Width is narrower than the
+ * old 6-column board so a ribbon row (RIBBON_* below) fits above the board
+ * inside the fixed 1024x768 canvas; tile height is unchanged, preserving the
+ * 64px touch-target threshold derivation (NARROW_SCALE_THRESHOLD = 64/116),
+ * the icon/label offsets, and the sticker-shelf band designed around 116.
+ * The 4-row board is 518px tall (4x116 + 3x18), so anchoring its top edge at
+ * WIDE_BOARD_TOP (242) clears the ribbon row above it and its bottom edge
+ * lands at 760 with an 8px margin. All 25 games stay reachable from the All
+ * view, no paging required.
  */
 export const TILE_HEIGHT = 116;
 export const TILE_SPACING = 22;
 /**
  * Vertical gap between wide-board rows (px). Two px tighter per gap than
- * TILE_SPACING so the 5-row board fits between the chip band and the canvas
+ * TILE_SPACING so the board fits between the ribbon row and the canvas
  * bottom; tile size is untouched.
  */
 export const TILE_ROW_SPACING = 18;
 /**
- * Top edge of the wide board (px): flush below the chip band
- * (CHIP_ROW_CENTER_Y 66 + CHIP_HEIGHT 84 / 2 = 108), so row 0 tiles are fully
- * tappable and no chip zone swallows tile taps.
+ * Today's-picks ribbon row (px): a textless row of icon-only tiles reusing
+ * the grid tile height — the ribbon follows the grid-tile touch-floor
+ * precedent (116 logical), not the 84px chip precedent. Its top edge sits
+ * flush below the chip band (CHIP_ROW_CENTER_Y 66 + CHIP_HEIGHT 84 / 2 =
+ * 108); the band's hit zones end there, so ribbon tiles stay fully tappable
+ * and no chip zone swallows ribbon taps. Tiles are wider than grid tiles so
+ * the row reads as its own surface while keeping the same height.
  */
-export const WIDE_BOARD_TOP = 108;
-export const GRID_COLS = 6;
-export const GRID_ROWS = 5;
+export const RIBBON_TOP = 108;
+export const RIBBON_TILE_WIDTH = 176;
+export const RIBBON_TILE_HEIGHT = TILE_HEIGHT;
+export const RIBBON_TILE_SPACING = 24;
+/** Display size of the game icon artwork on a ribbon tile (px). */
+export const RIBBON_ICON_DISPLAY = 72;
+/** Vertical offset of the ribbon icon from the tile center (px): icon-only, centered. */
+export const RIBBON_ICON_Y_OFFSET = 0;
+/**
+ * Top edge of the wide board (px): one ribbon row plus one row gap below
+ * RIBBON_TOP (108 + 116 + 18 = 242), so row 0 tiles are fully tappable and
+ * nothing crowds the ribbon.
+ */
+export const WIDE_BOARD_TOP = RIBBON_TOP + RIBBON_TILE_HEIGHT + TILE_ROW_SPACING;
+export const GRID_COLS = 7;
+export const GRID_ROWS = 4;
 /** Display size of the game icon artwork on each tile (px). */
 export const TILE_ICON_DISPLAY = 64;
 /** Tile icon textures are rasterized at this size (matches PreloadScene). */
@@ -69,14 +87,19 @@ export const BOB_SETTLE_DELAY = 50;
 
 /**
  * Paged (narrow-viewport) tile furniture offsets. Tile size, spacing and
- * centering live in src/game/hubPaging.ts (PAGED_TILE_*); the per-tile
- * furniture below scales with the taller paged tile.
+ * anchoring live in src/game/hubPaging.ts (PAGED_TILE_*); the per-tile
+ * furniture below scales with the paged tile. The paged board now anchors
+ * below the ribbon row like the wide board (top edge 242), so its tile
+ * height is 176 (was 196, when the board was vertically centred): icon and
+ * label offsets shrink to match, keeping the icon inside the tile (icon top
+ * = center - 46 - 42 = -88, flush with the tile top edge) and the label
+ * clear of the shelf band at the tile bottom.
  */
 /** Display size of the game icon artwork on a paged tile (px). */
-export const PAGED_ICON_DISPLAY = 96;
+export const PAGED_ICON_DISPLAY = 84;
 /** Vertical offset of the paged tile icon above the tile center (px). */
-export const PAGED_ICON_Y_OFFSET = -58;
+export const PAGED_ICON_Y_OFFSET = -46;
 /** Vertical offset of the paged tile label below the tile center (px). */
-export const PAGED_LABEL_Y_OFFSET = 48;
+export const PAGED_LABEL_Y_OFFSET = 40;
 /** Label font size on paged tiles (px). */
 export const PAGED_LABEL_FONT_SIZE = 20;

@@ -220,6 +220,7 @@ import {
   startPrewarm,
 } from "../../game/hub/prewarm";
 import { SUGGESTION_RING_RADIUS } from "../../game/hub/replayCue";
+import { todaysPicks } from "../../game/hub/todaysPicks";
 import { pagedTilePosition } from "../../game/hubPaging";
 import { GAME_TILES } from "../../game/hubTiles";
 import { normalizeNarrationPace } from "../../game/narrationPace";
@@ -234,6 +235,7 @@ import {
   getAvailableAvatars,
   getProfiles,
   getProgress,
+  recordGameResult,
   recordPlayTime,
   setPlayTimeLimit,
   updateSettings,
@@ -286,11 +288,11 @@ describe("HubScene paged grid (narrow viewports)", () => {
     return scene;
   }
 
-  /** All paged-size tile rectangles (176x196) in creation order. */
+  /** All paged-size tile rectangles (176x176) in creation order. */
   function pagedRects(): MockObject[] {
     return mockRegistry.filter((obj) => {
       const [, , w, h] = (obj.args ?? []) as unknown[];
-      return obj.kind === "rectangle" && w === 176 && h === 196;
+      return obj.kind === "rectangle" && w === 176 && h === 176;
     });
   }
 
@@ -344,7 +346,7 @@ describe("HubScene paged grid (narrow viewports)", () => {
     expect(pagedRects().length).toBe(10);
     const wideTiles = mockRegistry.filter((obj) => {
       const [, , w, h] = (obj.args ?? []) as unknown[];
-      return obj.kind === "rectangle" && w === 144 && h === 116;
+      return obj.kind === "rectangle" && w === 120 && h === 116;
     });
     expect(wideTiles.length).toBe(0);
   });
@@ -543,11 +545,11 @@ describe("HubScene paged grid (narrow viewports)", () => {
     for (const handler of sceneInputHandlers(scene).pointerup ?? []) handler({ x, y });
   }
 
-  /** All wide-grid tile rectangles (144x116) in creation order. */
+  /** All wide-grid tile rectangles (120x116) in creation order. */
   function wideRects(): MockObject[] {
     return mockRegistry.filter((obj) => {
       const [, , w, h] = (obj.args ?? []) as unknown[];
-      return obj.kind === "rectangle" && w === 144 && h === 116;
+      return obj.kind === "rectangle" && w === 120 && h === 116;
     });
   }
 
@@ -788,7 +790,11 @@ describe("HubScene session-start recording", () => {
     const scene = new HubScene();
     scene.create();
 
-    const tiles = mockRegistry.filter((obj) => obj.kind === "rectangle" && obj.handlers.pointerup);
+    // Wide-grid tiles only (120x116): the ribbon row (176x116) is not board.
+    const tiles = mockRegistry.filter((obj) => {
+      const [, , w, h] = (obj.args ?? []) as unknown[];
+      return obj.kind === "rectangle" && w === 120 && h === 116 && obj.handlers.pointerup;
+    });
     expect(tiles).toHaveLength(25);
 
     for (const tile of tiles) {
@@ -817,9 +823,10 @@ describe("HubScene session-start recording", () => {
     // The Thinking chip still filters to nine on-canvas tiles (FR-4).
     mockRegistry.length = 0;
     (scene as unknown as { grid: { setGroup: (group: string) => void } }).grid.setGroup("thinking");
-    const thinkingTiles = mockRegistry.filter(
-      (obj) => obj.kind === "rectangle" && obj.handlers.pointerup,
-    );
+    const thinkingTiles = mockRegistry.filter((obj) => {
+      const [, , w, h] = (obj.args ?? []) as unknown[];
+      return obj.kind === "rectangle" && w === 176 && h === 196 && obj.handlers.pointerup;
+    });
     expect(thinkingTiles).toHaveLength(9);
     for (const tile of thinkingTiles) {
       const [, y, , height] = tile.args as number[];
@@ -853,7 +860,20 @@ describe("HubScene profile and hierarchy cohesion", () => {
   }
 
   function getNavTiles(): MockObject[] {
-    return mockRegistry.filter((obj) => obj.kind === "rectangle" && obj.handlers.pointerup);
+    // Wide-grid tiles only (120x116): ribbon tiles (176x116) are excluded so
+    // board-geometry and lock assertions keep measuring the grid.
+    return mockRegistry.filter((obj) => {
+      const [, , w, h] = (obj.args ?? []) as unknown[];
+      return obj.kind === "rectangle" && w === 120 && h === 116 && Boolean(obj.handlers.pointerup);
+    });
+  }
+
+  /** Today's-picks ribbon tiles (176x116) in creation order. */
+  function ribbonRects(): MockObject[] {
+    return mockRegistry.filter((obj) => {
+      const [, , w, h] = (obj.args ?? []) as unknown[];
+      return obj.kind === "rectangle" && w === 176 && h === 116 && Boolean(obj.handlers.pointerup);
+    });
   }
 
   function getChipImage(): MockObject {
@@ -969,7 +989,7 @@ describe("HubScene profile and hierarchy cohesion", () => {
     expect(tile.handlers.pointercancel).toBeDefined();
   });
 
-  it("preserves the 6-column/5-row geometry at 1024×768 with the 25th tile on-canvas", () => {
+  it("preserves the 7-column/4-row geometry at 1024×768 with the 25th tile on-canvas", () => {
     setReducedMotion(false);
     const scene = new HubScene();
     scene.create();
@@ -985,14 +1005,104 @@ describe("HubScene profile and hierarchy cohesion", () => {
       else rows.set(y, [tile]);
     }
     const rowSizes = [...rows.keys()].sort((a, b) => a - b).map((y) => rows.get(y)?.length ?? 0);
-    expect(rowSizes).toEqual([6, 6, 6, 6, 1]);
+    expect(rowSizes).toEqual([7, 7, 7, 4]);
 
     for (const [, row] of rows) {
       const xs = row.map((t) => t.args?.[0] as number).sort((a, b) => a - b);
       for (let i = 1; i < xs.length; i++) {
-        expect(xs[i] - xs[i - 1]).toBeCloseTo(166, 0); // TILE_WIDTH(144)+TILE_SPACING(22)
+        expect(xs[i] - xs[i - 1]).toBeCloseTo(142, 0); // TILE_WIDTH(120)+TILE_SPACING(22)
       }
     }
+  });
+
+  /**
+   * Seeds distinct pick signals on fixed local dates: shape-sorter played
+   * once long ago (longest-not-played), color-match two wins on a later date
+   * (so shape-sorter stays the oldest tried stamp). All other games stay
+   * untried. Distinct
+   * signals make the derived picks day-independent.
+   */
+  function seedPicksProgress(): void {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 0, 1, 9));
+      mockRecordGamePlay("shape-sorter");
+      vi.setSystemTime(new Date(2026, 0, 10, 9));
+      recordGameResult("color-match", 1, 0);
+      recordGameResult("color-match", 1, 0);
+    } finally {
+      vi.useRealTimers();
+    }
+    mockRecordGamePlay.mockClear();
+  }
+
+  it("derives the ribbon from stored progress: icon-only tiles for the three picks", () => {
+    setReducedMotion(false);
+    seedPicksProgress();
+    const scene = new HubScene();
+    scene.create();
+
+    const ids = GAME_TILES.map((tile) => tile.gameId);
+    const expected = todaysPicks(getProgress(), ids);
+    expect(expected).toHaveLength(3);
+    // One untried, then the longest-not-played tried game (shape-sorter), then
+    // the nearest-threshold bucket (untried games sit one win from tier 1).
+    expect(getProgress()[expected[0] as keyof ReturnType<typeof getProgress>].plays).toBe(0);
+    expect(expected[1]).toBe("shape-sorter");
+    expect(expected[2]).not.toBe("shape-sorter");
+
+    expect(ribbonRects()).toHaveLength(3);
+    // Ribbon icons are the only images inside the ribbon band (y 108..224).
+    const iconKeys = mockRegistry
+      .filter((obj) => {
+        const y = obj.args?.[1];
+        return obj.kind === "image" && typeof y === "number" && y >= 108 && y <= 224;
+      })
+      .map((obj) => obj.args?.[2]);
+    expect(iconKeys).toEqual(
+      expected.map((id) => GAME_TILES.find((tile) => tile.gameId === id)?.tileKey),
+    );
+    // Textless: no text objects on the ribbon centre row (y=166) — the band's
+    // other texts are the chip row above and the mascot bubble, not labels.
+    const rowTexts = mockRegistry.filter((obj) => obj.kind === "text" && obj.args?.[1] === 166);
+    expect(rowTexts).toHaveLength(0);
+  });
+
+  it("launches the picked game when a ribbon tile is tapped, via the tile path", async () => {
+    setReducedMotion(false);
+    seedPicksProgress();
+    const scene = new HubScene();
+    scene.create();
+
+    const ids = GAME_TILES.map((tile) => tile.gameId);
+    const expected = todaysPicks(getProgress(), ids);
+    const tile = ribbonRects()[1];
+    expect(tile).toBeDefined();
+    tile?.handlers.pointerdown?.();
+    tile?.handlers.pointerup?.();
+    await settleLoad(loadSceneWithRetry);
+
+    expect(expected[1]).toBe("shape-sorter");
+    expect(mockRecordGamePlay).toHaveBeenCalledTimes(1);
+    expect(mockRecordGamePlay).toHaveBeenCalledWith(expected[1]);
+    expect(getProgress()["shape-sorter"].plays).toBe(2);
+  });
+
+  it("hides the ribbon under a group filter and restores it when cleared", () => {
+    setReducedMotion(false);
+    const scene = new HubScene();
+    scene.create();
+    expect(ribbonRects()).toHaveLength(3);
+
+    const grid = (scene as unknown as { grid: { setGroup: (group: string) => void } }).grid;
+    grid.setGroup("thinking");
+    for (const tile of ribbonRects()) {
+      expect(tile.destroy).toHaveBeenCalled();
+    }
+
+    grid.setGroup("all");
+    const restored = ribbonRects().filter((obj) => !(obj.destroy as MockFn).mock.calls.length);
+    expect(restored).toHaveLength(3);
   });
 
   it("shows earned stickers on the shelf and dashed slots for unearned ones", () => {

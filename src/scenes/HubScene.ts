@@ -25,6 +25,7 @@ import {
   type GameLaunchController,
   type GameLaunchCue,
 } from "../game/hub/gameLaunch";
+import { animateEntrance } from "../game/hub/gridLayout";
 import { createHubAttract, type HubAttractController } from "../game/hub/hubAttract";
 import {
   type HubE2EState,
@@ -36,6 +37,15 @@ import {
   parentGuide as publishParentGuide,
   settings as publishSettings,
 } from "../game/hub/hubE2E";
+import {
+  RIBBON_ICON_DISPLAY,
+  RIBBON_ICON_Y_OFFSET,
+  RIBBON_TILE_HEIGHT,
+  RIBBON_TILE_SPACING,
+  RIBBON_TILE_WIDTH,
+  RIBBON_TOP,
+  TILE_ICON_TEXTURE_SIZE,
+} from "../game/hub/hubGridConstants";
 import { createHubPrewarm, type HubPrewarmController } from "../game/hub/hubPrewarm";
 import {
   createPlayTimeUi,
@@ -44,6 +54,11 @@ import {
 } from "../game/hub/playTimeUi";
 import type { ArtKeyEntry } from "../game/hub/prewarm";
 import { createReplayCue } from "../game/hub/replayCue";
+import {
+  applyTimeUpLock as dimTilesForTimeUp,
+  restoreTiles as restoreDimmedTiles,
+} from "../game/hub/timeUpDim";
+import { todaysPicks } from "../game/hub/todaysPicks";
 import { HubGrid } from "../game/hubGrid";
 import { selectionSpokenName } from "../game/hubGroups";
 import { GAME_TILES } from "../game/hubTiles";
@@ -113,6 +128,10 @@ export class HubScene extends Phaser.Scene {
     },
     recordGamePlay: (gameId) => recordGamePlay(gameId),
   });
+  /** Today's-picks ribbon tiles currently on screen (hidden under a group filter). */
+  private ribbonTiles: Phaser.GameObjects.Rectangle[] = [];
+  /** Every ribbon object (tiles + icons) owned by the ribbon row. */
+  private ribbonObjects: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super({ key: "Hub" });
@@ -127,6 +146,7 @@ export class HubScene extends Phaser.Scene {
         // switchProfile has run: start this profile's visit empty and re-derive.
         this.replayCue.resetForProfile(getActiveProfile().id);
         this.grid.rerenderStickerShelf();
+        this.syncRibbonRow(); // picks derive from the new profile's progress
         this.playTime.refreshPlayTimeState();
         this.attract.resetForVisit();
         this.attract.resetIdleAttract();
@@ -143,8 +163,15 @@ export class HubScene extends Phaser.Scene {
     });
     this.playTime = createPlayTimeUi({
       scene: this,
-      applyTimeUpLock: () => this.grid.applyTimeUpLock(),
-      restoreTiles: () => this.grid.restoreTiles(),
+      applyTimeUpLock: () => {
+        this.grid.applyTimeUpLock();
+        // Ribbon tiles are not grid attract targets, so lock them explicitly.
+        dimTilesForTimeUp(this.ribbonTiles);
+      },
+      restoreTiles: () => {
+        this.grid.restoreTiles();
+        restoreDimmedTiles(this.ribbonTiles);
+      },
       waveMascot: () => this.attract.waveMascot(),
       syncPrewarm: () => this.syncPrewarm(),
       launchTile: (tileIndex) => transitionToScene(this, GAME_TILES[tileIndex].sceneKey),
@@ -158,6 +185,8 @@ export class HubScene extends Phaser.Scene {
       onBoardChange: () => {
         this.hideLoadCue();
         this.replayCue.refreshCue();
+        // Selection is already updated here: show/hide the ribbon to match.
+        this.syncRibbonRow();
       },
       // Spoken, not written: `speakSentence` re-reads the SFX toggle each call (FR-8, D6).
       onSelectGroup: (selection) => {
@@ -257,6 +286,8 @@ export class HubScene extends Phaser.Scene {
     } else {
       this.grid.buildWideGrid();
     }
+    // Above the board: the silent Today's-picks ribbon, derived on this show.
+    this.createRibbonRow();
     // The board is up, so visible tiles exist and the cue can be derived.
     this.replayCue.beginVisit();
     this.scale.on("resize", this.grid.handleViewportChange, this.grid);
@@ -327,6 +358,7 @@ export class HubScene extends Phaser.Scene {
       this.cancelPrewarm();
       this.attract.destroy();
       this.replayCue.destroy();
+      this.destroyRibbonRow();
       this.grid.destroy();
       // Detach resize so an inactive scene cannot rebuild dead objects.
       this.scale?.off("resize", this.grid.handleViewportChange, this.grid);
@@ -412,6 +444,105 @@ export class HubScene extends Phaser.Scene {
   /** Delegates an approved tile tap to the extracted launch flow. */
   private activateTile(tileIndex: number, tile?: Phaser.GameObjects.Rectangle): void {
     this.launcher.activateTile(tileIndex, tile);
+  }
+
+  /**
+   * (Re)builds the Today's-picks ribbon: a silent, textless row of icon-only
+   * tiles above the board, derived fresh from stored progress on every Hub
+   * show (no stored pick state, so a day rollover re-derives here). Hidden
+   * while a group filter is active. Ribbon tiles deliberately stay out of
+   * `grid.attractTargets`: the attract wiggle, the e2e tile bridge and the
+   * replay cue all read that list as "the board".
+   */
+  private createRibbonRow(): void {
+    this.destroyRibbonRow();
+    if (this.grid.filtered) return;
+    const picks = todaysPicks(
+      getProgress(),
+      GAME_TILES.map((tile) => tile.gameId),
+    );
+    const indexByGameId = new Map(GAME_TILES.map((tile, index) => [tile.gameId, index]));
+    const totalWidth =
+      picks.length * RIBBON_TILE_WIDTH + Math.max(0, picks.length - 1) * RIBBON_TILE_SPACING;
+    const startX = (this.cameras.main.width - totalWidth) / 2;
+    const centerY = RIBBON_TOP + RIBBON_TILE_HEIGHT / 2;
+    let entranceIndex = 0;
+    picks.forEach((gameId, slot) => {
+      const tileIndex = indexByGameId.get(gameId);
+      if (tileIndex === undefined) return;
+      const entry = GAME_TILES[tileIndex];
+      const x = startX + slot * (RIBBON_TILE_WIDTH + RIBBON_TILE_SPACING) + RIBBON_TILE_WIDTH / 2;
+      const tile = this.add.rectangle(x, centerY, RIBBON_TILE_WIDTH, RIBBON_TILE_HEIGHT, 0x2b6cb0);
+      // Same flat storybook tile as the grid, minus the label.
+      tile.setStrokeStyle(4, 0x2d3748);
+      tile.setInteractive();
+      this.wireRibbonGesture(tile, tileIndex);
+      this.ribbonTiles.push(tile);
+      this.ribbonObjects.push(tile);
+
+      const iconDisplay = entry.iconDisplay ?? RIBBON_ICON_DISPLAY;
+      const icon = this.add.image(
+        x,
+        centerY + (entry.iconOffsetY ?? RIBBON_ICON_Y_OFFSET),
+        entry.tileKey,
+      );
+      icon.setDisplaySize(iconDisplay, iconDisplay);
+      this.ribbonObjects.push(icon);
+
+      animateEntrance(this, [tile], entranceIndex++, {
+        onComplete: () => attachPressFeedback(tile, { spring: true }),
+      });
+      animateEntrance(this, [icon], entranceIndex++, {
+        targetScale: iconDisplay / TILE_ICON_TEXTURE_SIZE,
+      });
+    });
+    // A fresh row built after the daily cap locks like fresh grid tiles do.
+    if (this.playTime.isTimeUp()) dimTilesForTimeUp(this.ribbonTiles);
+  }
+
+  /** Destroys every ribbon object; safe to call when no row is up. */
+  private destroyRibbonRow(): void {
+    for (const obj of this.ribbonObjects) obj.destroy();
+    this.ribbonObjects = [];
+    this.ribbonTiles = [];
+  }
+
+  /** Ribbon visibility follows the board: shown unfiltered, hidden filtered. */
+  private syncRibbonRow(): void {
+    if (this.grid.filtered) this.destroyRibbonRow();
+    else this.createRibbonRow();
+  }
+
+  /**
+   * The grid tile gesture, replicated for ribbon tiles against this scene's
+   * own state: a release navigates only after a matching press, and never
+   * while time is up, navigation is locked, a swipe is in flight, a group
+   * filter is active, or the picker/Settings owns gestures. An approved
+   * release takes the identical launch path as a grid tile tap.
+   */
+  private wireRibbonGesture(tile: Phaser.GameObjects.Rectangle, tileIndex: number): void {
+    let pressed = false;
+    let releaseBlocked = false;
+    tile.on("pointerdown", () => {
+      pressed = true;
+      releaseBlocked = this.grid.deps.gestureBlocked();
+    });
+    for (const event of ["pointerout", "pointercancel"] as const) {
+      tile.on(event, () => {
+        pressed = false;
+        releaseBlocked = false;
+      });
+    }
+    tile.on("pointerup", () => {
+      const hadPress = pressed;
+      pressed = false;
+      if (!hadPress) return;
+      if (this.playTime.isTimeUp()) return;
+      if (this.grid.navLocked || this.grid.swipes.swiping || this.grid.filtered) return;
+      if (releaseBlocked || this.grid.deps.gestureBlocked()) return;
+      this.grid.navLocked = true;
+      this.activateTile(tileIndex, tile);
+    });
   }
 
   /** Removes the retry cue, if one is up. Safe to call at any time. */

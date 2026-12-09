@@ -144,11 +144,11 @@ function fireObjectEvent(obj: unknown, event: string): void {
 /** The tile rectangles added by HubScene (index = GAME_TILES position). */
 function getTileRects(scene: unknown): unknown[] {
   const rectMock = getMockFn((scene as { add: { rectangle: unknown } }).add.rectangle);
-  // Game tiles are the only 144×116 rectangles; smaller ones are decorative
+  // Game tiles are the only 120×116 rectangles; smaller ones are decorative
   // rings or markers.
   return rectMock.mock.results
     .map((r) => r.value as { args?: number[] })
-    .filter((r) => r.args?.[2] === 144);
+    .filter((r) => r.args?.[2] === 120);
 }
 
 describe("First Words integration flows", () => {

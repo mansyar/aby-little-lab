@@ -72,7 +72,7 @@ function makeDeps(overrides: Partial<HubGridDeps> = {}): {
   return { deps, scene, activate };
 }
 
-describe("HubGrid — classic wide 6-column/5-row board", () => {
+describe("HubGrid — classic wide 7-column/4-row board", () => {
   beforeEach(() => {
     stubMatchMedia(false);
     localStorage.clear();
@@ -85,13 +85,13 @@ describe("HubGrid — classic wide 6-column/5-row board", () => {
     localStorage.clear();
   });
 
-  it("builds 25 tiles of 144x116 with icons and labels", () => {
+  it("builds 25 tiles of 120x116 with icons and labels", () => {
     const { deps } = makeDeps();
     const grid = new HubGrid(deps);
 
     grid.buildWideGrid();
 
-    expect(rects(144, 116).length).toBe(25);
+    expect(rects(120, 116).length).toBe(25);
     const images = mockRegistry.filter((obj) => obj.kind === "image");
     const texts = mockRegistry.filter((obj) => obj.kind === "text");
     // 25 icons + 25 sticker slots would be more; the wide grid adds 25 icons.
@@ -254,7 +254,7 @@ describe("HubGrid — classic wide 6-column/5-row board", () => {
     const grid = new HubGrid(deps);
     grid.buildWideGrid();
 
-    const tile = rects(144, 116)[0];
+    const tile = rects(120, 116)[0];
     const tileX = tile.args?.[0] as number;
     const tileY = tile.args?.[1] as number;
     const tileBottom = tileY + (tile.args?.[3] as number) / 2;
@@ -267,7 +267,7 @@ describe("HubGrid — classic wide 6-column/5-row board", () => {
     const size = textureSizeFor("sticker_shape_sorter") * scale;
     const centreY = sticker.args?.[1] as number;
 
-    // Regression guard: a 56px plaque on this 144x116 tile spanned +17..+73,
+    // Regression guard: a 56px plaque on this 120x116 tile spanned +17..+73,
     // covering the game name and spilling past the tile's bottom edge.
     expect(centreY - size / 2).toBeGreaterThanOrEqual(labelBottom(tileX));
     expect(centreY + size / 2).toBeLessThanOrEqual(tileBottom);
@@ -282,7 +282,7 @@ describe("HubGrid — classic wide 6-column/5-row board", () => {
     if (!ring) throw new Error("empty-slot ring not created");
     const [centreX, centreY] = (ring.setPosition as MockFn).mock.calls[0] as [number, number];
     const radius = (ring.arc as MockFn).mock.calls[0]?.[2] as number;
-    const tile = rects(144, 116).find((obj) => obj.args?.[0] === centreX);
+    const tile = rects(120, 116).find((obj) => obj.args?.[0] === centreX);
     if (!tile) throw new Error("tile for the empty-slot ring not found");
     const tileBottom = (tile.args?.[1] as number) + (tile.args?.[3] as number) / 2;
 
@@ -316,12 +316,12 @@ describe("HubGrid — paged grid (narrow viewports)", () => {
     localStorage.clear();
   });
 
-  it("builds one page of 10 tiles of 176x196; page 1 maps to games 11-20", () => {
+  it("builds one page of 10 tiles of 176x176; page 1 maps to games 11-20", () => {
     const { deps, activate } = makeDeps();
     const grid = new HubGrid(deps);
     grid.buildPageGrid(1);
 
-    expect(rects(176, 196).length).toBe(10);
+    expect(rects(176, 176).length).toBe(10);
 
     const tile = grid.attractTargets[0] as unknown as MockObject;
     tile.handlers.pointerdown?.();
@@ -336,7 +336,7 @@ describe("HubGrid — paged grid (narrow viewports)", () => {
     const grid = new HubGrid(deps);
     grid.buildPageGrid(2);
 
-    expect(rects(176, 196).length).toBe(5);
+    expect(rects(176, 176).length).toBe(5);
 
     const tiles = grid.attractTargets as unknown as MockObject[];
     tiles[0].handlers.pointerdown?.();
@@ -356,7 +356,7 @@ describe("HubGrid — paged grid (narrow viewports)", () => {
     const grid = new HubGrid(deps);
     grid.buildPageGrid(0);
 
-    const tile = rects(176, 196)[0];
+    const tile = rects(176, 176)[0];
     const tileX = tile.args?.[0] as number;
     const tileY = tile.args?.[1] as number;
     const tileBottom = tileY + (tile.args?.[3] as number) / 2;
@@ -369,7 +369,7 @@ describe("HubGrid — paged grid (narrow viewports)", () => {
     const size = textureSizeFor("sticker_shape_sorter") * scale;
     const centreY = sticker.args?.[1] as number;
 
-    // The paged label sits lower (+48, 20px) but its tile is taller (+98).
+    // The paged label sits lower (+40, 20px) and its shelf band stays below it.
     expect(centreY - size / 2).toBeGreaterThanOrEqual(labelBottom(tileX));
     expect(centreY + size / 2).toBeLessThanOrEqual(tileBottom);
   });
@@ -408,7 +408,7 @@ describe("HubGrid — paged grid (narrow viewports)", () => {
     fireSceneInput(scene, "pointerup", { x: 400, y: 300 });
 
     // Outgoing page lingers (slide timer is mocked), so 20 rects total.
-    expect(rects(176, 196).length).toBe(20);
+    expect(rects(176, 176).length).toBe(20);
     const dots = mockRegistry.filter((obj) => {
       const [, y, r] = (obj.args ?? []) as unknown[];
       return obj.kind === "circle" && y === 640 && r === 8;
@@ -431,7 +431,7 @@ describe("HubGrid — paged grid (narrow viewports)", () => {
     fireSceneInput(scene, "pointermove", { x: 200, y: 60 });
     fireSceneInput(scene, "pointerup", { x: 300, y: 60 });
 
-    expect(rects(176, 196).length).toBe(10);
+    expect(rects(176, 176).length).toBe(10);
   });
 
   it("swaps pages instantly under reduced motion (no slide tweens)", () => {
@@ -444,7 +444,7 @@ describe("HubGrid — paged grid (narrow viewports)", () => {
     grid.wireSwipeGestures();
     grid.buildPageGrid(0);
 
-    const firstPageTiles = rects(176, 196);
+    const firstPageTiles = rects(176, 176);
 
     fireSceneInput(scene, "pointerdown", { x: 512, y: 300 });
     fireSceneInput(scene, "pointerup", { x: 400, y: 300 });
@@ -457,7 +457,7 @@ describe("HubGrid — paged grid (narrow viewports)", () => {
     for (const tile of firstPageTiles) {
       expect(tile.destroy).toHaveBeenCalled();
     }
-    expect(rects(176, 196).length).toBe(firstPageTiles.length + 10);
+    expect(rects(176, 176).length).toBe(firstPageTiles.length + 10);
     const slides = (scene.tweens.add as MockFn).mock.calls.filter(
       (call) =>
         (call[0] as { ease?: string }).ease === "Cubic.in" ||
@@ -733,11 +733,11 @@ describe("HubGrid — group chips and the filtered board", () => {
     grid.setGroup("letters");
     grid.setGroup("all");
 
-    const tiles = rects(144, 116);
+    const tiles = rects(120, 116);
     expect(tiles).toHaveLength(25);
-    // Chip-clearing five-row origin from wideGridOrigin (see gridLayout.test.ts).
-    expect(tiles[0]?.args?.slice(0, 2)).toEqual([97, 166]);
-    expect(tiles[21]?.args?.slice(0, 2)).toEqual([595, 568]);
+    // Ribbon-clearing four-row origin from wideGridOrigin (see gridLayout.test.ts).
+    expect(tiles[0]?.args?.slice(0, 2)).toEqual([86, 300]);
+    expect(tiles[21]?.args?.slice(0, 2)).toEqual([86, 702]);
   });
 
   it("keeps the selected group across a viewport flip, in both directions", () => {
