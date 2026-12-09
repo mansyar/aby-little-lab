@@ -14,6 +14,7 @@ import {
 } from "../../../components/settings/stickerAlbum";
 import { ADAPTIVE_DISABLED_LINE, ADAPTIVE_SPARSE_LINE } from "../../../game/adaptiveSummary";
 import { GAME_REGISTRY, stickerKeyForGame } from "../../../game/gameRegistry";
+import { deriveInsightsGuidance, GUIDANCE_FALLBACK_LINE } from "../../../game/insightsGuidance";
 import { summariseInsights } from "../../../game/insightsSummary";
 import type { ProfileV2 } from "../../../types";
 import {
@@ -23,6 +24,7 @@ import {
   exportSave,
   getActiveProfile,
   getProfiles,
+  getProgress,
   recordGameResult,
   resetProgress,
   setPlayTimeLimit,
@@ -82,6 +84,11 @@ function previousPage(): void {
 /** The three statement strings page 0 prints, for whichever profile is viewed. */
 function statementLines(): readonly [string, string, string] {
   return summariseInsights(getActiveProfile(), new Date()).lines;
+}
+
+/** The guidance line page 0 prints after the statements, for the active profile. */
+function guidanceLineForActive(): string {
+  return deriveInsightsGuidance(getProgress(getActiveProfile().id), new Date()).line;
 }
 
 /** Per-game stats lines on the page currently drawn. */
@@ -476,7 +483,7 @@ describe("ProgressOverlay", () => {
     expect(opened?.page).toBe(0);
     expect(opened?.pageCount).toBe(7);
     // The strings the page printed, captured as each text was created.
-    expect(opened?.lines).toEqual([...statementLines()]);
+    expect(opened?.lines).toEqual([...statementLines(), guidanceLineForActive()]);
     expect(opened?.prev).toEqual({ x: 402, y: 559 });
     expect(opened?.next).toEqual({ x: 622, y: 559 });
 
@@ -489,7 +496,7 @@ describe("ProgressOverlay", () => {
     previousPage();
 
     expect(overlay.e2eState()?.page).toBe(0);
-    expect(overlay.e2eState()?.lines).toEqual([...statementLines()]);
+    expect(overlay.e2eState()?.lines).toEqual([...statementLines(), guidanceLineForActive()]);
   });
 
   it("publishes nothing once the overlay is closed", () => {
@@ -911,5 +918,118 @@ describe("ProgressOverlay — current band spread on the Overview", () => {
     expect(liveTexts(STATIC_NOTE)).toHaveLength(1);
     expect(liveTexts(ADAPTIVE_DISABLED_LINE)).toHaveLength(0);
     expect(currentStatsLines().every((text) => text.includes("band 0"))).toBe(true);
+  });
+});
+
+describe("ProgressOverlay — overview guidance block", () => {
+  const SHAPE_LOW_ACCURACY =
+    "Try Shape Sorter together next · answers there have been trickier so far (40% correct from 10 answers)";
+  const ANIMAL_LOW_ACCURACY =
+    "Try Animal Trace together next · answers there have been trickier so far (50% correct from 10 answers)";
+
+  it("prints the derived low-accuracy guidance as the fourth Overview line", () => {
+    recordGameResult("shape-sorter", 4, 6);
+    const overlay = new ProgressOverlay({
+      scene: new MockScene() as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+
+    expect(liveTexts(SHAPE_LOW_ACCURACY)).toHaveLength(1);
+    expect(SHAPE_LOW_ACCURACY).not.toMatch(/avoided|weak|behind|failing/i);
+    for (const line of statementLines()) expect(liveTexts(line)).toHaveLength(1);
+    // Published as drawn, after the three statements.
+    expect(overlay.e2eState()?.lines).toEqual([...statementLines(), SHAPE_LOW_ACCURACY]);
+    // Same wrap and size as the statements: category and evidence in text, never colour alone.
+    const guidance = liveTexts(SHAPE_LOW_ACCURACY)[0];
+    if (!guidance) throw new Error("no guidance line");
+    expect(guidance.args?.[3]).toMatchObject({
+      fontSize: "24px",
+      align: "center",
+      wordWrap: { width: 430 },
+    });
+  });
+
+  it("prints the exact neutral fallback when no game qualifies", () => {
+    for (const { gameId } of GAME_REGISTRY) recordGameResult(gameId, 9, 1);
+    const overlay = new ProgressOverlay({
+      scene: new MockScene() as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+
+    expect(liveTexts(GUIDANCE_FALLBACK_LINE)).toHaveLength(1);
+    expect(overlay.e2eState()?.lines).toEqual([...statementLines(), GUIDANCE_FALLBACK_LINE]);
+  });
+
+  it("invites the first registry game on a brand-new profile", () => {
+    const overlay = new ProgressOverlay({
+      scene: new MockScene() as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+
+    const invitation = "Try Shape Sorter together next · not played yet";
+    expect(liveTexts(invitation)).toHaveLength(1);
+    expect(overlay.e2eState()?.lines?.[3]).toBe(invitation);
+  });
+
+  it("recomputes guidance for the viewed profile without touching the active one", () => {
+    recordGameResult("shape-sorter", 4, 6); // p1, active first
+    addProfile("dog"); // p2 becomes the active profile
+    recordGameResult("animal-trace", 5, 5);
+    const storedBefore = JSON.stringify(getProfiles());
+    const overlay = new ProgressOverlay({
+      scene: new MockScene() as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+
+    // Viewed profile is the active p2: its low-accuracy game is suggested.
+    expect(getActiveProfile().id).toBe("p2");
+    expect(liveTexts(ANIMAL_LOW_ACCURACY)).toHaveLength(1);
+    expect(liveTexts(SHAPE_LOW_ACCURACY)).toHaveLength(0);
+
+    // First chip sits at centerX − 28 (484, chip Y 189); the guidance follows p1.
+    const firstChip = live().find(
+      (obj) => obj.kind === "image" && obj.args?.[0] === 484 && obj.args?.[1] === 189,
+    );
+    if (!firstChip) throw new Error("no first chip");
+    tap(firstChip);
+
+    expect(liveTexts(SHAPE_LOW_ACCURACY)).toHaveLength(1);
+    expect(liveTexts(ANIMAL_LOW_ACCURACY)).toHaveLength(0);
+    expect(overlay.e2eState()?.lines?.[3]).toBe(SHAPE_LOW_ACCURACY);
+    // Viewing another profile never activated it and never wrote to storage.
+    expect(getActiveProfile().id).toBe("p2");
+    expect(JSON.stringify(getProfiles())).toBe(storedBefore);
+  });
+
+  it("keeps the guidance on page 0 only, with pages, rows and album unchanged", () => {
+    recordGameResult("shape-sorter", 4, 6);
+    const overlay = new ProgressOverlay({
+      scene: new MockScene() as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+
+    expect(overlay.e2eState()?.pageCount).toBe(7);
+    expect(liveTexts("1 / 7")).toHaveLength(1);
+    expect(liveTexts(SHAPE_LOW_ACCURACY)).toHaveLength(1);
+
+    nextPage();
+    expect(liveTexts(SHAPE_LOW_ACCURACY)).toHaveLength(0);
+    expect(overlay.e2eState()?.lines).toEqual([]);
+    expect(rowIcons()).toHaveLength(6);
+    expect(liveTexts("2 / 7")).toHaveLength(1);
+
+    goToAlbumPage(overlay);
+    expect(liveTexts(SHAPE_LOW_ACCURACY)).toHaveLength(0);
+    expect(liveTexts("7 / 7")).toHaveLength(1);
+    expect(liveTexts(`0 of ${GAME_REGISTRY.length} stickers`)).toHaveLength(1);
+
+    overlay.open();
+    expect(overlay.e2eState()?.page).toBe(0);
+    expect(liveTexts(SHAPE_LOW_ACCURACY)).toHaveLength(1);
   });
 });

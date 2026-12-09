@@ -18,12 +18,13 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-15 | Interpret Learning Progress for parents with avoided-game and home-practice suggestions | feature | medium | — | 20261209-progress-interpretation | user |
 
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-15 | Interpret Learning Progress for parents with avoided-game and home-practice suggestions | feature | medium | — | — | user |
+
 
 ## Later
 
