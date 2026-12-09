@@ -171,11 +171,11 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 ### 3.2 Animal Trace
 
 - **Mechanic.** Trace the dotted path from an animal to its food with one finger, or tap each next waypoint ring in turn. The traced line lights up as the animal passes each waypoint.
-- **Rounds and pool.** Three of six animal and food pairs per playthrough: monkey and banana, rabbit and carrot, cat and fish, dog and bone, elephant and peanut, pig and apple. Three progress dots.
+- **Rounds and pool.** Three of eight animal and food pairs per playthrough: monkey and banana, rabbit and carrot, cat and fish, dog and bone, elephant and peanut, pig and apple, bear and honey, mouse and cheese. Three progress dots.
 - **Difficulty.** Adaptive. Three pairs at every shift; each traced path carries four, six or eight waypoints as the band shifts.
 - **Feedback.** The animal hops between waypoints in two 60 ms halves (one shorter half under reduced motion) and the food wiggles 4 degrees three times when it arrives, while each waypoint pops its progress dot from 1 to 1.4 and back. There is no wrong answer, so the mascot never nods in this game.
 - **Narration.** Rule line: "Trace the line to the animal's food." No per-round prompt.
-- **Art and assets.** Six animal SVGs and six food SVGs, loaded with the game from the `animals` and `food` art groups rather than the boot set. The path itself is computed at runtime from a curve, not pre-drawn art.
+- **Art and assets.** Eight animal SVGs and eight food SVGs, loaded with the game from the `animals` and `food` art groups rather than the boot set. The path itself is computed at runtime from a curve, not pre-drawn art.
 
 ### 3.3 Pop & Freeze
 
@@ -207,11 +207,11 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 ### 3.6 Big & Small
 
 - **Mechanic.** Drag each toy into the big box or the small box according to its size, or tap the toy to pick it up and then tap its box. The same toy appears at both sizes.
-- **Rounds and pool.** Three of six toy types per playthrough (teddy bear, car, ball, block, rocket, drum), each shown big and small, so six toys to sort. Six placements complete the game.
+- **Rounds and pool.** Three of eleven toy types per playthrough (teddy bear, car, ball, block, rocket, drum, kite, boat, airplane, duck, bell), each shown big and small, so six toys to sort. Six placements complete the game.
 - **Difficulty.** Adaptive. The band sets how wide the size gap between the boxes is: big toys render at 1.6 times base scale and small toys at 0.68 at the easiest band, 1.5 and 0.7 in the classic band, and 1.35 and 0.8 at the hardest, which keeps the pair tellable apart at a glance at every shift.
 - **Feedback.** Toys drag with the shared lift and drop-zone highlight of Shape Sorter, and a correct drop shrinks the toy into the box over 150 ms while the lid wiggles 3 degrees three times and the box bumps to 1.05 times scale with the splash; a wrong drop bounces back with the soft tone and no penalty.
 - **Narration.** Rule line: "Put the big toys in the big box." No per-round prompt.
-- **Art and assets.** Seven toy SVGs including the box, loaded with the game from the `toys` art group rather than the boot set. Tile and sticker icons.
+- **Art and assets.** Eleven toy types plus the box, loaded with the game from the `toys` and `items` art groups rather than the boot set: the original six keep their `toy_*` keys in `toys`, and kite, boat, airplane, duck and bell reuse `sm_*` keys from `items`, which the scene now preloads alongside `toys`. Tile and sticker icons.
 
 ### 3.7 Pattern Builder
 
@@ -261,7 +261,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 ### 3.12 First Sounds
 
 - **Mechanic.** Tap the letter that starts the spoken word for the picture shown.
-- **Rounds and pool.** Six rounds from a 12 word pool with nine distinct initial letters. The pool avoids the confusable pairs (b and p, d and t) and visually similar letter families.
+- **Rounds and pool.** Six rounds from a 20 word pool with 13 distinct initial letters, drawn from the existing WORD_POOL pictures. Distractors avoid visually similar letter families and, except at the hardest band, the sound-confusable pairs (b and p, d and t); the easiest band drops b and p targets altogether.
 - **Difficulty.** Adaptive. The band ladder shifts which words and distractors appear.
 - **Feedback.** A correct tap flashes the letter card green, chimes, pops the progress dot and speaks the letter back; a wrong tap wiggles it 4 degrees three times (2 degrees over 200 ms reduced) with a mascot nod and no penalty.
 - **Narration.** Per-round target: the word is spoken, and the picture shows it.
@@ -292,7 +292,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 - **Difficulty.** Adaptive. The band ladder shifts how early the larger colour pool appears.
 - **Feedback.** The swatch stays on screen all round so the colour can be compared again. A correct tap flashes the card green with the chime and a dot pop; a wrong tap wiggles it with a gentle mascot nod and no penalty.
 - **Narration.** Per-round target: the colour name is spoken.
-- **Art and assets.** The swatch is drawn at runtime rather than shipped as art. Objects reuse existing SVGs, one per colour: red heart, blue frog, yellow crescent, green rectangle, orange circle, purple square, loaded with the game from the `music` and `shapes` art groups rather than the boot set. Tile and sticker icons.
+- **Art and assets.** The swatch is drawn at runtime rather than shipped as art. Objects reuse existing SVGs, one per colour, with red, blue, yellow and green each carrying a second seeded variant: red heart or balloon, blue frog or cloud, yellow crescent or sun, green rectangle or leaf; orange circle and purple square keep their single texture. Loaded with the game from the `music` and `shapes` art groups rather than the boot set. Tile and sticker icons.
 
 ### 3.16 Add It Up
 
@@ -359,8 +359,8 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 
 ### 3.23 Robot Path
 
-- **Mechanic.** Tap absolute direction arrows (up, right, down, left) into a six-slot strip to program a robot across a 3×3 board to its star. A dotted ghost trail shows where the current program would go before anything moves; pressing Go runs it at 450 ms per step.
-- **Rounds and rules.** Six fixed rounds, two to six commands each, with a rock or two in the last two. A command that would leave the board, enter a rock or overflow the strip is refused at placement, so an illegal program cannot exist.
+- **Mechanic.** Tap absolute direction arrows (up, right, down, left) into an eight-slot strip to program a robot across a 3×3 board to its star. A dotted ghost trail shows where the current program would go before anything moves; pressing Go runs it at 450 ms per step.
+- **Rounds and rules.** Six fixed rounds, two per band (bands 1, 1, 2, 2, 3, 3): routes of two to three commands in band 1 and three to four in band 2, then four to six commands past one rock at rung 5 and six to eight past two rocks at rung 6. A command that would leave the board, enter a rock or overflow the strip is refused at placement, so an illegal program cannot exist.
 - **Feedback.** A run that reaches the star chimes, cheers and fills the dot. A run that stops short keeps every command, pulses the arrow that first left the route, never advances and never resets, so one arrow can be changed and the program run again. After two stopped runs the first correct arrow pulses in the palette as a hint; it is never placed for the child.
 - **Difficulty.** Fixed, and fixed in a stronger sense than the seven games above: no adaptive dimension is applied at all, because the child's own program is the difficulty.
 - **Narration.** Rule line: "Put the arrows in the robot's path, then tap go." No per-round narration.
@@ -369,7 +369,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 ### 3.24 Fix-It Machine
 
 - **Mechanic.** The machine runs a tape of instruction cards, half a second each, to repair a toy. One card does not belong and produces a funny result; the child taps that card, picks the tool it should have been from three, and runs the tape again to make the toy.
-- **Rounds and rules.** Six fixed rounds over six toys — 3, 3, 4, 4, 5, 5 cards. Exactly one card is a substitution, never the first, and its tool never appears elsewhere on the tape, so the wrong step always comes after a correct one and never looks twice. A substitution rather than a missing card, because the tape has to stay runnable: an empty slot would ask for a different verb, while a wrong tool is something the child can see, name and swap.
+- **Rounds and rules.** Six fixed rounds over the six toys, dealt seeded so each toy appears exactly once per playthrough; the tape itself is grammar-generated per round — 3, 3, 4, 4, 5, 5 distinct tools — rather than authored. Exactly one card is a substitution, never the first, and its wrong tool is built outside the program, so it never appears elsewhere on the tape and the wrong step always comes after a correct one and never looks twice. A substitution rather than a missing card, because the tape has to stay runnable: an empty slot would ask for a different verb, while a wrong tool is something the child can see, name and swap.
 - **Difficulty.** Fixed. The ladder is how close the wrong tool sits: rounds 1–2 substitute a tool from a family the routine never touches (a brush where a mister belongs), rounds 3–4 a tool from a family it does use, rounds 5–6 the other tool of the same family as the right one.
 - **Feedback.** A run that stops at the wrong card plays a gentle tone, rings that card and leaves the tape and the round index exactly as they were, so the child diagnoses the moment the machine shrugs. Tapping another card bounces it; tapping the right tool repairs the tape in place and the next run makes the toy. Hints pulse the wrong card at two missed taps, then the right tool as well at four and six, and never place a card.
 - **Narration.** Rule line: "Find the wrong card and fix it." No per-round narration.
@@ -378,7 +378,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 ### 3.25 Repeat Machine
 
 - **Mechanic.** The child picks one move — wave, nod, cheer or curious — and a count from two to four, then presses Go. The mascot replays that move and sound exactly that many times; a row of target dots shows how many the machine wants.
-- **Rounds and rules.** Six rounds with targets 2, 2, 3, 3, 4, 4. The authored action is only a hint; any of the four moves may be repeated, and a replay wins only when its count equals the target.
+- **Rounds and rules.** Six rounds with targets 2, 2, 3, 3, 4, 4. A move is dealt seeded in shuffled cycles of four — no move repeats within a cycle — but that dealt move is only a suggestion: the child may pick any of the four moves, and a replay wins only when its count equals the target.
 - **Feedback.** A wrong count replays visibly, rings the missed target, keeps the authoring and the round intact, and invites another try. A correct replay chimes, fills the progress dot and awards the sticker. First-try wins score two, retries one.
 - **Difficulty.** The count ladder is fixed at 2, 2, 3, 3, 4, 4 with an optional adaptive band shift applied once when the scene opens.
 - **Narration.** Rule line: "Pick a move and a count, then press Go." No per-round narration.
@@ -622,9 +622,9 @@ Measured from the current build (2026-11-27), the shell entry is `index-BXMw_AwN
 
 ### 7.3 Art that travels with a game
 
-Game art belongs in the game's chunk when only that game uses it. Two mechanisms move the art out of the shell, and together they move 257 of the app's 321 art files.
+Game art belongs in the game's chunk when only that game uses it. Two mechanisms move the art out of the shell, and together they move 265 of the app's 329 art files.
 
-**Twelve lazy art groups.** The art that is not shell art is grouped into `shapes`, `cutouts`, `letters`, `numerals`, `animals`, `food`, `items`, `shadows`, `toys`, `faces`, `music` and `glyphs` - 151 keys in all. A scene declares the groups it draws in its own `preload` and hands them to the loader, so the SVG markup lands in that game's lazy chunk instead of the shell. Six of the 151 keys are also shell keys, the profile avatars, so 145 of them are game-only. The loader is idempotent, tracks which scene owns which key so a child who leaves mid-load frees the key for the next attempt, and rasterises every key at its own tier.
+**Twelve lazy art groups.** The art that is not shell art is grouped into `shapes`, `cutouts`, `letters`, `numerals`, `animals`, `food`, `items`, `shadows`, `toys`, `faces`, `music` and `glyphs` - 159 keys in all. A scene declares the groups it draws in its own `preload` and hands them to the loader, so the SVG markup lands in that game's lazy chunk instead of the shell. Six of the 159 keys are also shell keys, the profile avatars, so 153 of them are game-only. The loader is idempotent, tracks which scene owns which key so a child who leaves mid-load frees the key for the next attempt, and rasterises every key at its own tier.
 
 **The two scene-local art modules.** Story Order's 90 panel drawings and Robot Path's six robot and prop drawings are imported as raw markup by their own scenes and rasterised by those scenes' own preloads, so the strings live in the lazy chunks instead of the shell.
 
