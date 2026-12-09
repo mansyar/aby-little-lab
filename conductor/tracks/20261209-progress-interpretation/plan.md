@@ -34,7 +34,7 @@
 - **Covers:** FR-4, FR-6, FR-7, NFR-4, AC-8, AC-10
 - **Touches:** `src/components/settings/ProgressOverlay.ts`, `src/__tests__/components/settings/ProgressOverlay.test.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Render and publish the guidance block** — covers: FR-4, FR-6
   - [ ] **P2.T1.1: Derive guidance once per render from the viewed profile** — covers: FR-6
