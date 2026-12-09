@@ -18,13 +18,13 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-15 | Interpret Learning Progress for parents with avoided-game and home-practice suggestions | feature | medium | — | 20261209-progress-interpretation | user |
 
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
 | RM-13 | Add first-run parent guidance teaching the hold-to-open Settings gesture and checking the TTS voice | feature | high | — | — | user |
-| RM-15 | Interpret Learning Progress for parents with avoided-game and home-practice suggestions | feature | medium | — | — | user |
 
 ## Later
 
