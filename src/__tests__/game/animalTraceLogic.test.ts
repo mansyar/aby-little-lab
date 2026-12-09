@@ -14,6 +14,7 @@ import {
   tryAdvancePath,
   waypointsFor,
 } from "../../game/animalTraceLogic";
+import { animals, food } from "../../game/art";
 import { shuffle } from "../../game/random";
 import { mulberry32 } from "../helpers/randomHelper";
 
@@ -23,17 +24,25 @@ describe("selectThreePairs", () => {
     expect(result).toHaveLength(3);
   });
 
-  it("returns pairs from the valid set of 6", () => {
+  it("returns pairs from the valid set of 8", () => {
     const result = selectThreePairs();
     for (const pair of result) {
       expect(ALL_PAIRS).toContainEqual(pair);
     }
   });
 
-  it("expanded pool includes the new elephant->peanut and pig->apple pairs (6 total)", () => {
-    expect(ALL_PAIRS).toHaveLength(6);
+  it("pool floor: at least 8 pairs with distinct animals and foods", () => {
+    expect(ALL_PAIRS.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(ALL_PAIRS.map((pair) => pair.animal)).size).toBe(ALL_PAIRS.length);
+    expect(new Set(ALL_PAIRS.map((pair) => pair.food)).size).toBe(ALL_PAIRS.length);
+  });
+
+  it("expanded pool includes elephant->peanut, pig->apple, bear->honey and mouse->cheese", () => {
+    expect(ALL_PAIRS).toHaveLength(8);
     expect(ALL_PAIRS).toContainEqual({ animal: "elephant", food: "peanut" });
     expect(ALL_PAIRS).toContainEqual({ animal: "pig", food: "apple" });
+    expect(ALL_PAIRS).toContainEqual({ animal: "bear", food: "honey" });
+    expect(ALL_PAIRS).toContainEqual({ animal: "mouse", food: "cheese" });
   });
 
   it("returns no duplicate pairs", () => {
@@ -67,8 +76,8 @@ describe("shuffle", () => {
   it("produces independent results when called twice with different random values", () => {
     const input: AnimalFoodPair[] = [...ALL_PAIRS];
 
-    // A 6-element pool takes 5 Fisher-Yates draws per call, so two calls need
-    // 10 draws. The script cycles instead of running dry: an under-scripted rng
+    // An 8-element pool takes 7 Fisher-Yates draws per call, so two calls need
+    // 14 draws. The script cycles instead of running dry: an under-scripted rng
     // would return `undefined`, write it into the result, and let a mere
     // inequality assertion pass on corrupted output.
     let draw = 0;
@@ -79,20 +88,24 @@ describe("shuffle", () => {
 
     // Concrete permutations re-derived from the cycled draws above.
     expect(result1.map((pair) => pair.animal)).toEqual([
-      "cat",
-      "elephant",
-      "monkey",
-      "pig",
-      "rabbit",
       "dog",
+      "bear",
+      "pig",
+      "cat",
+      "monkey",
+      "mouse",
+      "rabbit",
+      "elephant",
     ]);
     expect(result2.map((pair) => pair.animal)).toEqual([
       "cat",
-      "dog",
+      "bear",
       "pig",
-      "monkey",
+      "mouse",
       "elephant",
       "rabbit",
+      "dog",
+      "monkey",
     ]);
     expect(result1).not.toEqual(result2);
   });
@@ -381,6 +394,43 @@ describe("waypointsFor", () => {
       }
       expect(progress.currentPoint).toBe(waypoints - 1);
       expect(isPathComplete(progress)).toBe(true);
+    }
+  });
+});
+
+describe("every pair in the pool", () => {
+  it("has animal and food textures registered in the groups the scene preloads", () => {
+    const animalKeys = new Set(animals.assets.map((asset) => asset.key));
+    const foodKeys = new Set(food.assets.map((asset) => asset.key));
+    for (const pair of ALL_PAIRS) {
+      expect(animalKeys.has(`animal_${pair.animal}`)).toBe(true);
+      expect(foodKeys.has(`food_${pair.food}`)).toBe(true);
+    }
+  });
+
+  it("completes a generated trace path at every band", () => {
+    // Paths are generated per round (not authored per pair), so this pins the
+    // contract the scene relies on: whichever pair is dealt, the generated
+    // waypoints form a completable trace with pinned endpoints.
+    const shifts = [-1, 0, 1] as const;
+    for (const pair of ALL_PAIRS) {
+      for (const shift of shifts) {
+        const count = waypointsFor(shift);
+        const points = generatePathPoints(200, 384, 824, 384, count, mulberry32(42));
+        expect(points).toHaveLength(count);
+        expect(points[0]).toEqual({ x: 200, y: 384 });
+        expect(points[count - 1]).toEqual({ x: 824, y: 384 });
+        for (const point of points) {
+          expect(Number.isFinite(point.x)).toBe(true);
+          expect(Number.isFinite(point.y)).toBe(true);
+        }
+        let progress = createPathProgress(count);
+        for (let i = 1; i < points.length; i++) {
+          progress = tryAdvancePath(progress, points, points[i].x, points[i].y);
+        }
+        expect(isPathComplete(progress)).toBe(true);
+        void pair;
+      }
     }
   });
 });
