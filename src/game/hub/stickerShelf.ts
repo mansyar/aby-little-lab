@@ -1,8 +1,9 @@
 import type Phaser from "phaser";
 import { isReducedMotion } from "../../utils/motion";
-import { hasSticker } from "../../utils/storage";
+import { getProgress, hasSticker } from "../../utils/storage";
 import { displayScale } from "../../utils/textureTiers";
 import { stickerKeyForGame } from "../gameRegistry";
+import { tierOf, type MasteryTier } from "../masteryTiers";
 import type { HubGrid } from "../hubGrid";
 import { GAME_TILES } from "../hubTiles";
 import { animateEntrance, type EntranceScene } from "./gridLayout";
@@ -55,6 +56,24 @@ export const SPARKLE_ALPHA = 0.75;
 export const BURST_SCALE = 1.25;
 /** Duration of the just-earned sparkle burst pulse (ms). */
 export const BURST_DURATION = 500;
+/**
+ * Textless per-tier shelf treatments, drawn from the earned sticker's own
+ * texture plus plain graphics — no new texture (spec NFR constraints). Tier 0
+ * is the dashed empty slot and tier 1 the plain sticker, exactly as today;
+ * tier 2 adds a light gold tint and a gold ring, tier 3 a stronger tint, the
+ * ring and four side dots. The plaque size never changes, so every treatment
+ * stays inside the label-to-bottom band the wide and paged tiles share.
+ */
+export const MASTERY_TIER_TINTS: Readonly<Record<MasteryTier, number>> = {
+  0: 0xffffff,
+  1: 0xffffff,
+  2: 0xffe9a8,
+  3: 0xffd34d,
+};
+/** Gold of the tier-2/3 frame ring and tier-3 dots. */
+export const MASTERY_TIER_FRAME_COLOR = 0xffc93c;
+/** Gap between the plaque edge and its tier frame ring (px). */
+export const MASTERY_TIER_FRAME_PADDING = 2;
 
 /**
  * Paged (narrow-viewport) shelf constant. Tile size, spacing and centering
@@ -247,6 +266,62 @@ export function drawSpotlightRing(
 }
 
 /**
+ * The mastery tier a shelf slot renders: derived from lifetime wins through
+ * Phase 1's `tierOf`, so a wins-only profile (a restored backup) already
+ * shows its stickers. A stored sticker with no recorded wins yet still reads
+ * as tier 1 — the sticker the child earned.
+ */
+export function shelfMasteryTier(gameId: (typeof GAME_TILES)[number]["gameId"], earnedBySticker: boolean): MasteryTier {
+  const tier = tierOf(getProgress()[gameId]?.wins ?? 0);
+  return tier >= 1 ? tier : earnedBySticker ? 1 : 0;
+}
+
+/** Minimal graphics surface the tier frame draws on. */
+interface TierFrameGraphics {
+  lineStyle(width: number, color: number, alpha: number): unknown;
+  strokeCircle(x: number, y: number, radius: number): unknown;
+  fillStyle(color: number, alpha: number): unknown;
+  fillCircle(x: number, y: number, radius: number): unknown;
+  setPosition(x: number, y: number): unknown;
+  setDepth(depth: number): unknown;
+}
+
+/**
+ * Draws the tier-2/3 gold frame around a shelf plaque: a ring hugging the
+ * plaque edge, plus four dots at the sides for tier 3. Drawn around (0, 0)
+ * and positioned at the slot centre like the spotlight ring. The graphics
+ * ride `emptySlotGraphics` — the per-build list the grid already destroys on
+ * rebuild and slides with the page — so frames share the slots' lifecycle
+ * instead of needing a list of their own.
+ */
+export function drawTierFrame(
+  grid: HubGrid,
+  x: number,
+  y: number,
+  shelfSize: number,
+  tier: MasteryTier,
+): Phaser.GameObjects.Graphics {
+  const graphics = grid.deps.scene.add.graphics() as Phaser.GameObjects.Graphics & TierFrameGraphics;
+  graphics.lineStyle(Math.max(2, Math.round(shelfSize / 11)), MASTERY_TIER_FRAME_COLOR, 0.95);
+  graphics.strokeCircle(0, 0, shelfSize / 2 + MASTERY_TIER_FRAME_PADDING);
+  if (tier === 3) {
+    graphics.fillStyle(MASTERY_TIER_FRAME_COLOR, 1);
+    const sideX = shelfSize / 2 + 6;
+    const sideY = shelfSize / 4;
+    const dotRadius = Math.max(2, shelfSize / 10);
+    for (const signX of [-1, 1]) {
+      for (const signY of [-1, 1]) {
+        graphics.fillCircle(signX * sideX, signY * sideY, dotRadius);
+      }
+    }
+  }
+  graphics.setPosition(x, y);
+  graphics.setDepth(1);
+  grid.emptySlotGraphics.push(graphics);
+  return graphics;
+}
+
+/**
  * Creates one shelf sticker thumbnail for the given tile, reflecting storage:
  * an earned sticker gets its tier-scaled thumbnail (with the just-earned
  * burst or the gentle entrance + sparkle), an unearned one gets the dashed
@@ -262,18 +337,24 @@ export function createShelfSticker(
   shelfSize = STICKER_DISPLAY_SIZE,
 ): void {
   const scene = grid.deps.scene;
-  const earned = hasSticker(GAME_TILES[index].gameId);
+  const gameId = GAME_TILES[index].gameId;
+  const tier = shelfMasteryTier(gameId, hasSticker(gameId));
+  const earned = tier >= 1;
   const stickerY = shelfStickerY(y, tileHeight, shelfSize);
 
   if (earned) {
     // Derive the thumbnail scale from THIS sticker's raster tier instead of a
     // single hardcoded key, so a future tier change cannot shrink or grow
     // only some of the twenty shelf stickers.
-    const stickerKey = stickerKeyForGame(GAME_TILES[index].gameId);
+    const stickerKey = stickerKeyForGame(gameId);
     const stickerScale = displayScale(stickerKey, shelfSize);
     const sticker = scene.add.image(x, stickerY, stickerKey);
     grid.stickerImages.push(sticker);
-    if (GAME_TILES[index].gameId === grid.justEarned) {
+    if (tier >= 2) {
+      sticker.setTint(MASTERY_TIER_TINTS[tier]);
+      drawTierFrame(grid, x, stickerY, shelfSize, tier);
+    }
+    if (gameId === grid.justEarned) {
       animateJustEarned(scene, sticker, stickerScale, grid.entranceIndex++);
     } else {
       sticker.setScale(stickerScale);
@@ -286,7 +367,6 @@ export function createShelfSticker(
     drawEmptySlot(grid, x, stickerY, shelfSize / 2);
   }
 
-  const gameId = GAME_TILES[index].gameId;
   const spotlit =
     grid.spotlightGameId === gameId ||
     (grid.spotlightGameId === null && !earned && index === grid.spotlightSlotIndex);

@@ -13,7 +13,11 @@ import { createShelfSticker, PAGED_STICKER_DISPLAY_SIZE } from "./stickerShelf";
  * exact geometry/state behavior is preserved.
  */
 
-/** Rebuilds the shelf from storage so cleared stickers immediately show as dimmed. */
+/**
+ * Rebuilds the shelf from storage so cleared stickers immediately show as
+ * dimmed. Tier-2/3 frames ride `emptySlotGraphics`, so they are destroyed
+ * and redrawn with the slots here.
+ */
 export function rerenderStickerShelf(grid: HubGrid): void {
   const scene = grid.deps.scene;
   for (const sticker of grid.stickerImages) sticker.destroy();
