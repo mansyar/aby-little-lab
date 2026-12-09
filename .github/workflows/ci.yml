@@ -73,9 +73,9 @@ jobs:
         if: steps.changes.outputs.tier == 'code'
         run: pnpm run typecheck
 
-      - name: Tests
+      - name: Tests with coverage
         if: steps.changes.outputs.tier == 'code'
-        run: CI=true pnpm test
+        run: pnpm test:coverage
 
       - name: Production build
         if: steps.changes.outputs.tier == 'code'
@@ -84,6 +84,14 @@ jobs:
       - name: Bundle validation
         if: steps.changes.outputs.tier == 'code'
         run: node scripts/validate-bundle.js
+
+      - name: Module-size validation
+        if: steps.changes.outputs.tier == 'code'
+        run: node scripts/validate-module-size.js
+
+      - name: Textures validation
+        if: steps.changes.outputs.tier == 'code'
+        run: node scripts/validate-textures.js
 
       - name: PWA validation
         if: steps.changes.outputs.tier == 'code'

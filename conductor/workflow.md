@@ -36,7 +36,7 @@ commands:
   format: "pnpm format"
   typecheck: "pnpm typecheck"
   build: "pnpm build"
-  verify_phase: "pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js"
+  verify_phase: "pnpm verify"
 coverage:
   gate: "lines 95 / functions 88 / branches 85 / statements 90"
   scope: "project"
