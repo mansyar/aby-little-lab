@@ -101,6 +101,16 @@ pnpm test -- --run
 # Coverage with the configured thresholds
 pnpm test:coverage
 
+# Full gate: check + typecheck + one coverage run + build + every validator
+pnpm verify
+
+# Inner loop: check + typecheck + only the tests related to changed files
+# (since the merge-base with origin/master)
+pnpm verify:quick
+
+# E2E journeys against the existing dist (no rebuild; test:e2e* still build first)
+pnpm test:e2e:run
+
 # Lint + format check (Biome)
 pnpm check
 
@@ -120,11 +130,10 @@ pnpm build
 pnpm check && pnpm typecheck && pnpm test -- --run
 ```
 
-The full pre-phase-acceptance gate is:
-
-```bash
-pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js
-```
+The full pre-phase-acceptance gate is `pnpm verify` — check, typecheck, one
+coverage run, build, and the bundle/module-size/textures/PWA/docs validators,
+exactly once each. Use `pnpm verify:quick` for the changed-tests inner loop
+while iterating; it is not a substitute for the full gate.
 
 ### Boot Smoke Check
 
@@ -232,6 +241,8 @@ both runs in the evidence.
 | build-artifact | `pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js` | yes |
 | documents | `node scripts/validate-docs.js` | yes |
 | smoke | `node scripts/validate-boot.js` (preview on :4173) | yes when boot/preload/PWA/assets change |
+| full gate | `pnpm verify` (all required layers above, one coverage run) | yes — this is `verify_phase` |
+| quick loop | `pnpm verify:quick` (check + typecheck + related tests only) | no — inner loop only |
 
 ### Services and Fixtures
 
