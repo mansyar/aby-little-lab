@@ -1,6 +1,6 @@
 # Add a tap-to-place alternative input for drag and trace games — Implementation Plan
 
-> **Branch:** `feat/20261209-tap-to-place-input`
+> **Branch:** `t3/tap-to-place-input`
 > **Base:** `master` @ `c90877c081252015d0ec17cee2033036e64091a5`
 >
 > Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
