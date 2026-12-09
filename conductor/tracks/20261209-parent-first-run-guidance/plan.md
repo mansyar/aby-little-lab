@@ -65,14 +65,14 @@ The primary appends after acceptance:
 - **Verification:** `pnpm check && pnpm typecheck && pnpm build && pnpm exec playwright test --project=chromium e2e/parent-guide.spec.ts`
 - **Status:** pending
 
-- [ ] **P3.T1: Mark seen on Settings open** — covers: FR-3, AC-4
-- [ ] **P3.T2: Live voice-availability status line in Settings** (pending = neutral, no false alarm) — covers: FR-6
-- [ ] **P3.T3: Reset path clears the seen-flag** — covers: FR-3, AC-5
-- [ ] **P3.T4: e2e completion — AC-4 seen-on-open, AC-5 reset restores, AC-7 Settings unavailable line, AC-8 voiceschanged clears both surfaces without reload**
+- [x] **P3.T1: Mark seen on Settings open** — covers: FR-3, AC-4
+- [x] **P3.T2: Live voice-availability status line in Settings** (pending = neutral, no false alarm) — covers: FR-6
+- [x] **P3.T3: Reset path clears the seen-flag** — covers: FR-3, AC-5
+- [x] **P3.T4: e2e completion — AC-4 seen-on-open, AC-5 reset restores, AC-7 Settings unavailable line, AC-8 voiceschanged clears both surfaces without reload**
 
 <!--
 The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** cc4a6882
 **Evidence:** conductor/tracks/20261209-parent-first-run-guidance/verification/phase-3.md
 -->
