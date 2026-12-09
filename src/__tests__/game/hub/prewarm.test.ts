@@ -427,7 +427,7 @@ describe("ART_KEYS_BY_GAME — per-game art-key source (P1.T1)", () => {
     "pop-freeze": [animals, glyphs],
     "shadow-match": [items, shadows],
     "musical-memory": [music],
-    "big-small": [toys],
+    "big-small": [toys, items],
     "pattern-builder": [shapes],
     "alphabet-match": [letters],
     "word-match": [animals, food, items, letters, music, shapes, toys],

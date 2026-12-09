@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { items, toys } from "../../game/art";
 import {
   ALL_TOYS,
   BIG_SCALE,
@@ -12,21 +13,28 @@ import {
   SMALL_SCALE,
   scaleFactorsFor,
   selectToys,
+  TOY_TEXTURES,
   type ToyType,
   WIN_TARGET,
 } from "../../game/bigSmallLogic";
 import { shuffle } from "../../game/random";
 
 describe("selectToys", () => {
-  it("selects exactly 3 toy types from the pool of 6", () => {
+  it("selects exactly 3 toy types from the pool of 11", () => {
     const selected = selectToys();
     expect(selected).toHaveLength(SELECT_COUNT);
   });
 
-  it("expanded pool includes the new rocket and drum toys (6 total)", () => {
-    expect(ALL_TOYS).toHaveLength(6);
+  it("pool floor: at least 10 toy types including rocket, drum and the five added toys", () => {
+    expect(ALL_TOYS.length).toBeGreaterThanOrEqual(10);
+    expect(ALL_TOYS).toHaveLength(11);
     expect(ALL_TOYS).toContain("rocket");
     expect(ALL_TOYS).toContain("drum");
+    expect(ALL_TOYS).toContain("kite");
+    expect(ALL_TOYS).toContain("boat");
+    expect(ALL_TOYS).toContain("airplane");
+    expect(ALL_TOYS).toContain("duck");
+    expect(ALL_TOYS).toContain("bell");
   });
 
   it("all selected types are from the known pool", () => {
@@ -41,10 +49,33 @@ describe("selectToys", () => {
     expect(new Set(selected).size).toBe(SELECT_COUNT);
   });
 
-  it("excludes exactly 3 toy types from the pool", () => {
+  it("excludes every unselected toy type from the pool", () => {
     const selected = selectToys();
     const excluded = ALL_TOYS.filter((t) => !selected.includes(t));
-    expect(excluded).toHaveLength(3);
+    expect(excluded).toHaveLength(ALL_TOYS.length - SELECT_COUNT);
+  });
+});
+
+describe("TOY_TEXTURES", () => {
+  it("maps every toy type to a distinct texture in the groups the scene preloads", () => {
+    const preloadedKeys = new Set([...toys.assets, ...items.assets].map((asset) => asset.key));
+    const textures = ALL_TOYS.map((type) => TOY_TEXTURES[type]);
+    expect(new Set(textures).size).toBe(ALL_TOYS.length);
+    for (const texture of textures) {
+      expect(preloadedKeys.has(texture)).toBe(true);
+    }
+  });
+
+  it("every toy type in the pool appears at both scales", () => {
+    const instances = createToyInstances(ALL_TOYS);
+    expect(instances).toHaveLength(ALL_TOYS.length * 2);
+    for (const type of ALL_TOYS) {
+      const categories = instances
+        .filter((instance) => instance.type === type)
+        .map((instance) => instance.scaleCategory)
+        .sort();
+      expect(categories).toEqual(["big", "small"]);
+    }
   });
 });
 
@@ -106,8 +137,8 @@ describe("generateRound", () => {
   });
 
   it("toys are shuffled independently per playthrough (replay variety)", () => {
-    // selectToys shuffle (6 elements, 5 draws) + toy instances shuffle
-    // (6 elements, 5 draws) = 10 draws per round, scripted through the seam:
+    // selectToys shuffle (11 elements, 10 draws) + toy instances shuffle
+    // (6 elements, 5 draws) = 15 draws per round, scripted through the seam:
     // first round all 0.5, second round all 0.1.
     const allOf = (value: number) => () => value;
     const round1 = generateRound(undefined, allOf(0.5));
