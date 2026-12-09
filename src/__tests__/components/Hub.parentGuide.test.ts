@@ -1,0 +1,222 @@
+import { HubScene } from "../../scenes/HubScene";
+import { mockRegistry } from "../helpers/phaserMock";
+
+const hoisted = vi.hoisted(() => {
+  const guideState = { seen: false };
+  const hasSeenParentGuide = vi.fn(() => guideState.seen);
+  const markParentGuideSeen = vi.fn(() => {
+    guideState.seen = true;
+  });
+  const voiceState = {
+    status: "pending" as "pending" | "available" | "unavailable",
+    listeners: new Set<(status: "pending" | "available" | "unavailable") => void>(),
+    unsubscribe: vi.fn(() => {}),
+  };
+  const getVoiceAvailability = vi.fn(() => voiceState.status);
+  const subscribeVoiceAvailability = vi.fn(
+    (listener: (status: "pending" | "available" | "unavailable") => void) => {
+      voiceState.listeners.add(listener);
+      return () => {
+        voiceState.listeners.delete(listener);
+        voiceState.unsubscribe();
+      };
+    },
+  );
+  return {
+    guideState,
+    hasSeenParentGuide,
+    markParentGuideSeen,
+    voiceState,
+    getVoiceAvailability,
+    subscribeVoiceAvailability,
+  };
+});
+
+vi.mock("phaser", async () => {
+  const { createPhaserModuleMock } = await import("../helpers/phaserMock");
+  return createPhaserModuleMock().module;
+});
+
+vi.mock("../../utils/fonts", () => ({
+  ensureGlyphFontLoaded: vi.fn(() => Promise.resolve()),
+}));
+
+vi.mock("../../utils/storage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../utils/storage")>();
+  return {
+    ...actual,
+    hasSeenParentGuide: hoisted.hasSeenParentGuide,
+    markParentGuideSeen: hoisted.markParentGuideSeen,
+  };
+});
+
+vi.mock("../../audio/voiceAvailability", () => ({
+  getVoiceAvailability: hoisted.getVoiceAvailability,
+  subscribeVoiceAvailability: hoisted.subscribeVoiceAvailability,
+}));
+
+vi.mock("../../audio/AudioManager", () => ({
+  AudioManager: {
+    getInstance: () => ({
+      init: vi.fn(),
+      resume: vi.fn(),
+      playBGM: vi.fn(),
+      playPop: vi.fn(),
+      playWake: vi.fn(),
+    }),
+  },
+}));
+
+vi.mock("../../utils/speech", () => ({
+  unlockSpeechForUserGesture: vi.fn(),
+  speakSentence: vi.fn(() => true),
+  setNarrationPace: vi.fn(),
+}));
+
+vi.mock("../../components/SettingsPanel", () => ({
+  SettingsPanel: class {
+    destroy = vi.fn();
+    e2eOpen = vi.fn(() => false);
+  },
+}));
+
+vi.mock("../../components/PwaToast", () => ({
+  PwaToast: class {
+    destroy = vi.fn();
+    show = vi.fn();
+    wire = vi.fn();
+  },
+}));
+
+vi.mock("../../utils/pwaBridge", () => ({
+  getPwaBridge: vi.fn(() => null),
+}));
+
+vi.mock("../../scenes/sceneRegistry", () => ({
+  ensureSceneLoaded: vi.fn(() => Promise.resolve()),
+  loadSceneWithRetry: vi.fn(() => Promise.resolve(true)),
+  sceneLoaders: {},
+}));
+
+vi.mock("../../utils/motion", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../utils/motion")>();
+  return { ...actual, isReducedMotion: () => true };
+});
+
+/** Every text string drawn so far, in creation order. */
+function drawnTexts(): string[] {
+  return mockRegistry
+    .filter((object) => object.kind === "text")
+    .map((object) => object.args?.[2])
+    .filter((value): value is string => typeof value === "string");
+}
+
+const GESTURE_LINE = "Hold Settings for three seconds to open parent settings.";
+
+/** Creates a Hub scene and runs its create(). */
+function createHub(): HubScene {
+  const scene = new HubScene();
+  scene.create();
+  return scene;
+}
+
+beforeEach(() => {
+  mockRegistry.length = 0;
+  localStorage.clear();
+  hoisted.guideState.seen = false;
+  hoisted.voiceState.status = "pending";
+  hoisted.voiceState.listeners.clear();
+  vi.clearAllMocks();
+  hoisted.hasSeenParentGuide.mockImplementation(() => hoisted.guideState.seen);
+  hoisted.markParentGuideSeen.mockImplementation(() => {
+    hoisted.guideState.seen = true;
+  });
+  hoisted.getVoiceAvailability.mockImplementation(() => hoisted.voiceState.status);
+  hoisted.subscribeVoiceAvailability.mockImplementation(
+    (listener: (status: "pending" | "available" | "unavailable") => void) => {
+      hoisted.voiceState.listeners.add(listener);
+      return () => {
+        hoisted.voiceState.listeners.delete(listener);
+        hoisted.voiceState.unsubscribe();
+      };
+    },
+  );
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [],
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("Hub parent guide card", () => {
+  it("shows the card while the guide is unseen", () => {
+    createHub();
+
+    expect(drawnTexts()).toContain(GESTURE_LINE);
+    expect(drawnTexts()).toContain("Checking for a voice…");
+  });
+
+  it("hides the card once the guide has been seen", () => {
+    hoisted.guideState.seen = true;
+
+    createHub();
+
+    expect(drawnTexts()).not.toContain(GESTURE_LINE);
+  });
+
+  it("dismissing the card marks the guide seen and removes it at once", () => {
+    createHub();
+    const dismiss = mockRegistry.find(
+      (object) => object.kind === "text" && object.args?.[2] === "Got it",
+    );
+    if (!dismiss) throw new Error("dismiss control was not created");
+    const cardObjects = mockRegistry.filter(
+      (object) =>
+        object.args?.[2] === GESTURE_LINE ||
+        object.args?.[2] === "Checking for a voice…" ||
+        object.args?.[2] === "Got it",
+    );
+
+    dismiss.allHandlers.find((handler) => handler.name === "pointerdown")?.cb();
+
+    expect(hoisted.markParentGuideSeen).toHaveBeenCalledTimes(1);
+    expect(hoisted.guideState.seen).toBe(true);
+    for (const object of cardObjects) {
+      expect(object.destroy).toHaveBeenCalled();
+    }
+
+    // A fresh Hub visit no longer shows the card.
+    mockRegistry.length = 0;
+    createHub();
+    expect(drawnTexts()).not.toContain(GESTURE_LINE);
+  });
+
+  it("updates the voice line live when availability flips, without remounting", () => {
+    createHub();
+    const created = mockRegistry.length;
+
+    for (const listener of [...hoisted.voiceState.listeners]) {
+      listener("available");
+    }
+
+    const voiceText = mockRegistry.find(
+      (object) => object.kind === "text" && object.args?.[2] === "Checking for a voice…",
+    );
+    expect(voiceText?.setText).toHaveBeenCalledWith(expect.stringContaining("Voice:"));
+    expect(mockRegistry.length).toBe(created);
+  });
+
+  it("unsubscribes from voice availability on shutdown", () => {
+    const scene = createHub();
+    const emit = (scene as unknown as { events: { emit: (event: string) => void } }).events.emit;
+
+    emit.call(scene.events, "shutdown");
+
+    expect(hoisted.voiceState.unsubscribe).toHaveBeenCalled();
+    expect(hoisted.voiceState.listeners.size).toBe(0);
+  });
+});
