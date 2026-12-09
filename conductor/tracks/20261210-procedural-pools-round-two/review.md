@@ -5,7 +5,7 @@
 - **Branch:** `feat/20261210-procedural-pools-round-two`
 - **Range:** `3fe4a485538e992dca0cf6d5870c1d86aa54febf..9352b90740fb920a2f559937a2a84c9c474e44ba`
 - **Date:** 2026-12-10
-- **Verdict:** `BLOCK`
+- **Verdict:** `PASS`
 
 ## Summary
 
@@ -40,19 +40,19 @@ cited by `integrated.md`, checkpoint `8d6c14d7`.
 | ID | Implemented by | Verified by | Status |
 | --- | --- | --- | --- |
 | FR-1 | P2.T1 | seeded band-3 reachability tests, `verification/phase-2.md` | covered |
-| FR-2 | P2.T2 | invariant sweeps — length/membership gap per F1 | partial |
+| FR-2 | P2.T2 | invariant sweeps + length/membership assertions (F1 fix, phase-R1) | covered |
 | FR-3 | P2.T3 | seeded cycle tests, `verification/phase-2.md` | covered |
 | FR-4 | P1.T2, P3.T1 | preload/group + completable-path tests | covered |
 | FR-5 | P3.T2 | word-pool floor tests | covered |
 | FR-6 | P3.T3 | toy-type + preload parity tests | covered |
 | FR-7 | P1.T3, P3.T4 | swatch-fill equality + dealing tests | covered |
-| FR-8 | P4.T1 | `validate-docs` 5/5 — snapshot counts per F2 | partial |
+| FR-8 | P4.T1 | `validate-docs` 5/5 + snapshot counts (F2/F3 fixes, phase-R1/R2) | covered |
 | NFR-1 | all phases | filename audit in `verification/integrated.md` | covered |
 | NFR-2 | P2.T1–T3 | degenerate-rng tests | covered |
 | NFR-3 | P1 | SVG contract + preload/group tests | covered |
 | NFR-4 | all phases | `package.json` untouched in diff | covered |
 | AC-1 | P2.T1 | `verification/phase-2.md` | covered |
-| AC-2 | P2.T2 | `verification/phase-2.md` (length assertion per F1) | partial |
+| AC-2 | P2.T2 | `verification/phase-2.md` + F1 length/membership assertions (phase-R1) | covered |
 | AC-3 | P2.T3 | `verification/phase-2.md` | covered |
 | AC-4 | P1, P3 | pool-floor tests | covered |
 | AC-5 | P4 + integrated | `pnpm verify` + `validate-docs` + build | covered |
@@ -111,7 +111,7 @@ in-scope. FR-2 is defective per F1 and FR-8 partially incomplete per F2.
 
 ## Doc sync
 
-`pending` — the post-review sync updates this line after the fix round.
+`updated` — Pre-review §6 sync (`conductor/product.md`, `conductor/product-guidelines.md`, dated `conductor/tech-stack.md` note; commit `9352b907`) plus review-fix TDD snapshot corrections (F2/F3; `verification/phase-R1.md`, `phase-R2.md`). The fixes changed no behavior or contract beyond restoring FR-2 as specified.
 
 ## History
 
