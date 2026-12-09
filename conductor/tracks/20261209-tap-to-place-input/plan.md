@@ -56,15 +56,12 @@
 - **Covers:** FR-1, FR-4, FR-5, AC-3, AC-4, AC-5
 - **Touches:** `e2e/journeys/tap-to-place.spec.ts`, `e2e/fixtures/trace.ts`, `docs/PRD.md`, `docs/TDD.md`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js && pnpm exec playwright test --project=chromium e2e/journeys/tap-to-place.spec.ts e2e/journeys/animal-trace.spec.ts e2e/journeys/shape-sorter.spec.ts e2e/journeys/story-order.spec.ts`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Add tap-only drag journey** — covers: FR-1, AC-3
-- [ ] **P3.T2: Add tap-only Animal Trace journey** — covers: FR-4, AC-4
-- [ ] **P3.T3: Sync public docs for the tap alternative input** — covers: AC-5
+- [x] **P3.T1: Add tap-only drag journey** — covers: FR-1, AC-3
+- [x] **P3.T2: Add tap-only Animal Trace journey** — covers: FR-4, AC-4
+- [x] **P3.T3: Sync public docs for the tap alternative input** — covers: AC-5
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** cdc058af
 **Evidence:** conductor/tracks/20261209-tap-to-place-input/verification/phase-3.md
--->
