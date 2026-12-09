@@ -72,19 +72,23 @@ The primary appends after acceptance:
 - **Covers:** AC-3, AC-4, NFR-1, NFR-2, NFR-3
 - **Touches:** `e2e/journeys/hub-todays-picks.spec.ts`, `src/game/hub/hubE2E.ts`, `docs/TDD.md`, `docs/PRD.md`
 - **Verification:** `pnpm verify && pnpm test:e2e:run e2e/journeys/hub-todays-picks.spec.ts`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Chromium Hub journey** — covers: AC-3
-  - [ ] **P3.T1.1: Ribbon renders with the seeded day's picks; picks stable within the day**
-  - [ ] **P3.T1.2: Tapping a pick launches the correct game; grid launches unaffected**
-- [ ] **P3.T2: Docs sync** — covers: NFR-1
-  - [ ] **P3.T2.1: Sync `docs/TDD.md` / `docs/PRD.md` behavior notes only if needed**
-- [ ] **P3.T3: Full gate** — covers: NFR-2, NFR-3
-  - [ ] **P3.T3.1: `pnpm verify` green with unchanged thresholds (`SCHEMA_VERSION` stays 1)**
+- [x] **P3.T1: Chromium Hub journey** — covers: AC-3
+  - [x] **P3.T1.1: Ribbon renders with the seeded day's picks; picks stable within the day**
+  - [x] **P3.T1.2: Tapping a pick launches the correct game; grid launches unaffected**
+- [x] **P3.T2: Docs sync** — covers: NFR-1
+  - [x] **P3.T2.1: Sync `docs/TDD.md` / `docs/PRD.md` behavior notes only if needed**
+- [x] **P3.T3: Full gate** — covers: NFR-2, NFR-3
+  - [x] **P3.T3.1: `pnpm verify` green with unchanged thresholds (`SCHEMA_VERSION` stays 1)**
 
 <!--
 The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** 2684865e
 **Evidence:** conductor/tracks/20261210-todays-picks/verification/phase-3.md
 -->
+
+**Result:** verified (14 deviation files outside Touches: lazy e2e-bridge split for the bundle gate, `ribbonRow.ts` extraction for the module-size gate, ribbon-object exclusions in 3 scene suites, suite-count refreshes; see phase-3 evidence)
+**Checkpoint:** 2684865e
+**Evidence:** conductor/tracks/20261210-todays-picks/verification/phase-3.md

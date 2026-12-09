@@ -6,7 +6,7 @@
   "priority": "low",
   "depends_on": [],
   "created_at": "2026-12-10T01:37:36+11:00",
-  "updated_at": "2026-12-10T01:59:39+11:00",
+  "updated_at": "2026-12-10T02:18:21+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261210-todays-picks",
@@ -14,14 +14,14 @@
   "base_sha": "fdae9de9cb1964ed8caec418e71f029f5e590669",
   "progress": {
     "phases_total": 3,
-    "phases_verified": 2,
+    "phases_verified": 3,
     "tasks_total": 8,
-    "tasks_done": 5
+    "tasks_done": 8
   },
-  "last_checkpoint": "467013e90f718f5e4b01d452178170c4b080b5a4",
+  "last_checkpoint": "2684865efe7b8750274aebca0698b874c3010371",
   "review_verdict": null,
   "review_rounds": 0,
-  "doc_sync": "pending",
+  "doc_sync": "done",
   "pr_url": null,
   "reverted_at": null,
   "revert_commit": null,

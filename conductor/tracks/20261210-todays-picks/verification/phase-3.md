@@ -73,3 +73,10 @@ Files outside the brief's Touches, each the smallest change that kept a gate leg
 - `pnpm verify` does not itself run e2e (script is check + typecheck + coverage + build + validators); the brief's second leg ran the journey separately against the built dist. Existing journeys are unaffected: `hubTiles` semantics unchanged, bridge addition is additive, and the bridge now loads only under `?e2e=1` exactly as the fixtures open pages.
 - After a ribbon launch the played pick's signals change, so the journey asserts within-day stability only before any launch (re-read + reload), then launch correctness and grid integrity.
 - Commits: 65a59c04 feat(hub) bridge plumbing; dceb5f1a test(hub) journey + scene-count fixes; 66ff2c0d docs(hub) notes + counts; evidence commit follows this file.
+
+## Primary verification
+
+- phase_guard (base 8f98fadf, reported 65a59c04/dceb5f1a/66ff2c0d/481b5015): `ok: true`, clean tree; outside-Touches files exactly match the 14 reported deviations; `can_squash: true`.
+- Primary re-ran the exact command `pnpm verify && pnpm test:e2e:run e2e/journeys/hub-todays-picks.spec.ts` → exit 0: biome clean (423 files), typecheck clean, 182 files / 3,821 tests passed, coverage 96.74 / 89.37 / 95.83 / 97.98 (thresholds 90 / 85 / 88 / 95), bundle PASS (shell entry 190.7 kB), module-size PASS (HubScene 591), textures/PWA/docs PASS, Chromium journey 1 passed (20.2s).
+- Docs sync checked by primary: TDD §4.10 and PRD §1.5 behaviour notes accurately describe the silent textless ribbon (hidden under group filters, derived from stored signals, nothing extra saved, same launch path); suite counts 182 files / 3,821 tests match the re-run.
+- Phase commits squashed into `2684865e` ("feat(hub): add silent Today's picks ribbon to the Hub"); tree hash before/after squash identical (`1652385c4424cc026a5f8b238c7ecf766a404806`).
