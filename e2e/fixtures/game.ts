@@ -678,7 +678,9 @@ export async function goldSampleFraction(page: Page, points: GamePoint[]): Promi
   const pagePoints = points.map((point) => toPagePoint(box, point));
   return page.evaluate(
     async ({ bytes, samples }: { bytes: number[]; samples: GamePoint[] }) => {
-      const imageUrl = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+      const imageUrl = URL.createObjectURL(
+        new Blob([new Uint8Array(bytes)], { type: "image/png" }),
+      );
       const img = new Image();
       img.src = imageUrl;
       await img.decode();
