@@ -317,4 +317,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 - [x] **Track: Add tiered mastery goals beyond the first-completion sticker** - [20261209-tiered-mastery-goals](./archive/20261209-tiered-mastery-goals/index.md) - feature - medium (Archived)
 - [x] **Track: Generate procedural question pools at runtime** - [20261210-procedural-pools](./archive/20261210-procedural-pools/index.md) - feature - medium (Archived)
 - [x] **Track: Add a 'Today's picks' session ritual to the Hub** - [20261210-todays-picks](./archive/20261210-todays-picks/index.md) - feature - low
+- [ ] **Track: Procedural round two: programming games and thin pools** — [20261210-procedural-pools-round-two](./tracks/20261210-procedural-pools-round-two/index.md) — feature — high
 
