@@ -55,18 +55,18 @@
 - **Covers:** FR-5, FR-7, AC-5, AC-6, AC-8
 - **Touches:** `.github/workflows/ci.yml`, `.github/actions/classify-change/action.yml` (new), `docs/TDD.md`, `README.md`
 - **Verification:** `pnpm verify && node scripts/validate-docs.js`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Un-serialize e2e jobs and add caches** — covers: FR-5, AC-5
-  - [ ] **P3.T1.1: Remove `needs: quality-gates` from `e2e-shard` and `e2e-matrix`; aggregate `e2e` job and required check names unchanged**
-  - [ ] **P3.T1.2: Cache Playwright browsers (key: OS + Playwright version from the lockfile) in e2e jobs; system-deps install still runs on a hit**
-  - [ ] **P3.T1.3: Add Buildx gha layer cache (`cache-from`/`cache-to`) to the Docker headers build**
-- [ ] **P3.T2: Extract the classify-change composite action** — covers: FR-5
-  - [ ] **P3.T2.1: Create `.github/actions/classify-change/action.yml` preserving outputs and logic exactly**
-  - [ ] **P3.T2.2: Replace the three duplicated classify blocks with the action**
-- [ ] **P3.T3: Sync docs** — covers: FR-7, AC-6
-  - [ ] **P3.T3.1: `docs/TDD.md`: script table (verify, verify:quick, test:e2e:run, coverage enforced in CI), CI/topology and testing-chapter text**
-  - [ ] **P3.T3.2: `README.md`: test commands and CI paragraph match the new topology**
+- [x] **P3.T1: Un-serialize e2e jobs and add caches** — covers: FR-5, AC-5
+  - [x] **P3.T1.1: Remove `needs: quality-gates` from `e2e-shard` and `e2e-matrix`; aggregate `e2e` job and required check names unchanged**
+  - [x] **P3.T1.2: Cache Playwright browsers (key: OS + Playwright version from the lockfile) in e2e jobs; system-deps install still runs on a hit**
+  - [x] **P3.T1.3: Add Buildx gha layer cache (`cache-from`/`cache-to`) to the Docker headers build**
+- [x] **P3.T2: Extract the classify-change composite action** — covers: FR-5
+  - [x] **P3.T2.1: Create `.github/actions/classify-change/action.yml` preserving outputs and logic exactly**
+  - [x] **P3.T2.2: Replace the three duplicated classify blocks with the action**
+- [x] **P3.T3: Sync docs** — covers: FR-7, AC-6
+  - [x] **P3.T3.1: `docs/TDD.md`: script table (verify, verify:quick, test:e2e:run, coverage enforced in CI), CI/topology and testing-chapter text**
+  - [x] **P3.T3.2: `README.md`: test commands and CI paragraph match the new topology**
 
 ## Phase 4: Mega-file test splits (stretch)
 
@@ -75,7 +75,7 @@
 - **Covers:** FR-6, AC-7, AC-8
 - **Touches:** `src/__tests__/components/SettingsPanel.test.ts`, `src/__tests__/utils/storage.test.ts`, new sibling split files beside them
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P4.T1: Record baselines** — covers: AC-7
   - Record total test count, coverage summary, and targeted run times for both mega-files before splitting
