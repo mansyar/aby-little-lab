@@ -44,7 +44,7 @@ The primary appends after acceptance:
 - **Covers:** FR-3, FR-4, FR-5, AC-3
 - **Touches:** `src/scenes/HubScene.ts`, `src/__tests__/scenes/hubScene.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/scenes/hubScene.test.ts && pnpm typecheck`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Ribbon rendering** — covers: FR-3, FR-5
   - [ ] **P2.T1.1: Ribbon row above the grid reusing existing tile art; derived when the Hub shows**
