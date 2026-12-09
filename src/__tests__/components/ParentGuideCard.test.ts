@@ -114,21 +114,25 @@ describe("ParentGuideCard", () => {
     expect(hitArea?.hitArea.height).toBeGreaterThanOrEqual(64);
   });
 
-  it("keeps the guide card's controls clear of the Hub's first tile row", () => {
+  it("keeps the guide card's controls clear of chip, toast and tile centres", () => {
     const { scene } = createScene();
     const onOpenGuide = vi.fn();
     const { card } = createCard(scene, "available", undefined, { onOpenGuide });
 
-    // createCard centres the card at y=200 with the 192px guide layout, so
-    // the panel top is at 104. At its Hub placement (panel top y=4) the
-    // first tile row's hit boxes start at y=108 — 104px below the panel
-    // top — and no tile-centre tap may land on a card control instead.
-    const panelTop = 200 - 192 / 2;
+    // createCard centres the card at y=200 with the 240px guide layout, so
+    // the panel top is at 80. At its Hub placement (panel top y=4) the chip
+    // centres sit 62px below the panel top (y=66), the toast dismiss
+    // centres 136px below it (y=140) and the first tile row's centres 162px
+    // below it (y=166); the controls' hit boxes must clear all three, or a
+    // tap aimed at a chip, a toast button or a tile lands on the card.
+    const panelTop = 200 - 240 / 2;
     const guide = card.guidePoint();
     if (!guide) throw new Error("guide control was not created");
     const hitHeight = 64;
-    expect(guide.y - panelTop + hitHeight / 2).toBeLessThanOrEqual(104);
-    expect(card.dismissPoint().y - panelTop + hitHeight / 2).toBeLessThanOrEqual(104);
+    for (const centreY of [guide.y, card.dismissPoint().y]) {
+      expect(centreY - panelTop - hitHeight / 2).toBeGreaterThan(62);
+      expect(centreY - panelTop + hitHeight / 2).toBeLessThan(136);
+    }
   });
 
   it("fires onDismiss once when the dismiss control is pressed", () => {

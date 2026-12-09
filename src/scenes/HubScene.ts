@@ -351,7 +351,7 @@ export class HubScene extends Phaser.Scene {
     if (seen) return;
     this.parentGuideCard = new ParentGuideCard(this, {
       x: this.cameras.main.width / 2,
-      y: 100,
+      y: 124,
       voiceStatus: getVoiceAvailability(),
       selectedVoiceLabel: this.selectedVoiceLabel(),
       onOpenGuide: () => this.openSettingsPanel("parental-lock"),
