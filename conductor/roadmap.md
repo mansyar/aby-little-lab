@@ -18,7 +18,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-19 | Add a 'Today's picks' session ritual to the Hub | feature | low | — | 20261210-todays-picks | user |
 
 ## Next
 
