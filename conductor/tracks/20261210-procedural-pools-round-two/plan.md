@@ -51,17 +51,17 @@
 - **Covers:** FR-4, FR-5, FR-6, FR-7, AC-4
 - **Touches:** `src/game/animalTraceLogic.ts`, `src/game/firstSoundsLogic.ts`, `src/game/bigSmallLogic.ts`, `src/game/colorMatchLogic.ts`, scene files only where a pool is consumed with hardcoded keys, the four games' logic tests
 - **Verification:** `npm test`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Animal Trace 8 pairs** — covers: FR-4
-  - [ ] **P3.T1.1: Extend the type unions and pair list with the Phase 1 art; authored waypoints for new pairs**
-- [ ] **P3.T2: First Sounds expansion** — covers: FR-5
-  - [ ] **P3.T2.1: Grow the phonics word list from `WORD_POOL` to ≥18 words / ≥12 letters**
-- [ ] **P3.T3: Big & Small toy expansion** — covers: FR-6
-  - [ ] **P3.T3.1: Grow the toy list to ≥10 types from already-loaded textures**
-- [ ] **P3.T4: Color Match texture variants** — covers: FR-7
-  - [ ] **P3.T4.1: Colour→textures lists with seeded variant dealing; pools unchanged**
-  - [ ] **P3.T4.2: Pool-floor tests for all four games**
+- [x] **P3.T1: Animal Trace 8 pairs** — covers: FR-4
+  - [x] **P3.T1.1: Extend the type unions and pair list with the Phase 1 art; authored waypoints for new pairs**
+- [x] **P3.T2: First Sounds expansion** — covers: FR-5
+  - [x] **P3.T2.1: Grow the phonics word list from `WORD_POOL` to ≥18 words / ≥12 letters**
+- [x] **P3.T3: Big & Small toy expansion** — covers: FR-6
+  - [x] **P3.T3.1: Grow the toy list to ≥10 types from already-loaded textures**
+- [x] **P3.T4: Color Match texture variants** — covers: FR-7
+  - [x] **P3.T4.1: Colour→textures lists with seeded variant dealing; pools unchanged**
+  - [x] **P3.T4.2: Pool-floor tests for all four games**
 
 ## Phase 4: Docs sync
 
