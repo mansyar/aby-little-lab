@@ -50,10 +50,21 @@ function pressDismiss(): void {
   entry?.cb();
 }
 
+/** Fires the card's own pointerdown handler on the guide control. */
+function pressGuide(): void {
+  const object = mockRegistry.find(
+    (candidate) => candidate.kind === "text" && candidate.args?.[2] === "Open parent guide",
+  );
+  if (!object) throw new Error("guide control was not created");
+  const entry = object.allHandlers.find((handler) => handler.name === "pointerdown");
+  entry?.cb();
+}
+
 function createCard(
   scene: MockScene,
   voiceStatus: "pending" | "available" | "unavailable",
   selectedVoiceLabel?: string,
+  options?: { onOpenGuide?: () => void },
 ): { card: ParentGuideCard; onDismiss: ReturnType<typeof vi.fn> } {
   const onDismiss = vi.fn();
   const card = new ParentGuideCard(scene as unknown as Phaser.Scene, {
@@ -61,6 +72,7 @@ function createCard(
     y: 200,
     voiceStatus,
     selectedVoiceLabel,
+    onOpenGuide: options?.onOpenGuide,
     onDismiss,
   });
   return { card, onDismiss };
@@ -139,6 +151,57 @@ describe("ParentGuideCard", () => {
 
     keyboard.handlers.get("keydown-ESC")?.();
     expect(card.hasKeyboardFocus()).toBe(false);
+
+    keyboard.handlers.get("keydown-TAB")?.();
+    keyboard.handlers.get("keydown-SPACE")?.();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws no guide button unless onOpenGuide is supplied", () => {
+    const { scene } = createScene();
+    const { card } = createCard(scene, "available");
+
+    expect(drawnTexts()).not.toContain("Open parent guide");
+    expect(card.guidePoint()).toBeNull();
+    expect(card.e2eState().guideButton).toBeNull();
+  });
+
+  it("draws a labelled guide button that fires onOpenGuide once", () => {
+    const { scene } = createScene();
+    const onOpenGuide = vi.fn();
+    const { card, onDismiss } = createCard(scene, "available", undefined, { onOpenGuide });
+
+    expect(drawnTexts()).toContain("Open parent guide");
+    expect(card.guidePoint()).not.toBeNull();
+
+    pressGuide();
+    pressGuide();
+    expect(onOpenGuide).toHaveBeenCalledTimes(1);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("publishes its copy and control centres for the bridge", () => {
+    const { scene } = createScene();
+    const { card } = createCard(scene, "pending", undefined, { onOpenGuide: vi.fn() });
+
+    expect(card.e2eState()).toEqual({
+      gesture: "Hold Settings for three seconds to open parent settings.",
+      voiceLine: "Checking for a voice…",
+      guideButton: card.guidePoint(),
+      dismissButton: card.dismissPoint(),
+    });
+  });
+
+  it("cycles keyboard focus guide → dismiss and activates the focused one", () => {
+    const { scene, keyboard } = createScene();
+    const onOpenGuide = vi.fn();
+    const { card, onDismiss } = createCard(scene, "available", undefined, { onOpenGuide });
+
+    keyboard.handlers.get("keydown-TAB")?.();
+    expect(card.hasKeyboardFocus()).toBe(true);
+    keyboard.handlers.get("keydown-ENTER")?.();
+    expect(onOpenGuide).toHaveBeenCalledTimes(1);
+    expect(onDismiss).not.toHaveBeenCalled();
 
     keyboard.handlers.get("keydown-TAB")?.();
     keyboard.handlers.get("keydown-SPACE")?.();
