@@ -38,7 +38,7 @@
 - **Covers:** FR-2, FR-3, AC-3, AC-4, AC-8
 - **Touches:** `package.json`, `conductor/workflow.md`, `.github/workflows/ci.yml`
 - **Verification:** `node scripts/validate-docs.js && pnpm verify`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Add `verify` and `verify:quick` scripts** — covers: FR-2, FR-3
   - [ ] **P2.T1.1: `verify` = check + typecheck + one coverage run + build + validate-bundle/module-size/textures/pwa/docs**
