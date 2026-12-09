@@ -38,15 +38,15 @@
 - **Covers:** FR-2, FR-3, AC-3, AC-4, AC-8
 - **Touches:** `package.json`, `conductor/workflow.md`, `.github/workflows/ci.yml`
 - **Verification:** `node scripts/validate-docs.js && pnpm verify`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Add `verify` and `verify:quick` scripts** — covers: FR-2, FR-3
-  - [ ] **P2.T1.1: `verify` = check + typecheck + one coverage run + build + validate-bundle/module-size/textures/pwa/docs**
-  - [ ] **P2.T1.2: `verify:quick` = check + typecheck + Vitest changed/related since merge-base with `origin/master`**
-  - [ ] **P2.T1.3: **Evidence:** time `pnpm verify` (one suite execution in output); demonstrate quick loop on a one-file scratch change (related-only file count, then revert the scratch change)**
-- [ ] **P2.T2: Point the gates at the scripts** — covers: FR-2, AC-3
-  - [ ] **P2.T2.1: Set `verify_phase` in `conductor/workflow.md` to `pnpm verify`**
-  - [ ] **P2.T2.2: CI Quality Gates code tier runs the coverage run plus `validate-module-size` and `validate-textures`; boot and Docker headers steps unchanged**
+- [x] **P2.T1: Add `verify` and `verify:quick` scripts** — covers: FR-2, FR-3
+  - [x] **P2.T1.1: `verify` = check + typecheck + one coverage run + build + validate-bundle/module-size/textures/pwa/docs**
+  - [x] **P2.T1.2: `verify:quick` = check + typecheck + Vitest changed/related since merge-base with `origin/master`**
+  - [x] **P2.T1.3: **Evidence:** time `pnpm verify` (one suite execution in output); demonstrate quick loop on a one-file scratch change (related-only file count, then revert the scratch change)**
+- [x] **P2.T2: Point the gates at the scripts** — covers: FR-2, AC-3
+  - [x] **P2.T2.1: Set `verify_phase` in `conductor/workflow.md` to `pnpm verify`**
+  - [x] **P2.T2.2: CI Quality Gates code tier runs the coverage run plus `validate-module-size` and `validate-textures`; boot and Docker headers steps unchanged**
 
 ## Phase 3: CI parallelism, caches, and docs
 
@@ -55,7 +55,7 @@
 - **Covers:** FR-5, FR-7, AC-5, AC-6, AC-8
 - **Touches:** `.github/workflows/ci.yml`, `.github/actions/classify-change/action.yml` (new), `docs/TDD.md`, `README.md`
 - **Verification:** `pnpm verify && node scripts/validate-docs.js`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Un-serialize e2e jobs and add caches** — covers: FR-5, AC-5
   - [ ] **P3.T1.1: Remove `needs: quality-gates` from `e2e-shard` and `e2e-matrix`; aggregate `e2e` job and required check names unchanged**
