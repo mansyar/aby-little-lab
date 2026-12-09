@@ -18,7 +18,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-14 | Reconcile drag-board-shell drift flagged by doctor | chore | high | — | — | user |
 
 ## Next
 
