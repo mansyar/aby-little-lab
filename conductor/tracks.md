@@ -310,3 +310,4 @@ This file tracks all major tracks for the project. Each track has its own detail
 - [x] **Track: Add a parent control for narration pace** — [20261128-narration-pace](./archive/20261128-narration-pace/index.md) — feature — medium
 - [x] **Track: Release v1.28.0** - [20261128-release-v1-28-0](./archive/20261128-release-v1-28-0/index.md) - chore - medium
 - [x] **Track: Add a parent-facing sticker collection album in Progress** - [20261209-sticker-album](./archive/20261209-sticker-album/index.md) - feature - low
+- [ ] **Track: Add first-run parent guidance teaching the hold-to-open Settings gesture and checking the TTS voice** — [20261209-parent-first-run-guidance](./tracks/20261209-parent-first-run-guidance/index.md) — feature — high
