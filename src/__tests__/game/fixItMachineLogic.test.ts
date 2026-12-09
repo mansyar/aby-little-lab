@@ -77,6 +77,17 @@ describe("the six-round ladder", () => {
   it("keeps every correct program distinct and every bug card present but not first", () => {
     for (let seed = 1; seed <= 20; seed++) {
       for (const round of buildPlaythrough(mulberry32(seed))) {
+        expect(round.program, `${round.toy} tape length`).toHaveLength(
+          ROUND_SPECS[round.round].programLength,
+        );
+        expect(
+          round.program.every((action) => ACTION_ICONS.includes(action)),
+          `${round.toy} program holds a non-tool`,
+        ).toBe(true);
+        expect(
+          round.tape.every((action) => ACTION_ICONS.includes(action)),
+          `${round.toy} tape holds a non-tool`,
+        ).toBe(true);
         expect(new Set(round.program).size, `${round.toy} repeats a tool`).toBe(
           round.program.length,
         );
@@ -170,6 +181,9 @@ describe("dealing a round", () => {
   it("stays grammar-legal even when the generator is degenerate", () => {
     for (const value of [0, 0.999999]) {
       for (const round of buildPlaythrough(() => value)) {
+        expect(round.program).toHaveLength(ROUND_SPECS[round.round].programLength);
+        expect(round.program.every((action) => ACTION_ICONS.includes(action))).toBe(true);
+        expect(round.tape.every((action) => ACTION_ICONS.includes(action))).toBe(true);
         expect(new Set(round.program).size).toBe(round.program.length);
         expect(round.bugIndex).toBeGreaterThanOrEqual(1);
         expect(round.program).not.toContain(round.wrongAction);

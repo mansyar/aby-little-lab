@@ -163,8 +163,8 @@ interface SampledJob {
  *   the program is drawn from the other four tools.
  * - related (4 cards): the wrong tool's family-mate is on the tape, but the
  *   right tool belongs to a different family, so the pair is at most
- *   related. The program holds the mate, the right tool, and one more tool
- *   from the remaining family.
+ *   related. The program holds the mate, the right tool, and both tools of
+ *   the remaining family.
  * - same-family (5 cards): the wrong tool is the right tool's family-mate,
  *   so the five-card program is every tool except the wrong one.
  */
@@ -196,7 +196,7 @@ function sampleJob(spec: RoundSpec, rng: Rng): SampledJob {
       ),
       rng,
     );
-    const program = shuffle([mate, right, filler], rng);
+    const program = shuffle([mate, right, filler, familyPartner(filler)], rng);
     let bugIndex = 1 + Math.floor(rng() * (spec.programLength - 1));
     const at = program.indexOf(right);
     bugIndex = bugIndex === at ? 1 : bugIndex;
