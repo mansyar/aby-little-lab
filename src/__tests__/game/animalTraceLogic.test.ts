@@ -8,7 +8,10 @@ import {
   generatePathPoints,
   isPathComplete,
   isRoundComplete,
+  nextWaypointIndex,
   selectThreePairs,
+  TRACE_TOLERANCE,
+  tryAdvancePath,
   waypointsFor,
 } from "../../game/animalTraceLogic";
 import { shuffle } from "../../game/random";
@@ -137,6 +140,122 @@ describe("isPathComplete", () => {
   it("returns true when at the last point", () => {
     const progress = { currentPoint: 4, totalPoints: 5 };
     expect(isPathComplete(progress)).toBe(true);
+  });
+});
+
+describe("nextWaypointIndex", () => {
+  it("points at the first unvisited waypoint on a fresh path", () => {
+    expect(nextWaypointIndex(createPathProgress(4))).toBe(1);
+  });
+
+  it("points one past the current waypoint mid-path", () => {
+    expect(nextWaypointIndex({ currentPoint: 2, totalPoints: 4 })).toBe(3);
+  });
+
+  it("returns null once the final waypoint is reached", () => {
+    expect(nextWaypointIndex({ currentPoint: 3, totalPoints: 4 })).toBeNull();
+  });
+
+  it("returns null for a single-point path", () => {
+    expect(nextWaypointIndex(createPathProgress(1))).toBeNull();
+  });
+});
+
+describe("tryAdvancePath tap-next-ring progression", () => {
+  // Straight-line waypoints 100px apart — farther apart than the 60px tolerance,
+  // so visited / next / future rings are unambiguous tap targets.
+  const points = [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 200, y: 0 },
+    { x: 300, y: 0 },
+  ];
+
+  it("shares the generous 60px tolerance with pointer tracing", () => {
+    expect(TRACE_TOLERANCE).toBe(60);
+  });
+
+  it("a tap on the next ring advances exactly one waypoint", () => {
+    const progress = createPathProgress(4);
+    const advanced = tryAdvancePath(progress, points, 100, 0);
+    expect(advanced.currentPoint).toBe(1);
+    expect(advanced).not.toBe(progress);
+    expect(progress.currentPoint).toBe(0);
+  });
+
+  it("a tap within tolerance of the next ring also advances", () => {
+    const advanced = tryAdvancePath(createPathProgress(4), points, 60, 0);
+    expect(advanced.currentPoint).toBe(1);
+  });
+
+  it("a tap exactly at the tolerance boundary advances, one pixel beyond does not", () => {
+    const progress = createPathProgress(4);
+    expect(tryAdvancePath(progress, points, 100 - TRACE_TOLERANCE, 0).currentPoint).toBe(1);
+    const beyond = tryAdvancePath(progress, points, 100 - TRACE_TOLERANCE - 1, 0);
+    expect(beyond).toBe(progress);
+    expect(beyond.currentPoint).toBe(0);
+  });
+
+  it("an off-ring tap is ignored with no progression change", () => {
+    const progress = createPathProgress(4);
+    const result = tryAdvancePath(progress, points, 500, 384);
+    expect(result).toBe(progress);
+    expect(result.currentPoint).toBe(0);
+  });
+
+  it("a tap on a visited ring is ignored", () => {
+    const progress = { currentPoint: 1, totalPoints: 4 };
+    expect(tryAdvancePath(progress, points, 100, 0)).toBe(progress);
+  });
+
+  it("a tap on a future ring beyond the next is ignored", () => {
+    const progress = { currentPoint: 1, totalPoints: 4 };
+    expect(tryAdvancePath(progress, points, 300, 0)).toBe(progress);
+  });
+
+  it("honours a caller-supplied narrower tolerance", () => {
+    const progress = createPathProgress(4);
+    expect(tryAdvancePath(progress, points, 60, 0, 10)).toBe(progress);
+    expect(tryAdvancePath(progress, points, 100, 0, 10).currentPoint).toBe(1);
+  });
+
+  it("tap-fed progression completes the path exactly like pointer approach", () => {
+    // Tap-fed: one tap centred on each successive ring.
+    let tapped = createPathProgress(4);
+    for (let i = 1; i < points.length; i++) {
+      tapped = tryAdvancePath(tapped, points, points[i].x, points[i].y);
+    }
+    expect(isPathComplete(tapped)).toBe(true);
+
+    // Pointer-fed: the finger enters tolerance just before each ring centre.
+    let traced = createPathProgress(4);
+    for (let i = 1; i < points.length; i++) {
+      traced = tryAdvancePath(traced, points, points[i].x - 40, points[i].y);
+    }
+    expect(traced).toEqual(tapped);
+
+    // And both land where plain advancePath stepping lands.
+    let stepped = createPathProgress(4);
+    for (let i = 1; i < points.length; i++) {
+      stepped = advancePath(stepped);
+    }
+    expect(stepped).toEqual(tapped);
+  });
+
+  it("interleaved off-ring taps do not disturb a tap-fed completion", () => {
+    let progress = createPathProgress(4);
+    progress = tryAdvancePath(progress, points, 500, 384);
+    progress = tryAdvancePath(progress, points, 100, 0);
+    progress = tryAdvancePath(progress, points, 300, 0);
+    progress = tryAdvancePath(progress, points, 200, 0);
+    progress = tryAdvancePath(progress, points, 300, 0);
+    expect(progress.currentPoint).toBe(3);
+    expect(isPathComplete(progress)).toBe(true);
+  });
+
+  it("does not advance past the final waypoint on further taps", () => {
+    const complete = { currentPoint: 3, totalPoints: 4 };
+    expect(tryAdvancePath(complete, points, 300, 0)).toBe(complete);
   });
 });
 

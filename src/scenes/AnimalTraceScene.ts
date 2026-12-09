@@ -1,13 +1,14 @@
 import type Phaser from "phaser";
 import {
   type AnimalFoodPair,
-  advancePath,
   createPathProgress,
   generatePathPoints,
   isPathComplete,
   isRoundComplete,
   type PathProgress,
   selectThreePairs,
+  TRACE_TOLERANCE,
+  tryAdvancePath,
   waypointsFor,
 } from "../game/animalTraceLogic";
 import { animals } from "../game/art/animals";
@@ -32,8 +33,11 @@ const SPRITE_Y = 384;
 /** Display size for animal and food sprites. */
 const SPRITE_SIZE = 128;
 
-/** Proximity tolerance for tracing (generous, per touch-ergonomics). */
-const TRACE_TOLERANCE = 60;
+/**
+ * Max pointer travel (px) between pointerdown and pointerup for the press to
+ * count as a tap on a ring, rather than a trace drag or a lift.
+ */
+const TAP_MAX_MOVE_PX = 10;
 
 /** Radius of each dot in the dotted path. */
 const DOT_RADIUS = 6;
@@ -95,7 +99,8 @@ interface PairState {
  * Animal Trace scene — trace a dotted path from an animal to its food.
  *
  * Toddler traces a dotted curve from animal sprite to food sprite using
- * pointer proximity. Finger lift/stray pauses (no reset, no penalty).
+ * pointer proximity, or taps each successive pulsing ring in order.
+ * Finger lift/stray pauses (no reset, no penalty).
  * Reaching the food triggers a completion chime + bounded splash/ray feedback. Three
  * pairs are traced per round (3 of 6 animal-food pairs randomly selected).
  */
@@ -107,6 +112,8 @@ export class AnimalTraceScene extends GameSceneBase {
   private pathPointsCount = waypointsFor(0);
   private currentPair?: PairState;
   private isPointerDown = false;
+  /** Where the current press started, so its release can be read as a tap. */
+  private pointerDownAt?: { x: number; y: number };
   private ringRadius = NEXT_RING_RADIUS;
   private pathPulseTween?: { stop(): void };
 
@@ -128,6 +135,7 @@ export class AnimalTraceScene extends GameSceneBase {
     this.currentPairIndex = 0;
     this.completedPaths = 0;
     this.currentPair = undefined;
+    this.pointerDownAt = undefined;
     this.ringRadius = NEXT_RING_RADIUS;
     this.pathPulseTween = undefined;
 
@@ -138,6 +146,7 @@ export class AnimalTraceScene extends GameSceneBase {
 
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       this.isPointerDown = true;
+      this.pointerDownAt = { x: pointer.x, y: pointer.y };
       this.checkProximity(pointer.x, pointer.y);
     });
 
@@ -147,8 +156,18 @@ export class AnimalTraceScene extends GameSceneBase {
       }
     });
 
-    this.input.on("pointerup", () => {
+    this.input.on("pointerup", (pointer: Phaser.Input.Pointer) => {
       this.isPointerDown = false;
+      const downAt = this.pointerDownAt;
+      this.pointerDownAt = undefined;
+      if (!pointer || !downAt) return;
+      // A near-stationary press→release is a tap: give the next ring a second
+      // chance to accept it. Traces and lifts keep their existing semantics —
+      // no penalty either way, just an ignored proximity miss.
+      const moved = Math.hypot(pointer.x - downAt.x, pointer.y - downAt.y);
+      if (moved <= TAP_MAX_MOVE_PX) {
+        this.checkProximity(pointer.x, pointer.y);
+      }
     });
 
     this.registerShutdownCleanup();
@@ -279,28 +298,35 @@ export class AnimalTraceScene extends GameSceneBase {
     }
   }
 
-  /** Checks pointer proximity to the next path point and advances if within tolerance. */
+  /**
+   * Advances the animal when (x, y) reaches the next ring — shared by held
+   * tracing (down/move) and tap-on-ring (release), so both feed the exact
+   * same progression, hop, and completion handling. Points that miss the
+   * next ring (off-ring, visited, or future rings) change nothing.
+   */
   private checkProximity(x: number, y: number): void {
     if (!this.currentPair || this.currentPair.complete) return;
-    if (isPathComplete(this.currentPair.progress)) return;
 
-    const nextIndex = this.currentPair.progress.currentPoint + 1;
-    const target = this.currentPair.pathPoints[nextIndex];
-    const dist = Math.hypot(x - target.x, y - target.y);
+    const advanced = tryAdvancePath(
+      this.currentPair.progress,
+      this.currentPair.pathPoints,
+      x,
+      y,
+      TRACE_TOLERANCE,
+    );
+    if (advanced === this.currentPair.progress) return;
 
-    if (dist <= TRACE_TOLERANCE) {
-      this.currentPair.progress = advancePath(this.currentPair.progress);
-      const pos = this.currentPair.pathPoints[this.currentPair.progress.currentPoint];
-      this.hopAnimalTo(pos);
-      this.redrawPathGuide(
-        this.currentPair.pathGraphics,
-        this.currentPair.pathPoints,
-        this.currentPair.progress.currentPoint,
-      );
+    this.currentPair.progress = advanced;
+    const pos = this.currentPair.pathPoints[this.currentPair.progress.currentPoint];
+    this.hopAnimalTo(pos);
+    this.redrawPathGuide(
+      this.currentPair.pathGraphics,
+      this.currentPair.pathPoints,
+      this.currentPair.progress.currentPoint,
+    );
 
-      if (isPathComplete(this.currentPair.progress)) {
-        this.handlePathComplete();
-      }
+    if (isPathComplete(this.currentPair.progress)) {
+      this.handlePathComplete();
     }
   }
 

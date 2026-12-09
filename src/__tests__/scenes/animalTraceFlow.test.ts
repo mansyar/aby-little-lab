@@ -170,6 +170,123 @@ describe("AnimalTraceScene path tracing", () => {
     }
   }
 
+  /** A tap: a short press (down + up, no movement) at the given point. */
+  function tapPoint(scene: unknown, x: number, y: number): void {
+    getInputCallback(scene, "pointerdown")({ x, y });
+    getInputCallback(scene, "pointerup")({ x, y });
+  }
+
+  /** Animal hop tweens created so far (one per accepted waypoint). */
+  function animalHopTweens(scene: unknown, animalSprite: Record<string, MockFn>): unknown[][] {
+    const tweens = (scene as { tweens: Record<string, unknown> }).tweens;
+    return getMockFn(tweens.add).mock.calls.filter(
+      (c) => c[0]?.targets === animalSprite,
+    ) as unknown[][];
+  }
+
+  /** Completes the current path by tapping successive rings (no pointermove). */
+  function completePathByTaps(scene: unknown, pairIndex = 0): void {
+    const pathPoints = generatePathPoints(
+      ANIMAL_X,
+      SPRITE_Y,
+      FOOD_X,
+      SPRITE_Y,
+      PATH_POINTS,
+      pathRngForPair(pairIndex),
+    );
+    for (let i = 1; i < pathPoints.length; i++) {
+      tapPoint(scene, pathPoints[i].x, pathPoints[i].y);
+    }
+  }
+
+  it("a tap on the next ring advances the animal with no pointer movement", () => {
+    const scene = new AnimalTraceScene(mulberry32(1234));
+    scene.create();
+
+    const pathPoints = generatePathPoints(
+      ANIMAL_X,
+      SPRITE_Y,
+      FOOD_X,
+      SPRITE_Y,
+      PATH_POINTS,
+      pathRngForPair(0),
+    );
+    const animalSprite = getAnimalSprite(scene);
+
+    tapPoint(scene, pathPoints[1].x, pathPoints[1].y);
+
+    const hopTween = getMockFn(scene.tweens.add).mock.calls.find(
+      (c) => c[0]?.targets === animalSprite && c[0]?.x === pathPoints[1].x,
+    );
+    expect(hopTween).toBeDefined();
+    if (!hopTween) return;
+    expect(hopTween[0].y).toBe(pathPoints[1].y - 6);
+    expect(hopTween[0].duration).toBe(60);
+    expect(mockAudio.playCorrect).not.toHaveBeenCalled();
+  });
+
+  it("off-ring and wrong-ring taps are ignored without penalty", () => {
+    const scene = new AnimalTraceScene(mulberry32(1234));
+    scene.create();
+
+    const pathPoints = generatePathPoints(
+      ANIMAL_X,
+      SPRITE_Y,
+      FOOD_X,
+      SPRITE_Y,
+      PATH_POINTS,
+      pathRngForPair(0),
+    );
+    const animalSprite = getAnimalSprite(scene);
+
+    tapPoint(scene, 500, 100);
+    tapPoint(scene, pathPoints[3].x, pathPoints[3].y);
+
+    expect(animalHopTweens(scene, animalSprite)).toHaveLength(0);
+    expect(mockAudio.playCorrect).not.toHaveBeenCalled();
+    expect(mockAudio.playIncorrect).not.toHaveBeenCalled();
+
+    // No penalty/lock state: the real next-ring tap still advances.
+    tapPoint(scene, pathPoints[1].x, pathPoints[1].y);
+    expect(animalHopTweens(scene, animalSprite)).toHaveLength(1);
+  });
+
+  it("tap-fed path completion matches traced completion feedback", () => {
+    const scene = new AnimalTraceScene(mulberry32(1234));
+    scene.create();
+
+    const initialGraphicsCount = getMockFn(scene.add.graphics).mock.results.length;
+    completePathByTaps(scene);
+
+    expect(mockAudio.playCorrect).toHaveBeenCalledTimes(1);
+    assertBoundedSuccessEffect(scene, initialGraphicsCount);
+  });
+
+  it("taps and pointer tracing coexist on the same path", () => {
+    const scene = new AnimalTraceScene(mulberry32(1234));
+    scene.create();
+
+    const pathPoints = generatePathPoints(
+      ANIMAL_X,
+      SPRITE_Y,
+      FOOD_X,
+      SPRITE_Y,
+      PATH_POINTS,
+      pathRngForPair(0),
+    );
+    const pointerdown = getInputCallback(scene, "pointerdown");
+    const pointermove = getInputCallback(scene, "pointermove");
+
+    // Tap the first ring, then trace the remainder with a held pointer.
+    tapPoint(scene, pathPoints[1].x, pathPoints[1].y);
+    pointerdown({ x: pathPoints[1].x, y: pathPoints[1].y });
+    for (let i = 2; i < pathPoints.length; i++) {
+      pointermove({ x: pathPoints[i].x, y: pathPoints[i].y });
+    }
+
+    expect(mockAudio.playCorrect).toHaveBeenCalledTimes(1);
+  });
+
   it("creates animal and food images for the first pair", () => {
     const scene = new AnimalTraceScene(mulberry32(1234));
     scene.create();
@@ -638,6 +755,53 @@ describe("AnimalTraceScene completion and sticker flow", () => {
       }
     }
   }
+
+  /** Completes a single path by tapping successive rings only. */
+  function tapCompletePath(scene: unknown, pairIndex = 0): void {
+    const pathPoints = generatePathPoints(
+      ANIMAL_X,
+      SPRITE_Y,
+      FOOD_X,
+      SPRITE_Y,
+      PATH_POINTS,
+      pathRngForPair(pairIndex),
+    );
+    const pointerdown = getInputCallback(scene, "pointerdown");
+    const pointerup = getInputCallback(scene, "pointerup");
+    for (let i = 1; i < pathPoints.length; i++) {
+      pointerdown({ x: pathPoints[i].x, y: pathPoints[i].y });
+      pointerup({ x: pathPoints[i].x, y: pathPoints[i].y });
+    }
+  }
+
+  /** Taps all 3 paths to completion, triggering delayedCall advances. */
+  function tapAllPaths(scene: unknown): void {
+    for (let pair = 0; pair < 3; pair++) {
+      tapCompletePath(scene, pair);
+      if (pair < 2) {
+        const delayedCallMock = getMockFn(
+          (scene as { time: Record<string, unknown> }).time.delayedCall,
+        );
+        const advanceCalls = delayedCallMock.mock.calls.filter((call) => call[0] === 1000);
+        const latestAdvance = advanceCalls[advanceCalls.length - 1];
+        const callback = latestAdvance?.[1] as () => void;
+        callback();
+      }
+    }
+  }
+
+  it("completes the round by tapping successive rings only", () => {
+    vi.mocked(hasSticker).mockReturnValue(false);
+
+    const scene = new AnimalTraceScene(mulberry32(1234));
+    scene.create();
+    tapAllPaths(scene);
+
+    expect(mockAudio.playWin).toHaveBeenCalledTimes(1);
+    expect(earnSticker).toHaveBeenCalledWith("animal-trace");
+    expect(mockAudio.playSticker).toHaveBeenCalled();
+    assertWinCelebrationCreated(scene);
+  });
 
   it("plays win SFX when all 3 paths are traced", () => {
     vi.mocked(hasSticker).mockReturnValue(false);
