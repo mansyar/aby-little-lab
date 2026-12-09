@@ -161,14 +161,14 @@ describe("pagedTilePosition", () => {
     }
   });
 
-  it("keeps a full page's geometry unchanged (5x2, centred)", () => {
-    // startX 32 + 88 = 120 for column 0; row 1 top at 178 + 216 = 394.
+  it("keeps a full page's geometry (5x2, anchored below the ribbon)", () => {
+    // startX 32 + 88 = 120 for column 0; board top 242 + half tile 88 = 330.
     const first = pagedTilePosition(0);
     const last = pagedTilePosition(PAGE_SIZE - 1);
     expect(first.x).toBeCloseTo(120, 6);
-    expect(first.y).toBeCloseTo(276, 6);
+    expect(first.y).toBeCloseTo(330, 6);
     expect(last.x).toBeCloseTo(904, 6);
-    expect(last.y).toBeCloseTo(492, 6);
+    expect(last.y).toBeCloseTo(526, 6);
     // Symmetric about the canvas centre-x: equal 32px margins.
     expect(first.x - first.width / 2).toBeCloseTo(32, 6);
     expect(CANVAS.width - (last.x + last.width / 2)).toBeCloseTo(32, 6);

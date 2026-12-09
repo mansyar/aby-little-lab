@@ -129,15 +129,31 @@ describe("Hub engagement entrance and idle life", () => {
     scene.create();
 
     const tweenCalls = getMockFn(scene.tweens.add).mock.calls;
+    // The Today's-picks ribbon staggers its own entrances from zero, so its
+    // tweens are not part of the grid's 40ms stagger.
+    const ribbonObjects = new Set<unknown>(
+      (scene as unknown as { ribbonObjects: unknown[] }).ribbonObjects,
+    );
     const entranceTweens = tweenCalls
       .map(
-        (call) => call[0] as { delay?: number; duration?: number; ease?: string; alpha?: number },
+        (call) =>
+          call[0] as {
+            delay?: number;
+            duration?: number;
+            ease?: string;
+            alpha?: number;
+            targets?: unknown[];
+          },
       )
       .filter(
         (config) =>
           config.duration === 300 &&
           typeof config.delay === "number" &&
-          (config.alpha === 1 || config.alpha === 0.55),
+          (config.alpha === 1 || config.alpha === 0.55) &&
+          !(
+            Array.isArray(config.targets) &&
+            config.targets.some((target) => ribbonObjects.has(target))
+          ),
       );
 
     expect(entranceTweens.length).toBeGreaterThanOrEqual(12);
@@ -167,8 +183,14 @@ describe("Hub engagement entrance and idle life", () => {
 
     // Icon entrances appear in GAME_TILES order, one per tile, each ending
     // at its own display scale (typography-heavy tiles render smaller) so
-    // the entrance pop never resets them to the native texture size.
-    const iconEntrances = entrances.filter((config) => config.targets.length === 1);
+    // the entrance pop never resets them to the native texture size. The
+    // ribbon's icon entrances repeat three of those tiles and are excluded.
+    const ribbonObjects = new Set<unknown>(
+      (scene as unknown as { ribbonObjects: unknown[] }).ribbonObjects,
+    );
+    const iconEntrances = entrances.filter(
+      (config) => config.targets.length === 1 && !ribbonObjects.has(config.targets[0]),
+    );
     expect(iconEntrances).toHaveLength(GAME_TILES.length);
     iconEntrances.forEach((config, i) => {
       const expected = (GAME_TILES[i].iconDisplay ?? 64) / 160;

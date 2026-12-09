@@ -1,0 +1,31 @@
+{
+  "id": "20261210-todays-picks",
+  "title": "Add a 'Today's picks' session ritual to the Hub",
+  "type": "feature",
+  "status": "complete",
+  "priority": "low",
+  "depends_on": [],
+  "created_at": "2026-12-10T01:37:36+11:00",
+  "updated_at": "2026-12-10T02:35:00+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261210-todays-picks",
+  "base_branch": "master",
+  "base_sha": "fdae9de9cb1964ed8caec418e71f029f5e590669",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 8,
+    "tasks_done": 8
+  },
+  "last_checkpoint": "2684865efe7b8750274aebca0698b874c3010371",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "done",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/121",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-10T02:35:00+11:00",
+  "archive_path": "conductor/archive/20261210-todays-picks"
+}

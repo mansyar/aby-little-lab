@@ -6,7 +6,7 @@ import { GAME_REGISTRY } from "./gameRegistry";
  * On narrow viewports the single tile grid would scale every tile below the
  * 64px touch-target floor (product-guidelines.md), so the Hub splits its
  * games into pages of 10 and lays each page out as a 5x2 grid of much larger
- * tiles. Wide viewports keep the 6x4 wide grid.
+ * tiles. Wide viewports keep the 7x4 wide grid.
  *
  * The tile total comes from the registry, so adding a game changes the page
  * count on its own: 22 games are 10 + 10 + 2, 23 are 10 + 10 + 3.
@@ -36,15 +36,29 @@ const WIDE_TILE_HEIGHT = 116;
 /**
  * FIT display scale below which the wide grid's tiles fall under the 64px
  * touch-target floor (measured on the tile's min edge, its height):
- * 64 / 116 ≈ 0.5517. At or above this scale the 6x4 grid is kept as-is.
+ * 64 / 116 ≈ 0.5517. At or above this scale the 7x4 grid is kept as-is.
  */
 export const NARROW_SCALE_THRESHOLD = 64 / WIDE_TILE_HEIGHT;
 
 /** Paged-mode tile width (5 columns x 2 rows of larger tiles). */
 export const PAGED_TILE_WIDTH = 176;
 
-/** Paged-mode tile height (larger than the wide layout's 116). */
-export const PAGED_TILE_HEIGHT = 196;
+/**
+ * Paged-mode tile height (larger than the wide layout's 116). Shorter than
+ * the old centred board's 196 so the board still clears the bottom mascot
+ * band after re-anchoring below the ribbon row (see PAGED_BOARD_TOP).
+ */
+export const PAGED_TILE_HEIGHT = 176;
+
+/**
+ * Top edge of the paged board (px): anchored below the Today's-picks ribbon
+ * row exactly like the wide board (WIDE_BOARD_TOP in hubGridConstants.ts:
+ * chip band bottom 108 + ribbon height 116 + row gap 18 = 242). Kept as a
+ * documented local constant for the same reason as WIDE_TILE_HEIGHT above.
+ * Board bottom = 242 + 2*176 + 20 = 614, clearing the mascot band (620) and
+ * the page dots at y=640.
+ */
+export const PAGED_BOARD_TOP = 242;
 
 /** Spacing between paged tiles (both axes). */
 export const PAGED_TILE_SPACING = 20;
@@ -63,7 +77,7 @@ export function fitDisplayScale(
 }
 
 /**
- * True when the viewport is narrow enough that the wide 6x4 grid would drop
+ * True when the viewport is narrow enough that the wide 7x4 grid would drop
  * tiles below the 64px touch-target floor — those viewports get the paged
  * grid instead.
  */
@@ -101,14 +115,14 @@ export function pageOf(tileIndex: number): number {
 
 /**
  * Center position and size of a paged tile (0..PAGE_SIZE-1 within a page) in
- * the logical canvas space: 5 columns x 2 rows, centered with margins that
- * clear the top control band (avatar chip / Settings, 116px) and the bottom
- * corner mascot band (~148px).
+ * the logical canvas space: 5 columns x 2 rows, anchored below the ribbon
+ * row (top edge PAGED_BOARD_TOP, the same 242 as the wide board) with a
+ * bottom edge at 614 that clears the corner mascot band and the page dots.
  *
  * `tilesOnPage` (default: a full page) narrows the column box so a partial
  * page reads as centred instead of hugging the left edge: a 1-tile page sits at
  * the canvas centre-x, while the two-row vertical box is kept so every row
- * stays clear of the top and bottom bands. Full pages are byte-identical.
+ * stays clear of the bands above and below. Full pages are byte-identical.
  */
 export function pagedTilePosition(
   indexInPage: number,
@@ -117,11 +131,10 @@ export function pagedTilePosition(
   canvasHeight = 768,
 ): { x: number; y: number; width: number; height: number } {
   const cols = Math.min(5, Math.max(1, Math.ceil(tilesOnPage)));
-  const rows = 2;
   const gridW = cols * PAGED_TILE_WIDTH + (cols - 1) * PAGED_TILE_SPACING;
-  const gridH = rows * PAGED_TILE_HEIGHT + (rows - 1) * PAGED_TILE_SPACING;
+  void canvasHeight;
   const startX = (canvasWidth - gridW) / 2;
-  const startY = (canvasHeight - gridH) / 2;
+  const startY = PAGED_BOARD_TOP;
   const col = indexInPage % cols;
   const row = Math.floor(indexInPage / cols);
   return {

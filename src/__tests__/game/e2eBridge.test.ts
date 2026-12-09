@@ -22,6 +22,7 @@ interface FakeScene {
   completedRounds?: number;
   e2eRoundGeometry?: () => E2ERoundGeometry | null;
   e2eHubTiles?: () => E2ERoundTarget[];
+  e2eHubRibbonTiles?: () => E2ERoundTarget[];
   e2eHubToast?: () => E2EHubToast | null;
   e2eParentGuide?: () => E2EParentGuideState | null;
   e2eHubReady?: () => boolean;
@@ -142,6 +143,7 @@ describe("initE2EBridge", () => {
         "hubGroups",
         "hubPlayTime",
         "hubReady",
+        "hubRibbonTiles",
         "hubTiles",
         "hubToast",
         "parentGuide",
@@ -393,6 +395,32 @@ describe("initE2EBridge", () => {
       const second: E2ERoundTarget[] = [{ id: "21", x: 512, y: 640 }];
       scene.e2eHubTiles = () => second;
       expect(window.__abyE2E?.hubTiles()).toBe(second);
+    });
+  });
+
+  describe("hubRibbonTiles", () => {
+    it("reports no tiles when the active scene publishes no hub hook", () => {
+      install([sceneWith("ShapeSorter")]);
+
+      expect(window.__abyE2E?.hubRibbonTiles()).toEqual([]);
+    });
+
+    it("reports no tiles when no scene is active", () => {
+      install();
+
+      expect(window.__abyE2E?.hubRibbonTiles()).toEqual([]);
+    });
+
+    it("returns the hook's live value", () => {
+      const scene = sceneWith("Hub");
+      const picks: E2ERoundTarget[] = [
+        { id: "shape-sorter", x: 300, y: 166 },
+        { id: "animal-trace", x: 500, y: 166 },
+      ];
+      scene.e2eHubRibbonTiles = () => picks;
+      install([scene]);
+
+      expect(window.__abyE2E?.hubRibbonTiles()).toBe(picks);
     });
   });
 

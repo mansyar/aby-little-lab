@@ -329,7 +329,12 @@ describe("HubScene", () => {
     const scene = new HubScene();
     scene.create();
 
-    const icons = getTileIcons(scene);
+    // The ribbon repeats three tile icons above the grid; this counts the
+    // grid's own one-icon-per-tile set.
+    const ribbonObjects = new Set<unknown>(
+      (scene as unknown as { ribbonObjects: unknown[] }).ribbonObjects,
+    );
+    const icons = getTileIcons(scene).filter((icon) => !ribbonObjects.has(icon.obj));
     expect(icons).toHaveLength(25);
     expect(new Set(icons.map((i) => i.key))).toEqual(
       new Set([

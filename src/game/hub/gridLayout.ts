@@ -24,7 +24,7 @@ import {
  * minimal structural interface so tests drive it with plain mock objects.
  */
 
-/** Top-left origin of the centered wide 6-column, 5-row board in logical canvas space. */
+/** Top-left origin of the centered wide 7-column, 4-row board in logical canvas space. */
 export interface WideGridOrigin {
   startX: number;
   startY: number;
@@ -64,11 +64,11 @@ export interface EntranceOptions {
 }
 
 /**
- * Computes the top-left origin of the wide 6-column, 5-row board (rows
- * 6/6/6/6 + 1) inside the given logical canvas size. Horizontally the board
- * stays centered; vertically its top edge anchors at WIDE_BOARD_TOP, flush
- * below the interactive chip band, so the fifth row flows the 25th tile
- * on-canvas and row 0 stays fully tappable. Tile size is unchanged.
+ * Computes the top-left origin of the wide 7-column, 4-row board (rows
+ * 7/7/7 + 4) inside the given logical canvas size. Horizontally the board
+ * stays centered; vertically its top edge anchors at WIDE_BOARD_TOP, below
+ * the Today's-picks ribbon row, so every row flows on-canvas and row 0
+ * stays fully tappable. Tile height is unchanged.
  */
 export function wideGridOrigin(canvasWidth: number, canvasHeight: number): WideGridOrigin {
   void canvasHeight;

@@ -4,5 +4,5 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["**/*.ts", "../playwright.config.ts", "../src/game/e2eBridge.ts"]
+  "include": ["**/*.ts", "../playwright.config.ts", "../src/game/e2eBridge.ts", "../src/vite-env.d.ts"]
 }

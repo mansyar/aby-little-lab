@@ -1,7 +1,6 @@
 import "./styles/style.css";
 import { registerSW } from "virtual:pwa-register";
 import Phaser from "phaser";
-import { initE2EBridge } from "./game/e2eBridge";
 import { installErrorCapture, runningScene } from "./game/errorCapture";
 import { BootScene } from "./scenes/BootScene";
 import { HubScene } from "./scenes/HubScene";
@@ -57,4 +56,9 @@ const game = new Phaser.Game(config);
 // hear, and the listeners have to exist before it happens.
 installErrorCapture(game, { runningScene: () => runningScene(game) });
 
-initE2EBridge(game);
+// The e2e bridge is test-only surface: load it lazily, and only when the
+// suite asks for it (?e2e=1 — initE2EBridge re-checks the same gate), so its
+// code stays out of the shell entry chunk players download.
+if (new URLSearchParams(location.search).get("e2e") === "1") {
+  void import("./game/e2eBridge").then(({ initE2EBridge }) => initE2EBridge(game));
+}

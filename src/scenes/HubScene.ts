@@ -26,16 +26,8 @@ import {
   type GameLaunchCue,
 } from "../game/hub/gameLaunch";
 import { createHubAttract, type HubAttractController } from "../game/hub/hubAttract";
-import {
-  type HubE2EState,
-  hubGroups as publishHubGroups,
-  hubPlayTime as publishHubPlayTime,
-  hubReady as publishHubReady,
-  hubTiles as publishHubTiles,
-  hubToast as publishHubToast,
-  parentGuide as publishParentGuide,
-  settings as publishSettings,
-} from "../game/hub/hubE2E";
+import type { HubE2EState } from "../game/hub/hubE2E";
+import { fallbackE2ESettings, getHubPublishers } from "../game/hub/hubE2ERegistry";
 import { createHubPrewarm, type HubPrewarmController } from "../game/hub/hubPrewarm";
 import {
   createPlayTimeUi,
@@ -44,6 +36,12 @@ import {
 } from "../game/hub/playTimeUi";
 import type { ArtKeyEntry } from "../game/hub/prewarm";
 import { createReplayCue } from "../game/hub/replayCue";
+import { buildRibbonRow } from "../game/hub/ribbonRow";
+import {
+  applyTimeUpLock as dimTilesForTimeUp,
+  restoreTiles as restoreDimmedTiles,
+} from "../game/hub/timeUpDim";
+import { todaysPicks } from "../game/hub/todaysPicks";
 import { HubGrid } from "../game/hubGrid";
 import { selectionSpokenName } from "../game/hubGroups";
 import { GAME_TILES } from "../game/hubTiles";
@@ -113,6 +111,12 @@ export class HubScene extends Phaser.Scene {
     },
     recordGamePlay: (gameId) => recordGamePlay(gameId),
   });
+  /** Today's-picks ribbon tiles currently on screen (hidden under a group filter). */
+  private ribbonTiles: Phaser.GameObjects.Rectangle[] = [];
+  /** Game id per ribbon tile, parallel to `ribbonTiles` (the e2e bridge key). */
+  private ribbonGameIds: string[] = [];
+  /** Every ribbon object (tiles + icons) owned by the ribbon row. */
+  private ribbonObjects: Phaser.GameObjects.GameObject[] = [];
 
   constructor() {
     super({ key: "Hub" });
@@ -127,6 +131,7 @@ export class HubScene extends Phaser.Scene {
         // switchProfile has run: start this profile's visit empty and re-derive.
         this.replayCue.resetForProfile(getActiveProfile().id);
         this.grid.rerenderStickerShelf();
+        this.syncRibbonRow(); // picks derive from the new profile's progress
         this.playTime.refreshPlayTimeState();
         this.attract.resetForVisit();
         this.attract.resetIdleAttract();
@@ -143,8 +148,15 @@ export class HubScene extends Phaser.Scene {
     });
     this.playTime = createPlayTimeUi({
       scene: this,
-      applyTimeUpLock: () => this.grid.applyTimeUpLock(),
-      restoreTiles: () => this.grid.restoreTiles(),
+      applyTimeUpLock: () => {
+        this.grid.applyTimeUpLock();
+        // Ribbon tiles are not grid attract targets, so lock them explicitly.
+        dimTilesForTimeUp(this.ribbonTiles);
+      },
+      restoreTiles: () => {
+        this.grid.restoreTiles();
+        restoreDimmedTiles(this.ribbonTiles);
+      },
       waveMascot: () => this.attract.waveMascot(),
       syncPrewarm: () => this.syncPrewarm(),
       launchTile: (tileIndex) => transitionToScene(this, GAME_TILES[tileIndex].sceneKey),
@@ -158,6 +170,8 @@ export class HubScene extends Phaser.Scene {
       onBoardChange: () => {
         this.hideLoadCue();
         this.replayCue.refreshCue();
+        // Selection is already updated here: show/hide the ribbon to match.
+        this.syncRibbonRow();
       },
       // Spoken, not written: `speakSentence` re-reads the SFX toggle each call (FR-8, D6).
       onSelectGroup: (selection) => {
@@ -257,6 +271,8 @@ export class HubScene extends Phaser.Scene {
     } else {
       this.grid.buildWideGrid();
     }
+    // Above the board: the silent Today's-picks ribbon, derived on this show.
+    this.createRibbonRow();
     // The board is up, so visible tiles exist and the cue can be derived.
     this.replayCue.beginVisit();
     this.scale.on("resize", this.grid.handleViewportChange, this.grid);
@@ -327,6 +343,7 @@ export class HubScene extends Phaser.Scene {
       this.cancelPrewarm();
       this.attract.destroy();
       this.replayCue.destroy();
+      this.destroyRibbonRow();
       this.grid.destroy();
       // Detach resize so an inactive scene cannot rebuild dead objects.
       this.scale?.off("resize", this.grid.handleViewportChange, this.grid);
@@ -414,6 +431,75 @@ export class HubScene extends Phaser.Scene {
     this.launcher.activateTile(tileIndex, tile);
   }
 
+  /**
+   * (Re)builds the Today's-picks ribbon (see ribbonRow) from stored
+   * progress, derived fresh on every Hub show. Hidden while a group
+   * filter is active.
+   */
+  private createRibbonRow(): void {
+    this.destroyRibbonRow();
+    if (this.grid.filtered) return;
+    const row = buildRibbonRow(
+      this,
+      todaysPicks(
+        getProgress(),
+        GAME_TILES.map((tile) => tile.gameId),
+      ),
+      (tile, tileIndex) => this.wireRibbonGesture(tile, tileIndex),
+    );
+    this.ribbonTiles = row.tiles;
+    this.ribbonGameIds = row.gameIds;
+    this.ribbonObjects = row.objects;
+    // A fresh row built after the daily cap locks like fresh grid tiles do.
+    if (this.playTime.isTimeUp()) dimTilesForTimeUp(this.ribbonTiles);
+  }
+
+  /** Destroys every ribbon object; safe to call when no row is up. */
+  private destroyRibbonRow(): void {
+    for (const obj of this.ribbonObjects) obj.destroy();
+    this.ribbonObjects = [];
+    this.ribbonTiles = [];
+    this.ribbonGameIds = [];
+  }
+
+  /** Ribbon visibility follows the board: shown unfiltered, hidden filtered. */
+  private syncRibbonRow(): void {
+    if (this.grid.filtered) this.destroyRibbonRow();
+    else this.createRibbonRow();
+  }
+
+  /**
+   * The grid tile gesture, replicated for ribbon tiles against this scene's
+   * own state: a release navigates only after a matching press, and never
+   * while time is up, navigation is locked, a swipe is in flight, a group
+   * filter is active, or the picker/Settings owns gestures. An approved
+   * release takes the identical launch path as a grid tile tap.
+   */
+  private wireRibbonGesture(tile: Phaser.GameObjects.Rectangle, tileIndex: number): void {
+    let pressed = false;
+    let releaseBlocked = false;
+    tile.on("pointerdown", () => {
+      pressed = true;
+      releaseBlocked = this.grid.deps.gestureBlocked();
+    });
+    for (const event of ["pointerout", "pointercancel"] as const) {
+      tile.on(event, () => {
+        pressed = false;
+        releaseBlocked = false;
+      });
+    }
+    tile.on("pointerup", () => {
+      const hadPress = pressed;
+      pressed = false;
+      if (!hadPress) return;
+      if (this.playTime.isTimeUp()) return;
+      if (this.grid.navLocked || this.grid.swipes.swiping || this.grid.filtered) return;
+      if (releaseBlocked || this.grid.deps.gestureBlocked()) return;
+      this.grid.navLocked = true;
+      this.activateTile(tileIndex, tile);
+    });
+  }
+
   /** Removes the retry cue, if one is up. Safe to call at any time. */
   private hideLoadCue(): void {
     this.launcher.hideLoadCue();
@@ -424,39 +510,54 @@ export class HubScene extends Phaser.Scene {
     return this as unknown as HubE2EState;
   }
 
+  // The delegates dispatch through the publisher registry the lazy e2e
+  // bridge chunk fills at load (see hubE2ERegistry); until then each one
+  // answers with the same inert default the bridge uses for a missing hook.
+
   /** First-run parent guide card state, or `null` once seen/destroyed. */
   e2eParentGuide(): E2EParentGuideState | null {
-    return publishParentGuide(this.e2eView);
+    return getHubPublishers()?.parentGuide(this.e2eView) ?? null;
   }
 
   /** Live tiles on screen, keyed by registry index. */
   e2eHubTiles(): E2ERoundTarget[] {
-    return publishHubTiles(this.e2eView);
+    return getHubPublishers()?.hubTiles(this.e2eView) ?? [];
+  }
+
+  /** Today's-picks ribbon tiles on screen, keyed by game id. */
+  e2eHubRibbonTiles(): E2ERoundTarget[] {
+    const publishers = getHubPublishers();
+    if (publishers !== null) return publishers.hubRibbonTiles(this.e2eView);
+    return this.ribbonTiles.map((tile, index) => ({
+      id: this.ribbonGameIds[index] ?? "",
+      x: tile.x,
+      y: tile.y,
+    }));
   }
 
   /** The live chip row and its filter selection. */
   e2eHubGroups(): E2EHubGroups {
-    return publishHubGroups(this.e2eView);
+    return getHubPublishers()?.hubGroups(this.e2eView) ?? { selected: "all", chips: [] };
   }
 
   /** The PWA toast covering the hub, if any. */
   e2eHubToast(): E2EHubToast | null {
-    return publishHubToast(this.e2eView);
+    return getHubPublishers()?.hubToast(this.e2eView) ?? null;
   }
 
   /** Whether the grid is accepting taps. */
   e2eHubReady(): boolean {
-    return publishHubReady(this.e2eView);
+    return getHubPublishers()?.hubReady(this.e2eView) ?? false;
   }
 
   /** The parental gate and settings panel as currently drawn. */
   e2eSettings(): E2ESettingsState {
-    return publishSettings(this.e2eView);
+    return getHubPublishers()?.settings(this.e2eView) ?? fallbackE2ESettings();
   }
 
   /** The daily-budget cap and the launch nudge. */
   e2eHubPlayTime(): E2EHubPlayTime {
-    return publishHubPlayTime(this.e2eView);
+    return getHubPublishers()?.hubPlayTime(this.e2eView) ?? { timeUp: false, nudging: false };
   }
 
   /** Test-compat reads preserving the pre-split cue/nudge surface. */

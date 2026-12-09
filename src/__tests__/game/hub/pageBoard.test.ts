@@ -60,9 +60,10 @@ describe("pageBoard — page dots", () => {
 
 describe("pageBoard — swipe region", () => {
   it("matches the paged grid's first/last tile bounds byte-for-byte", () => {
-    // Pinned geometry: 5x2 grid of 176x196 tiles with 20px spacing inside
-    // 1024x768 — left/right/top/bottom must not drift from hubPaging's math.
-    expect(swipeRegion()).toEqual({ left: 32, right: 992, top: 178, bottom: 590 });
+    // Pinned geometry: 5x2 grid of 176x176 tiles with 20px spacing inside
+    // 1024x768, anchored at y=242 below the ribbon row (bottom 614 clears the
+    // mascot band) — left/right/top/bottom must not drift from hubPaging.
+    expect(swipeRegion()).toEqual({ left: 32, right: 992, top: 242, bottom: 614 });
   });
 });
 

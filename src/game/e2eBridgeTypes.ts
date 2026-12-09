@@ -421,6 +421,12 @@ export interface E2EBridge {
    */
   hubTiles(): E2ERoundTarget[];
   /**
+   * The hub's Today's-picks ribbon tiles on screen right now, in ribbon order,
+   * with each pick's game id as its id. Empty in any scene that is not the hub
+   * and while a group filter hides the ribbon.
+   */
+  hubRibbonTiles(): E2ERoundTarget[];
+  /**
    * The PWA toast covering the hub right now, if any, with the canvas position
    * of the button that dismisses it. Null in any scene that is not the hub, and
    * null when no toast is showing — so a journey can tell "nothing to dismiss"
