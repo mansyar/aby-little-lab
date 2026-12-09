@@ -2,11 +2,11 @@
   "id": "20261209-parent-first-run-guidance",
   "title": "Add first-run parent guidance teaching the hold-to-open Settings gesture and checking the TTS voice",
   "type": "feature",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-09T02:01:23Z",
-  "updated_at": "2026-12-09T02:03:31Z",
+  "updated_at": "2026-12-09T03:00:55Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "t3/conductor-parent-first-run-guidance",
@@ -14,18 +14,18 @@
   "base_sha": "0ea602f914ef392f8c5cd0953d1888810dcaf670",
   "progress": {
     "phases_total": 3,
-    "phases_verified": 0,
+    "phases_verified": 3,
     "tasks_total": 19,
-    "tasks_done": 0
+    "tasks_done": 19
   },
-  "last_checkpoint": null,
-  "review_verdict": null,
-  "review_rounds": 0,
-  "doc_sync": "pending",
-  "pr_url": null,
+  "last_checkpoint": "cc4a6882",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "complete",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/115",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-09T03:00:55Z",
+  "archive_path": "conductor/archive/20261209-parent-first-run-guidance"
 }
