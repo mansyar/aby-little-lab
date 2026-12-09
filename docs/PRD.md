@@ -161,7 +161,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 
 ### 3.1 Shape Sorter
 
-- **Mechanic.** Drag each shape tile into the matching cut-out hole on the board. The shape and the hole match by silhouette, so the child compares form rather than colour.
+- **Mechanic.** Drag each shape tile into the matching cut-out hole on the board, or tap the shape to pick it up and then tap its hole. The shape and the hole match by silhouette, so the child compares form rather than colour.
 - **Rounds and pool.** Three rounds of three shapes, nine unique shapes per playthrough, drawn from a pool of 24: circle, square, triangle, star, heart, crescent, oval, rectangle, diamond, pentagon, hexagon, octagon, trapezoid, semicircle, arrow, plus, ring, teardrop, cube, cross, chevron, capsule, sector and parallelogram. Each playthrough draws one of the two signature shape slides — `curvy` or `angular` — with an even 50/50 chance from the existing pure selector, using the same RNG as the round draw. `curvy` holds only eight shapes, so when a slide cannot supply three unique shapes within the band's pool the band's normal pool is used instead; three rounds of three and no repeats within a playthrough are unchanged.
 - **Difficulty.** Adaptive. The band selects the shape pool each playthrough draws from: the easiest band draws from twelve ornamental, highly distinct shapes, the classic band from all 24, and the hardest band from thirteen easily confused geometric families. Three rounds of three at every shift.
 - **Feedback.** A dragged shape lifts to 1.1 times its display size with a 4 degree tilt, 1.05 times and level under reduced motion, while its matching hole pulses an outline. A correct drop snaps to the slot centre over 200 ms (120 ms reduced) with the chime and a progress dot, and a wrong drop bounces back; the incorrect tone plays only on a drop onto a hole, so a shape lifted and released in place stays silent.
@@ -170,7 +170,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 
 ### 3.2 Animal Trace
 
-- **Mechanic.** Trace the dotted path from an animal to its food with one finger. The traced line lights up as the finger passes each waypoint.
+- **Mechanic.** Trace the dotted path from an animal to its food with one finger, or tap each next waypoint ring in turn. The traced line lights up as the animal passes each waypoint.
 - **Rounds and pool.** Three of six animal and food pairs per playthrough: monkey and banana, rabbit and carrot, cat and fish, dog and bone, elephant and peanut, pig and apple. Three progress dots.
 - **Difficulty.** Adaptive. Three pairs at every shift; each traced path carries four, six or eight waypoints as the band shifts.
 - **Feedback.** The animal hops between waypoints in two 60 ms halves (one shorter half under reduced motion) and the food wiggles 4 degrees three times when it arrives, while each waypoint pops its progress dot from 1 to 1.4 and back. There is no wrong answer, so the mascot never nods in this game.
@@ -188,7 +188,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 
 ### 3.4 Shadow Match
 
-- **Mechanic.** Drag each picture onto its matching dark silhouette. Objects lift, tilt slightly, and settle into the shadow.
+- **Mechanic.** Drag each picture onto its matching dark silhouette, or tap the picture to pick it up and then tap the silhouette. Objects lift, tilt slightly, and settle into the shadow.
 - **Rounds and pool.** Six objects per playthrough from a pool of twelve: house, tree, car, boat, ball, umbrella, airplane, mushroom, sock, boot, kite and bell. Six matches complete the game.
 - **Difficulty.** Adaptive. Six of the twelve objects at every shift; the easiest band draws one object per confusable pair so no two look alike, the classic band draws any six, and the hardest band draws three full confusable pairs.
 - **Feedback.** A correct drop snaps the picture into its silhouette over 200 ms of Cubic.out (120 ms reduced), stamps the shadow with a 1.1 times pulse (smaller under reduced motion) over a brief white fill flash, and dims the matched object to 50 percent alpha with the chime and a progress dot; a wrong drop bounces back.
@@ -206,7 +206,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 
 ### 3.6 Big & Small
 
-- **Mechanic.** Drag each toy into the big box or the small box according to its size. The same toy appears at both sizes.
+- **Mechanic.** Drag each toy into the big box or the small box according to its size, or tap the toy to pick it up and then tap its box. The same toy appears at both sizes.
 - **Rounds and pool.** Three of six toy types per playthrough (teddy bear, car, ball, block, rocket, drum), each shown big and small, so six toys to sort. Six placements complete the game.
 - **Difficulty.** Adaptive. The band sets how wide the size gap between the boxes is: big toys render at 1.6 times base scale and small toys at 0.68 at the easiest band, 1.5 and 0.7 in the classic band, and 1.35 and 0.8 at the hardest, which keeps the pair tellable apart at a glance at every shift.
 - **Feedback.** Toys drag with the shared lift and drop-zone highlight of Shape Sorter, and a correct drop shrinks the toy into the box over 150 ms while the lid wiggles 3 degrees three times and the box bumps to 1.05 times scale with the splash; a wrong drop bounces back with the soft tone and no penalty.
@@ -332,7 +332,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 
 ### 3.20 Number Order
 
-- **Mechanic.** Drag shuffled numeral cards into dashed slots to put them in ascending order. The board checks itself when the last slot fills. Tapping a numeral speaks it.
+- **Mechanic.** Drag shuffled numeral cards into dashed slots to put them in ascending order, or tap a card to pick it up and then tap its slot. The board checks itself when the last slot fills. Tapping a numeral speaks it.
 - **Rounds and pool.** Six rounds across three bands: three numerals from 1 to 5, four numerals from 1 to 8, five numerals from 1 to 10.
 - **Difficulty.** Adaptive. The band ladder shifts both the count and the range.
 - **Feedback.** A card dropped into a slot snaps into place with the shared lift and snap juice. A correct board bursts the shared splash, chimes and fills the progress dot; a wrong board wiggles every placed card and then bounces them home, so the child rebuilds the order.
@@ -350,7 +350,7 @@ Every game below uses the same six fields: the mechanic the child performs, the 
 
 ### 3.22 Story Order
 
-- **Mechanic.** Drag three shuffled panels into three slots, marked by one, two and three pips, to tell the story first, next, last. Panels can be swapped between slots, withdrawn by tapping, and dropped back into the tray.
+- **Mechanic.** Drag three shuffled panels into three slots, marked by one, two and three pips, to tell the story first, next, last, or tap a panel to pick it up and then tap a slot. Panels can be swapped between slots, withdrawn by tapping, and dropped back into the tray.
 - **Rounds and pool.** Six rounds from a pool of thirty three-panel stories, fifteen obvious (examples include seed to flower, flat balloon to aloft, egg to duckling, ice cream to puddle, whole cake to candles to slices, snow pile to hatted snowman, scattered blocks to tall tower, kite folding to flight, pancake, soap bubbles, pencil, sandcastle, lantern, cupcake and train) and fifteen subtle (examples include whole banana to peel, full cup to empty, bare foot to shoe, cloud to puddle, wet clothes hung out to dry, sunrise to sunset, caterpillar to butterfly, frogspawn to frog, shadow, magnet, mirror, kettle, paint, bee and puzzle). No repeats within a playthrough. Each playthrough draws one of the two signature story slides — `growing-things` or `everyday-changes` — with an even 50/50 chance from the same pure selector and RNG. `growing-things` has only two obvious stories, so whenever a slide cannot fill the band's obvious/subtle mix the full obvious and subtle pools are used; the mix and the no-repeat rule are unchanged either way.
 - **Difficulty.** Adaptive. The band sets the mix of obvious and subtle stories: five obvious and one subtle at the easiest band, three of each in the classic band, one obvious and five subtle at the hardest.
 - **Feedback.** Panels squash on press and tilt as they lift, and a panel dropped on an occupied slot swaps with the one already there, so nothing is ever rejected. A correct order splashes colour at the strip's centre, chimes and fills the dot; a wrong order wiggles every placed panel, leaves them where the child put them and re-judges only when the completed order changes.
@@ -520,6 +520,8 @@ The minimum interactive target is 64 by 64 px, the ideal is 96 by 96 px, and sma
 Every custom hit area in the app is framed so the described target is where the drawing is - the parent-facing panels, overlays and the update toast through one origin-cancelling helper (`centredHitArea`), which cancels the display origin Phaser's input system adds before testing a custom area, the scene-level controls through rectangles written in the engine's own frame. The Learning Progress overlay holds the second accepted overlap after the Settings rows: each avatar chip has a 96 by 96 px floor on a 56 px chip pitch, adjacent bands overlap, and the later-drawn chip wins the seam.
 
 Protected controls, meaning the ones that change state rather than play, always use the larger target: every Back button, the Hub settings hold, the replay controls, and the parental-lock row. Taps navigate on release, not on press, so a child who touches and slides away does not trigger anything.
+
+**Tap instead of drag.** Dragging is never the only way to place a piece, and there is no setting for it: the tap alternative is always on, beside the drag, in all five DragBoard games (Shape Sorter, Shadow Match, Big & Small, Number Order and Story Order). A tap on a piece picks it up, and a following tap on a slot places it there through exactly the same validation, snap, swap and wrong-answer behaviour as a drop, so a tap-placed piece is judged no differently from a dragged one. The selection rules are deliberately forgiving: tapping the picked-up piece again puts it back, tapping empty board space puts it back, and tapping a different piece switches the pick-up to that piece instead. A piece already resting in a slot can be withdrawn with a tap where the game allows it, and every selection clears when the board locks or the scene shuts down, so a stale pick-up can never place itself later. A press-and-release in place is the tap; a press that travels more than 10 px in canvas space is a drag, and the two never blur into each other. Animal Trace offers the same choice in its own form: besides tracing with a held finger, tapping the next waypoint ring advances the animal one hop, and a tap that misses the next ring does nothing and is never penalised.
 
 ### 5.3 The parental lock
 

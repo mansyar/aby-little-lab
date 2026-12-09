@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import { moveCanvas, pressCanvas, releasePointer } from "./canvas";
+import { moveCanvas, pressCanvas, releasePointer, tapCanvas } from "./canvas";
 import { roundGeometry, waitForPlayableRound } from "./game";
 
 /**
@@ -30,4 +30,33 @@ export async function traceCurrentPath(page: Page, round: number): Promise<void>
   }
 
   await releasePointer(page);
+}
+
+/**
+ * Advances one Animal Trace path by tapping each next ring in turn.
+ *
+ * The tap counterpart of `traceCurrentPath`: every gesture is a press and
+ * release at one ring's centre with no pointer movement between, and the
+ * bridge tail is re-read after each tap. The tail must shrink on every tap —
+ * a tap that advances nothing fails here instead of looping — and it is empty
+ * only when the path has completed, which is what makes the following
+ * round-index wait meaningful.
+ */
+export async function tapCurrentPathByRings(page: Page, round: number): Promise<void> {
+  const opening = await waitForPlayableRound(page, round);
+  expect(opening.targets.length, "the path should have rings ahead of the animal").toBeGreaterThan(
+    0,
+  );
+
+  let lastLength = Number.POSITIVE_INFINITY;
+  for (;;) {
+    const live = await roundGeometry(page);
+    const next = live?.targets[0];
+    if (!next) break;
+    expect(live?.targets.length, "each tapped ring advances the trail by one").toBeLessThan(
+      lastLength,
+    );
+    lastLength = live?.targets.length ?? 0;
+    await tapCanvas(page, next);
+  }
 }
