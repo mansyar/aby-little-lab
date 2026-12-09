@@ -302,9 +302,15 @@ export class HubScene extends Phaser.Scene {
 
     this.profileChip.create();
 
-    this.pwaToasts.wire();
-
+    // The guide card is created before the toasts are wired: both sit
+    // top-centre, and the engine's hit test prefers the later-created
+    // interactive object. Creating the card first means a toast shown by
+    // wire() (or any later event) is created after it, so the toast's
+    // dismiss button stays tappable where the two overlap; creating the
+    // card after wire() shadowed it on return visits.
     this.createParentGuideCard();
+
+    this.pwaToasts.wire();
 
     this.events.on("shutdown", () => {
       // End the visit first so a late `openGame` continuation stops early.
@@ -345,7 +351,7 @@ export class HubScene extends Phaser.Scene {
     if (seen) return;
     this.parentGuideCard = new ParentGuideCard(this, {
       x: this.cameras.main.width / 2,
-      y: 92,
+      y: 100,
       voiceStatus: getVoiceAvailability(),
       selectedVoiceLabel: this.selectedVoiceLabel(),
       onOpenGuide: () => this.openSettingsPanel("parental-lock"),

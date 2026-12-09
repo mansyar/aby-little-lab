@@ -95,7 +95,7 @@ export class ParentGuideCard {
     this.onOpenGuide = options.onOpenGuide ?? null;
     const width = options.width ?? 560;
     const hasGuide = this.onOpenGuide !== null;
-    const height = options.height ?? (hasGuide ? 176 : 132);
+    const height = options.height ?? (hasGuide ? 192 : 132);
     const { x, y } = options;
 
     const panel = scene.add
@@ -106,7 +106,9 @@ export class ParentGuideCard {
     const gesture = scene.add
       .text(
         x,
-        y - height / 2 + 24,
+        // Guide layout puts the controls first (top), then the copy; the
+        // dismiss-only Settings layout keeps copy first, controls last.
+        hasGuide ? y - height / 2 + 88 : y - height / 2 + 24,
         GESTURE_LINE,
         textStyle({
           color: TEXT_COLOR,
@@ -122,7 +124,7 @@ export class ParentGuideCard {
     const voiceText = scene.add
       .text(
         x,
-        hasGuide ? y + 40 : y + 8,
+        hasGuide ? y - height / 2 + 154 : y + 8,
         this.voiceLine,
         textStyle({
           color: options.voiceStatus === "unavailable" ? WARN_COLOR : TEXT_COLOR,
@@ -135,7 +137,12 @@ export class ParentGuideCard {
     this.voiceLineText = voiceText;
     this.objects.push(voiceText);
 
-    const buttonY = y + height / 2 - 30;
+    // On the Hub the controls sit at the panel top: their hit boxes end at
+    // y=80 in canvas space, clear of the first tile row (hit boxes from
+    // y=108), so a child's tap on a top-row tile can never land on a card
+    // control instead of the tile. The Settings instance has no tiles
+    // beneath it and keeps the controls at the panel bottom.
+    const buttonY = hasGuide ? y - height / 2 + 44 : y + height / 2 - 30;
     if (hasGuide) {
       // Two labelled controls share one row: guide left, dismiss right.
       const guideX = x - 84;
@@ -232,7 +239,9 @@ export class ParentGuideCard {
 
   /** Fires the guide callback exactly once; the caller opens Settings → Help. */
   openGuide(): void {
-    if (this.destroyed || this.guideOpened || this.onOpenGuide === null) return;
+    if (this.destroyed || this.guideOpened || this.onOpenGuide === null) {
+      return;
+    }
     this.guideOpened = true;
     this.onOpenGuide();
   }
