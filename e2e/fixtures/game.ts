@@ -677,10 +677,12 @@ export async function goldSampleFraction(page: Page, points: GamePoint[]): Promi
   const box = await canvasBox(page);
   const pagePoints = points.map((point) => toPagePoint(box, point));
   return page.evaluate(
-    async ({ image, samples }: { image: string; samples: GamePoint[] }) => {
+    async ({ bytes, samples }: { bytes: number[]; samples: GamePoint[] }) => {
+      const imageUrl = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
       const img = new Image();
-      img.src = image;
+      img.src = imageUrl;
       await img.decode();
+      URL.revokeObjectURL(imageUrl);
       const canvas = document.createElement("canvas");
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
@@ -696,6 +698,6 @@ export async function goldSampleFraction(page: Page, points: GamePoint[]): Promi
       }
       return gold / samples.length;
     },
-    { image: `data:image/png;base64,${shot.toString("base64")}`, samples: pagePoints },
+    { bytes: Array.from(shot), samples: pagePoints },
   );
 }
