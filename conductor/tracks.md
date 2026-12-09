@@ -311,4 +311,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 - [x] **Track: Release v1.28.0** - [20261128-release-v1-28-0](./archive/20261128-release-v1-28-0/index.md) - chore - medium
 - [x] **Track: Add a parent-facing sticker collection album in Progress** - [20261209-sticker-album](./archive/20261209-sticker-album/index.md) - feature - low
 - [x] **Track: Add first-run parent guidance teaching the hold-to-open Settings gesture and checking the TTS voice** - [20261209-parent-first-run-guidance](./archive/20261209-parent-first-run-guidance/index.md) - feature - high (Archived)
-- [x] **Track: Interpret Learning Progress for parents with avoided-game and home-practice suggestions** — [20261209-progress-interpretation](./archive/20261209-progress-interpretation/index.md) — feature — medium
+- [x] **Track: Interpret Learning Progress for parents with avoided-game and home-practice suggestions** - [20261209-progress-interpretation](./archive/20261209-progress-interpretation/index.md) - feature - medium
+- [ ] **Track: Add a tap-to-place alternative input for drag and trace games** - [20261209-tap-to-place-input](./tracks/20261209-tap-to-place-input/index.md) - feature - medium
