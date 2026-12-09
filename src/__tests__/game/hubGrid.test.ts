@@ -185,9 +185,7 @@ describe("HubGrid — classic wide 6-column/5-row board", () => {
     grid.buildWideGrid();
 
     const stickerFor = (key: string): MockObject => {
-      const sticker = mockRegistry.find(
-        (obj) => obj.kind === "image" && obj.args?.[2] === key,
-      );
+      const sticker = mockRegistry.find((obj) => obj.kind === "image" && obj.args?.[2] === key);
       if (!sticker) throw new Error(`${key} thumbnail not created`);
       return sticker;
     };

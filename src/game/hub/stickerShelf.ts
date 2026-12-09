@@ -3,9 +3,9 @@ import { isReducedMotion } from "../../utils/motion";
 import { getProgress, hasSticker } from "../../utils/storage";
 import { displayScale } from "../../utils/textureTiers";
 import { stickerKeyForGame } from "../gameRegistry";
-import { tierOf, type MasteryTier } from "../masteryTiers";
 import type { HubGrid } from "../hubGrid";
 import { GAME_TILES } from "../hubTiles";
+import { type MasteryTier, tierOf } from "../masteryTiers";
 import { animateEntrance, type EntranceScene } from "./gridLayout";
 import { ENTRANCE_DURATION, ENTRANCE_STAGGER, TILE_HEIGHT } from "./hubGridConstants";
 
@@ -271,7 +271,10 @@ export function drawSpotlightRing(
  * shows its stickers. A stored sticker with no recorded wins yet still reads
  * as tier 1 — the sticker the child earned.
  */
-export function shelfMasteryTier(gameId: (typeof GAME_TILES)[number]["gameId"], earnedBySticker: boolean): MasteryTier {
+export function shelfMasteryTier(
+  gameId: (typeof GAME_TILES)[number]["gameId"],
+  earnedBySticker: boolean,
+): MasteryTier {
   const tier = tierOf(getProgress()[gameId]?.wins ?? 0);
   return tier >= 1 ? tier : earnedBySticker ? 1 : 0;
 }
@@ -327,7 +330,8 @@ export function drawTierFrame(
   shelfSize: number,
   tier: MasteryTier,
 ): Phaser.GameObjects.Graphics {
-  const graphics = grid.deps.scene.add.graphics() as Phaser.GameObjects.Graphics & TierFrameGraphics;
+  const graphics = grid.deps.scene.add.graphics() as Phaser.GameObjects.Graphics &
+    TierFrameGraphics;
   drawTierFrameOnGraphics(graphics, shelfSize, tier);
   graphics.setPosition(x, y);
   graphics.setDepth(1);

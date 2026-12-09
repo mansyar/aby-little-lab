@@ -89,11 +89,11 @@ vi.mock("../../scenes/sceneRegistry", async () => {
   };
 });
 
+import { MASTERY_TIER_TINTS } from "../../game/hub/stickerShelf";
 import { GAME_TILES } from "../../game/hubTiles";
 import { HubScene } from "../../scenes/HubScene";
 import { MusicalMemoryScene } from "../../scenes/MusicalMemoryScene";
 import type { GameId } from "../../types";
-import { MASTERY_TIER_TINTS } from "../../game/hub/stickerShelf";
 import { earnSticker, recordGameResult, resetProgress } from "../../utils/storage";
 
 /** Read-only probe for the scene's in-memory visit state (Phase 2). */

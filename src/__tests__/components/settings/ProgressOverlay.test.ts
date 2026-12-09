@@ -586,7 +586,9 @@ describe("ProgressOverlay", () => {
     overlay.open();
 
     const lines = collectStatsLines();
-    expect(lines.filter((text) => text.includes("15 wins: a true master of this game"))).toHaveLength(1);
+    expect(
+      lines.filter((text) => text.includes("15 wins: a true master of this game")),
+    ).toHaveLength(1);
     expect(lines.filter((text) => text.includes("5 wins: getting steady"))).toHaveLength(1);
     expect(lines.filter((text) => text.includes("· first win"))).toHaveLength(1);
     // Only the tier-2 and tier-3 phrases carry a "wins:" count; untried

@@ -1,7 +1,7 @@
 import type { GameId, Profile, ProfileInsights } from "../types";
 import { GAME_REGISTRY } from "./gameRegistry";
 import { normalizeInsights } from "./insightsLogic";
-import { MASTERY_TIER_THRESHOLDS, tierOf, type MasteryTier } from "./masteryTiers";
+import { MASTERY_TIER_THRESHOLDS, type MasteryTier, tierOf } from "./masteryTiers";
 import { normalizePlayTime, todayKey } from "./playTimeLogic";
 import { ACTIVITY_DAYS, normalizeProgressMap, pruneActivity } from "./progressLogic";
 
