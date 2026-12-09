@@ -300,6 +300,9 @@ export function drawTierFrameOnGraphics(
   shelfSize: number,
   tier: MasteryTier,
 ): void {
+  // Tiers 0–1 have no frame; guard here so future callers cannot draw an
+  // unearned ring (both current call sites also check tier >= 2).
+  if (tier < 2) return;
   graphics.lineStyle(Math.max(2, Math.round(shelfSize / 11)), MASTERY_TIER_FRAME_COLOR, 0.95);
   graphics.strokeCircle(0, 0, shelfSize / 2 + MASTERY_TIER_FRAME_PADDING);
   if (tier === 3) {

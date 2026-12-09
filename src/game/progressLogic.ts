@@ -109,6 +109,14 @@ export function recordResult(
  * not sessions — they derive through `tierOf` silently (see masteryTiers)
  * and never pass through here, so a restored profile does not re-celebrate
  * tiers it already holds.
+ *
+ * Production session-end recording stays in the scene layer, which persists
+ * through storage (`recordGameResult`) and computes the same
+ * `win ? crossedTier(before, after) : null` around it; this pure-map wrapper
+ * exists so the crossing semantics are unit-testable without a scene. Keep
+ * the two computations identical — the parity test in progressLogic.test.ts
+ * pins this wrapper to `recordResult`, and gameSceneBase.test.ts pins the
+ * scene path.
  */
 export function recordResultWithTierCrossing(
   progress: Partial<GameProgress> | null | undefined,
