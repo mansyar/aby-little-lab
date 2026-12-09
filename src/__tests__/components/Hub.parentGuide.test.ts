@@ -29,6 +29,10 @@ const hoisted = vi.hoisted(() => {
     voiceState,
     getVoiceAvailability,
     subscribeVoiceAvailability,
+    settingsPanels: [] as Array<{
+      openHelp: ReturnType<typeof vi.fn>;
+      destroy: ReturnType<typeof vi.fn>;
+    }>,
   };
 });
 
@@ -76,7 +80,15 @@ vi.mock("../../utils/speech", () => ({
 vi.mock("../../components/SettingsPanel", () => ({
   SettingsPanel: class {
     destroy = vi.fn();
+    openHelp = vi.fn();
     e2eOpen = vi.fn(() => false);
+
+    constructor() {
+      hoisted.settingsPanels.push({
+        openHelp: this.openHelp,
+        destroy: this.destroy,
+      });
+    }
   },
 }));
 
@@ -124,6 +136,7 @@ beforeEach(() => {
   mockRegistry.length = 0;
   localStorage.clear();
   hoisted.guideState.seen = false;
+  hoisted.settingsPanels.length = 0;
   hoisted.voiceState.status = "pending";
   hoisted.voiceState.listeners.clear();
   vi.clearAllMocks();
@@ -193,6 +206,24 @@ describe("Hub parent guide card", () => {
     mockRegistry.length = 0;
     createHub();
     expect(drawnTexts()).not.toContain(GESTURE_LINE);
+  });
+
+  it("opens Settings at the parent guide topic from the guide button", () => {
+    createHub();
+    expect(drawnTexts()).toContain("Open parent guide");
+    const guide = mockRegistry.find(
+      (object) => object.kind === "text" && object.args?.[2] === "Open parent guide",
+    );
+    if (!guide) throw new Error("guide control was not created");
+    const gesture = mockRegistry.find(
+      (object) => object.kind === "text" && object.args?.[2] === GESTURE_LINE,
+    );
+
+    guide.allHandlers.find((handler) => handler.name === "pointerdown")?.cb();
+
+    expect(hoisted.settingsPanels).toHaveLength(1);
+    expect(hoisted.settingsPanels[0]?.openHelp).toHaveBeenCalledWith("parental-lock");
+    expect(gesture?.destroy).toHaveBeenCalled();
   });
 
   it("updates the voice line live when availability flips, without remounting", () => {

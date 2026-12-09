@@ -40,6 +40,18 @@ export interface E2EHubToast {
   button: { x: number; y: number };
 }
 
+/** The first-run parent guide card on the hub, as the card is drawing it. */
+export interface E2EParentGuideState {
+  /** The hold-to-open instruction line, exactly as drawn. */
+  gesture: string;
+  /** The voice-status line as currently drawn (unset notice when no voice). */
+  voiceLine: string;
+  /** Canvas-space centre of "Open parent guide", or `null` when not drawn. */
+  guideButton: { x: number; y: number } | null;
+  /** Canvas-space centre of the dismiss control. */
+  dismissButton: { x: number; y: number };
+}
+
 /**
  * The recovery card's one control, as the card is drawing it.
  *
@@ -403,6 +415,14 @@ export interface E2EBridge {
    * apart from "dismissed" and cannot accidentally tap a tile through a panel.
    */
   hubToast(): E2EHubToast | null;
+  /**
+   * The first-run parent guide card covering the hub right now, if any, with
+   * its drawn copy and the canvas positions of its guide/dismiss controls.
+   * Null in any scene that is not the hub, and null once the guide has been
+   * seen (dismissed, or Settings opened), so a journey can tell "card gone"
+   * apart from "card not yet drawn".
+   */
+  parentGuide(): E2EParentGuideState | null;
   /**
    * Whether the hub's tiles are tappable yet. False before the grid is built
    * and while its entrance tweens run — a tile scaled to nothing cannot be hit —

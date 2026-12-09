@@ -8,11 +8,13 @@ import type { PlayTimeNudge } from "../components/PlayTimeIndicator";
 import { ProfileChip } from "../components/ProfileChip";
 import { PwaToasts } from "../components/PwaToasts";
 import { SettingsPanel } from "../components/SettingsPanel";
+import type { HelpTopicId } from "../components/settings/helpContent";
 import { queueArtTexture } from "../game/art/registry";
 import type {
   E2EHubGroups,
   E2EHubPlayTime,
   E2EHubToast,
+  E2EParentGuideState,
   E2ERoundTarget,
   E2ESettingsState,
 } from "../game/e2eBridge";
@@ -31,6 +33,7 @@ import {
   hubReady as publishHubReady,
   hubTiles as publishHubTiles,
   hubToast as publishHubToast,
+  parentGuide as publishParentGuide,
   settings as publishSettings,
 } from "../game/hub/hubE2E";
 import { createHubPrewarm, type HubPrewarmController } from "../game/hub/hubPrewarm";
@@ -289,18 +292,7 @@ export class HubScene extends Phaser.Scene {
     this.parentLock = new ParentLock({
       scene: this,
       target: settingsButton,
-      onSuccess: () => {
-        // Settings owns the screen: drop the retry cue (FR-6).
-        this.hideLoadCue();
-        // Opening Settings marks the guide seen, so its Hub card goes away now.
-        this.destroyParentGuideCard();
-        this.settingsPanel?.destroy();
-        this.settingsPanel = new SettingsPanel(this, undefined, () => {
-          this.grid.rerenderStickerShelf();
-          this.profileChip.refresh();
-          this.playTime.refreshPlayTimeState();
-        });
-      },
+      onSuccess: () => this.openSettingsPanel(),
       onFailure: () => {
         // No action needed on failure.
       },
@@ -356,6 +348,7 @@ export class HubScene extends Phaser.Scene {
       y: 92,
       voiceStatus: getVoiceAvailability(),
       selectedVoiceLabel: this.selectedVoiceLabel(),
+      onOpenGuide: () => this.openSettingsPanel("parental-lock"),
       onDismiss: () => {
         try {
           markParentGuideSeen();
@@ -376,6 +369,26 @@ export class HubScene extends Phaser.Scene {
     this.unsubscribeParentGuideVoice = undefined;
     this.parentGuideCard?.destroy();
     this.parentGuideCard = undefined;
+  }
+
+  /**
+   * Opens Settings (hold gesture, or the guide card's "Open parent guide"),
+   * optionally straight on a Help topic. Opening marks the guide seen, so the
+   * Hub card is dropped; inside Settings the card may show once while unseen.
+   */
+  private openSettingsPanel(topicId?: HelpTopicId): void {
+    // Settings owns the screen: drop the retry cue (FR-6).
+    this.hideLoadCue();
+    this.destroyParentGuideCard();
+    this.settingsPanel?.destroy();
+    this.settingsPanel = new SettingsPanel(this, undefined, () => {
+      this.grid.rerenderStickerShelf();
+      this.profileChip.refresh();
+      this.playTime.refreshPlayTimeState();
+    });
+    if (topicId !== undefined) {
+      this.settingsPanel.openHelp(topicId);
+    }
   }
 
   /** Label of the stored voice preference, or the device default. */
@@ -403,6 +416,11 @@ export class HubScene extends Phaser.Scene {
   /** Structural view handed to the extracted e2e publishers. */
   private get e2eView(): HubE2EState {
     return this as unknown as HubE2EState;
+  }
+
+  /** First-run parent guide card state, or `null` once seen/destroyed. */
+  e2eParentGuide(): E2EParentGuideState | null {
+    return publishParentGuide(this.e2eView);
   }
 
   /** Live tiles on screen, keyed by registry index. */

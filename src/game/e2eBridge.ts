@@ -6,6 +6,7 @@ import type {
   E2EHubGroups,
   E2EHubPlayTime,
   E2EHubToast,
+  E2EParentGuideState,
   E2ERecoverState,
   E2ERepeatMachineState,
   E2ERobotPathState,
@@ -25,6 +26,7 @@ export type {
   E2EHubGroups,
   E2EHubPlayTime,
   E2EHubToast,
+  E2EParentGuideState,
   E2EProgressState,
   E2ERecoverState,
   E2ERepeatMachineChoice,
@@ -54,6 +56,7 @@ interface E2ESceneProbe {
   e2eRoundGeometry?: () => E2ERoundGeometry | null;
   e2eHubTiles?: () => E2ERoundTarget[];
   e2eHubToast?: () => E2EHubToast | null;
+  e2eParentGuide?: () => E2EParentGuideState | null;
   e2eHubReady?: () => boolean;
   e2eSettings?: () => E2ESettingsState;
   e2eHubPlayTime?: () => E2EHubPlayTime;
@@ -139,6 +142,12 @@ export function initE2EBridge(game: Phaser.Game): void {
     hubToast: () => {
       const probe = probeOf(activeScene(game));
       const hook = probe?.e2eHubToast;
+      if (typeof hook !== "function") return null;
+      return hook.call(probe);
+    },
+    parentGuide: () => {
+      const probe = probeOf(activeScene(game));
+      const hook = probe?.e2eParentGuide;
       if (typeof hook !== "function") return null;
       return hook.call(probe);
     },

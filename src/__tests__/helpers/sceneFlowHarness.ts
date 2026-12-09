@@ -46,6 +46,8 @@ export const mockSettingsPanelDestroy = vi.fn();
 
 /** SettingsPanel stand-in that records constructor arguments and destroy calls. */
 export class MockSettingsPanel {
+  openHelp = vi.fn();
+
   constructor(...args: unknown[]) {
     mockSettingsPanel(...args);
   }

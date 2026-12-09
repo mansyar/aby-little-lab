@@ -1,10 +1,12 @@
 import type Phaser from "phaser";
+import type { ParentGuideCard } from "../../components/ParentGuideCard";
 import type { PwaToasts } from "../../components/PwaToasts";
 import type { SettingsPanel } from "../../components/SettingsPanel";
 import type {
   E2EHubGroups,
   E2EHubPlayTime,
   E2EHubToast,
+  E2EParentGuideState,
   E2ERoundTarget,
   E2ESettingsState,
 } from "../e2eBridge";
@@ -25,6 +27,7 @@ export interface HubE2EState {
   settingsPanel?: SettingsPanel;
   pwaToasts: PwaToasts;
   playTime: PlayTimeUiController;
+  parentGuideCard?: ParentGuideCard;
 }
 
 /** The tiles that are on screen, in draw order, keyed by registry index. */
@@ -54,6 +57,11 @@ export function hubGroups(v: HubE2EState): E2EHubGroups {
 export function hubToast(v: HubE2EState): E2EHubToast | null {
   const point = v.pwaToasts.dismissPoint();
   return point ? { button: point } : null;
+}
+
+/** The first-run parent guide card on the hub, if it is up. */
+export function parentGuide(v: HubE2EState): E2EParentGuideState | null {
+  return v.parentGuideCard?.e2eState() ?? null;
 }
 
 /** Whether the grid is accepting taps. */

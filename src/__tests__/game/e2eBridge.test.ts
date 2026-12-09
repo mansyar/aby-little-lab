@@ -5,6 +5,7 @@ import type {
   E2EHubGroups,
   E2EHubPlayTime,
   E2EHubToast,
+  E2EParentGuideState,
   E2EProgressState,
   E2ERecoverState,
   E2ERobotPathState,
@@ -22,6 +23,7 @@ interface FakeScene {
   e2eRoundGeometry?: () => E2ERoundGeometry | null;
   e2eHubTiles?: () => E2ERoundTarget[];
   e2eHubToast?: () => E2EHubToast | null;
+  e2eParentGuide?: () => E2EParentGuideState | null;
   e2eHubReady?: () => boolean;
   e2eSettings?: () => E2ESettingsState;
   e2eHubPlayTime?: () => E2EHubPlayTime;
@@ -139,6 +141,7 @@ describe("initE2EBridge", () => {
         "hubReady",
         "hubTiles",
         "hubToast",
+        "parentGuide",
         "profileCount",
         "recover",
         "repeatMachine",
@@ -414,6 +417,38 @@ describe("initE2EBridge", () => {
 
       toast = null;
       expect(window.__abyE2E?.hubToast()).toBeNull();
+    });
+  });
+
+  describe("parentGuide", () => {
+    it("reports null when the active scene publishes no guide hook", () => {
+      install([sceneWith("ShapeSorter")]);
+
+      expect(window.__abyE2E?.parentGuide()).toBeNull();
+    });
+
+    it("reports null when no scene is active", () => {
+      install();
+
+      expect(window.__abyE2E?.parentGuide()).toBeNull();
+    });
+
+    it("follows the hook from showing to gone", () => {
+      const scene = sceneWith("Hub");
+      const showing = {
+        gesture: "Hold Settings for three seconds to open parent settings.",
+        voiceLine: "Checking for a voice…",
+        guideButton: { x: 428, y: 150 },
+        dismissButton: { x: 644, y: 150 },
+      };
+      let guide: typeof showing | null = showing;
+      scene.e2eParentGuide = () => guide;
+      install([scene]);
+
+      expect(window.__abyE2E?.parentGuide()).toEqual(showing);
+
+      guide = null;
+      expect(window.__abyE2E?.parentGuide()).toBeNull();
     });
   });
 
