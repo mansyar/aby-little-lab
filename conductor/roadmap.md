@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 16 -->
+<!-- next-rm-id: 17 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -31,6 +31,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-16 | Add a tap-to-place alternative input for drag and trace games | feature | medium | — | — | user |
 
 ## Dropped
 
