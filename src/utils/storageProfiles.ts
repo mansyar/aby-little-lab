@@ -44,6 +44,29 @@ export function updateSettings(partial: Partial<Settings>): void {
 }
 
 /**
+ * Whether the parent first-run guidance has been seen on this device.
+ *
+ * The flag is device-level (shared across child profiles): the parent is
+ * the same person whichever profile is active, so seeing the guidance once
+ * covers every profile. A save written before the flag existed reads as
+ * unseen, and a store that cannot be read fails open to unseen — the card
+ * may reappear next launch, but play is never blocked.
+ */
+export function hasSeenParentGuide(): boolean {
+  return getSettings().parentGuideSeen === true;
+}
+
+/** Records that the parent guidance has been seen (on dismiss or first Settings open). */
+export function markParentGuideSeen(): void {
+  updateSettings({ parentGuideSeen: true });
+}
+
+/** Clears the seen flag (Settings → Reset) so the guidance is shown again. */
+export function clearParentGuideSeen(): void {
+  updateSettings({ parentGuideSeen: false });
+}
+
+/**
  * The device's crash log, oldest first (FR-3).
  *
  * A copy, never the live array: `getSettings` hands out the settings block

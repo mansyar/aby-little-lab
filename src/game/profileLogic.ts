@@ -27,8 +27,19 @@ function defaultSettings(): Settings {
     sfxEnabled: true,
     preferredVoiceURI: null,
     adaptiveDifficulty: true,
+    parentGuideSeen: false,
     diagnostics: [],
   };
+}
+
+/**
+ * Reads the parent-guide seen flag from a saved settings block: only an
+ * explicit `true` counts, so a save written before the flag existed (or a
+ * hand-edited payload) reads as not yet seen rather than crashing or
+ * trusting a non-boolean.
+ */
+function normalizeParentGuideSeen(saved: unknown): boolean {
+  return saved === true;
 }
 
 /** Creates a profile with the given identity and a fresh sticker collection. */
@@ -68,10 +79,14 @@ export function migrateV1(
 ): ProfileV2 {
   const profile = createDefaultProfile("p1", DEFAULT_AVATAR_ID, now);
   profile.stickers = mergeStickers(v1?.stickers);
+  const migratedSettings = { ...defaultSettings(), ...v1?.settings };
   return {
     activeProfileId: "p1",
     profiles: [profile],
-    settings: { ...defaultSettings(), ...v1?.settings },
+    settings: {
+      ...migratedSettings,
+      parentGuideSeen: normalizeParentGuideSeen(migratedSettings.parentGuideSeen),
+    },
   };
 }
 
@@ -94,6 +109,7 @@ export function normalizeV2(
   const settings: Settings = {
     ...merged,
     diagnostics: normalizeDiagnostics(merged.diagnostics),
+    parentGuideSeen: normalizeParentGuideSeen(merged.parentGuideSeen),
   };
   const savedProfiles = raw?.profiles;
   let profiles: Profile[];

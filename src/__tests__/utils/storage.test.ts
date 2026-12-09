@@ -26,6 +26,7 @@ afterEach(() => {
 import {
   addProfile,
   applyImport,
+  clearParentGuideSeen,
   deleteProfile,
   earnSticker,
   exportSave,
@@ -37,8 +38,10 @@ import {
   getProfiles,
   getProgress,
   getSettings,
+  hasSeenParentGuide,
   hasSticker,
   isPersistenceDegraded,
+  markParentGuideSeen,
   recordCrash,
   recordGamePlay,
   recordGameResult,
@@ -440,6 +443,7 @@ describe("Storage utilities", () => {
           sfxEnabled: true,
           preferredVoiceURI: null,
           adaptiveDifficulty: true,
+          parentGuideSeen: false,
           diagnostics: [],
         },
       };
@@ -564,6 +568,73 @@ describe("Storage utilities", () => {
       updateSettings({ adaptiveDifficulty: true });
       settings = getSettings();
       expect(settings.adaptiveDifficulty).toBe(true);
+    });
+  });
+
+  describe("parent guide seen flag", () => {
+    /** The raw stored v2 payload, for asserting what was actually persisted. */
+    function storedPayload(): Record<string, { parentGuideSeen?: unknown }> {
+      const raw = localStorage.getItem(V2_KEY);
+      expect(raw).not.toBeNull();
+      return JSON.parse(raw as string) as Record<string, { parentGuideSeen?: unknown }>;
+    }
+
+    it("defaults to unseen on a fresh install", () => {
+      expect(hasSeenParentGuide()).toBe(false);
+      expect(getSettings().parentGuideSeen).toBe(false);
+    });
+
+    it("marks seen and persists the flag across a reload", async () => {
+      markParentGuideSeen();
+
+      expect(hasSeenParentGuide()).toBe(true);
+      expect(storedPayload().settings.parentGuideSeen).toBe(true);
+
+      vi.resetModules();
+      const fresh = await import("../../utils/storage");
+      expect(fresh.hasSeenParentGuide()).toBe(true);
+    });
+
+    it("clears the flag so the guidance can be shown again", () => {
+      markParentGuideSeen();
+      clearParentGuideSeen();
+
+      expect(hasSeenParentGuide()).toBe(false);
+      expect(storedPayload().settings.parentGuideSeen).toBe(false);
+    });
+
+    it("is device-level: marking it for one profile covers every profile", () => {
+      markParentGuideSeen();
+      addProfile("dog");
+
+      expect(getActiveProfile().avatarId).toBe("dog");
+      expect(hasSeenParentGuide()).toBe(true);
+    });
+
+    it("reads a legacy save without the field as unseen, and stamps it on the next write", () => {
+      // Materialize a current payload, then strip the flag to stand in for
+      // a save written before the guidance existed.
+      getSettings();
+      const legacy = storedPayload();
+      const settings: Record<string, unknown> = { ...legacy.settings };
+      delete settings.parentGuideSeen;
+      localStorage.setItem(V2_KEY, JSON.stringify({ ...legacy, settings }));
+
+      expect(hasSeenParentGuide()).toBe(false);
+      expect(getSettings().parentGuideSeen).toBe(false);
+
+      markParentGuideSeen();
+      expect(storedPayload().settings.parentGuideSeen).toBe(true);
+    });
+
+    it("reads a hand-edited non-boolean flag as unseen instead of trusting it", () => {
+      getSettings();
+      const stored = storedPayload();
+      const settings = { ...stored.settings, parentGuideSeen: "yes" };
+      localStorage.setItem(V2_KEY, JSON.stringify({ ...stored, settings }));
+
+      expect(hasSeenParentGuide()).toBe(false);
+      expect(getSettings().parentGuideSeen).toBe(false);
     });
   });
 
@@ -789,6 +860,7 @@ describe("Storage utilities", () => {
         sfxEnabled: true,
         preferredVoiceURI: null,
         adaptiveDifficulty: true,
+        parentGuideSeen: false,
         diagnostics: [],
       });
     });
@@ -1471,8 +1543,9 @@ describe("schema versioning", () => {
     const parsed = JSON.parse(stored);
     expect(parsed.schemaVersion).toBe(1);
     // The stamp, the backfilled insights record and the Gentle pace are the
-    // only changes to the profiles; in settings the crash log is the one
-    // additive field this track backfills. Every other field is untouched.
+    // only changes to the profiles; in settings the crash log and the
+    // parent-guide seen flag are additive fields backfilled on read. Every
+    // other field is untouched.
     expect(parsed).toEqual({
       ...body,
       profiles: [
@@ -1482,7 +1555,7 @@ describe("schema versioning", () => {
           narrationPace: "gentle",
         },
       ],
-      settings: { ...body.settings, diagnostics: [] },
+      settings: { ...body.settings, diagnostics: [], parentGuideSeen: false },
       schemaVersion: 1,
     });
   });
@@ -1525,7 +1598,7 @@ describe("schema versioning", () => {
       usedMinutes: 5,
       lastUsedDate: todayKey(FIXED_NOW),
     });
-    expect(getSettings()).toEqual({ ...body.settings, diagnostics: [] });
+    expect(getSettings()).toEqual({ ...body.settings, diagnostics: [], parentGuideSeen: false });
   });
 
   it("serves in-memory defaults for an unknown version and never touches the stored bytes", async () => {
@@ -1539,6 +1612,7 @@ describe("schema versioning", () => {
       sfxEnabled: true,
       preferredVoiceURI: null,
       adaptiveDifficulty: true,
+      parentGuideSeen: false,
       diagnostics: [],
     });
 
@@ -1747,6 +1821,7 @@ describe("when a read cannot be performed", () => {
       sfxEnabled: true,
       preferredVoiceURI: null,
       adaptiveDifficulty: true,
+      parentGuideSeen: false,
       diagnostics: [],
     });
     expect(getPlayTime()).toMatchObject({ limitMinutes: null, usedMinutes: 0 });
@@ -2020,6 +2095,7 @@ describe("when the storage global itself cannot be reached", () => {
         sfxEnabled: true,
         preferredVoiceURI: null,
         adaptiveDifficulty: true,
+        parentGuideSeen: false,
         diagnostics: [],
       });
       expect(fresh.getPlayTime()).toMatchObject({ limitMinutes: null, usedMinutes: 0 });
@@ -2233,6 +2309,7 @@ describe("backup export and import", () => {
     sfxEnabled: false,
     preferredVoiceURI: null,
     adaptiveDifficulty: true,
+    parentGuideSeen: false,
     diagnostics: [],
   };
 

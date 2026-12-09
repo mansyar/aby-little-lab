@@ -34,6 +34,7 @@ function v1Save(overrides: Partial<AppStorage> = {}): Partial<AppStorage> {
       sfxEnabled: true,
       preferredVoiceURI: null,
       adaptiveDifficulty: true,
+      parentGuideSeen: false,
       // The fixture is a current-shape save; a payload written before the crash
       // log existed is modelled in `storage.test.ts`, where it is raw JSON.
       diagnostics: [],
@@ -91,6 +92,7 @@ describe("profileLogic", () => {
         sfxEnabled: true,
         preferredVoiceURI: null,
         adaptiveDifficulty: true,
+        parentGuideSeen: false,
         diagnostics: [],
       });
     });
@@ -109,6 +111,7 @@ describe("profileLogic", () => {
         sfxEnabled: true,
         preferredVoiceURI: null,
         adaptiveDifficulty: true,
+        parentGuideSeen: false,
         diagnostics: [],
       });
       expect(v2.activeProfileId).toBe("p1");
@@ -136,6 +139,7 @@ describe("profileLogic", () => {
         sfxEnabled: true,
         preferredVoiceURI: null,
         adaptiveDifficulty: true,
+        parentGuideSeen: false,
         diagnostics: [],
       });
     });
