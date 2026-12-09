@@ -44,15 +44,19 @@ The primary appends after acceptance:
 - **Covers:** FR-3, FR-4, FR-5, AC-3
 - **Touches:** `src/scenes/HubScene.ts`, `src/game/hub/hubGridConstants.ts`, `src/game/hub/gridLayout.ts`, `src/game/hubPaging.ts`, `src/game/hub/pageBoard.ts`, `src/__tests__/scenes/hubScene.test.ts`, `src/__tests__/game/hub/gridLayout.test.ts`, `src/__tests__/game/hubPaging.test.ts`, `src/__tests__/game/hubGrid.test.ts`, `src/__tests__/game/hub/pageBoard.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/scenes/hubScene.test.ts && pnpm typecheck`
-- **Status:** in_progress
+- **Status:** verified
 - **Decision (2026-12-10, primary, after attempt-1 blocker):** Wide board 6→7 columns (tile width 144→120, height 116/threshold unchanged) freeing a row for the ribbon; ribbon height = grid tile height; ribbon hidden while a group filter is active (filtered geometry unchanged); paged board re-anchors below the ribbon. See `.conductor/runs/20261210-todays-picks/phase-2-brief.md` v2.
 
-- [ ] **P2.T1: Ribbon rendering** — covers: FR-3, FR-5
-  - [ ] **P2.T1.1: Ribbon row above the grid reusing existing tile art; derived when the Hub shows**
-  - [ ] **P2.T1.2: Textless and silent — no new sounds, words, or settings surface**
-- [ ] **P2.T2: Pick launch path** — covers: FR-4
-  - [ ] **P2.T2.1: Pick tap launches its game through the identical path as the grid tile**
-  - [ ] **P2.T2.2: No check-off/stamp state added; grid behavior unchanged**
+- [x] **P2.T1: Ribbon rendering** — covers: FR-3, FR-5
+  - [x] **P2.T1.1: Ribbon row above the grid reusing existing tile art; derived when the Hub shows**
+  - [x] **P2.T1.2: Textless and silent — no new sounds, words, or settings surface**
+- [x] **P2.T2: Pick launch path** — covers: FR-4
+  - [x] **P2.T2.1: Pick tap launches its game through the identical path as the grid tile**
+  - [x] **P2.T2.2: No check-off/stamp state added; grid behavior unchanged**
+
+**Result:** verified (attempt 2, after attempt-1 layout blocker; deviations: `firstWordsIntegration.test.ts` + `hubPlayTime.test.ts` 144→120 expectation fixes)
+**Checkpoint:** 467013e9
+**Evidence:** conductor/tracks/20261210-todays-picks/verification/phase-2.md
 
 <!--
 The primary appends after acceptance:
@@ -68,7 +72,7 @@ The primary appends after acceptance:
 - **Covers:** AC-3, AC-4, NFR-1, NFR-2, NFR-3
 - **Touches:** `e2e/journeys/hub-todays-picks.spec.ts`, `docs/TDD.md`, `docs/PRD.md`
 - **Verification:** `pnpm verify && pnpm test:e2e:run e2e/journeys/hub-todays-picks.spec.ts`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Chromium Hub journey** — covers: AC-3
   - [ ] **P3.T1.1: Ribbon renders with the seeded day's picks; picks stable within the day**

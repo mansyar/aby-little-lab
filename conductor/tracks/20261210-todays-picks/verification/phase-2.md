@@ -118,3 +118,11 @@ pinned bounds updated (top 178→242, bottom 590→614).
   (120×116) so ribbon tiles never pollute board counts.
 - Paged touch-floor invariant still holds: `176 × fitDisplayScale(740,360)`
   ≥ 64 (existing `hubPaging` test passes at the new height).
+
+## Primary verification
+
+- At: 2026-12-10 (primary, independent re-run after subagent attempt-2 report)
+- Command: `pnpm vitest run src/__tests__/scenes/hubScene.test.ts && pnpm typecheck`
+- Result: exit 0 — 66/66 tests passed, `tsc --noEmit` (app + e2e) clean
+- Guard: `phase_guard.py --track 20261210-todays-picks --phase 2` → ok:true, clean tree, no state/secret violations; outside-Touches files are exactly the two recorded deviations (`firstWordsIntegration.test.ts`, `hubPlayTime.test.ts` — 144→120 tile-width filter fixes required by the primary layout decision)
+- Head at verification: `4bf6215fdaea3cd2bfd3f5f66ae1484bf6308795`; phase commits squashed by primary into one descriptive commit (content unchanged by the squash)
