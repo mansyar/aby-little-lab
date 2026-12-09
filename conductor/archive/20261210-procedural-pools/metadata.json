@@ -6,7 +6,7 @@
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-10T00:08:25+11:00",
-  "updated_at": "2026-12-10T03:05:00+11:00",
+  "updated_at": "2026-12-10T03:20:00+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261210-procedural-pools",
@@ -22,10 +22,11 @@
   "review_verdict": "PASS",
   "review_rounds": 1,
   "doc_sync": "none",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/120",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
   "archived_at": "2026-12-10T03:05:00+11:00",
-  "archive_path": "conductor/archive/20261210-procedural-pools"
+  "archive_path": "conductor/archive/20261210-procedural-pools",
+  "pr_state": "open"
 }
