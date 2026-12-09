@@ -42,9 +42,10 @@ The primary appends after acceptance:
 - **Goal:** Silent textless ribbon row above the Hub grid; pick taps launch through the identical path as grid tiles
 - **Depends on:** Phase 1
 - **Covers:** FR-3, FR-4, FR-5, AC-3
-- **Touches:** `src/scenes/HubScene.ts`, `src/__tests__/scenes/hubScene.test.ts`
+- **Touches:** `src/scenes/HubScene.ts`, `src/game/hub/hubGridConstants.ts`, `src/game/hub/gridLayout.ts`, `src/game/hubPaging.ts`, `src/game/hub/pageBoard.ts`, `src/__tests__/scenes/hubScene.test.ts`, `src/__tests__/game/hub/gridLayout.test.ts`, `src/__tests__/game/hubPaging.test.ts`, `src/__tests__/game/hubGrid.test.ts`, `src/__tests__/game/hub/pageBoard.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/scenes/hubScene.test.ts && pnpm typecheck`
 - **Status:** in_progress
+- **Decision (2026-12-10, primary, after attempt-1 blocker):** Wide board 6→7 columns (tile width 144→120, height 116/threshold unchanged) freeing a row for the ribbon; ribbon height = grid tile height; ribbon hidden while a group filter is active (filtered geometry unchanged); paged board re-anchors below the ribbon. See `.conductor/runs/20261210-todays-picks/phase-2-brief.md` v2.
 
 - [ ] **P2.T1: Ribbon rendering** — covers: FR-3, FR-5
   - [ ] **P2.T1.1: Ribbon row above the grid reusing existing tile art; derived when the Hub shows**
