@@ -313,4 +313,4 @@ This file tracks all major tracks for the project. Each track has its own detail
 - [x] **Track: Add first-run parent guidance teaching the hold-to-open Settings gesture and checking the TTS voice** - [20261209-parent-first-run-guidance](./archive/20261209-parent-first-run-guidance/index.md) - feature - high (Archived)
 - [x] **Track: Interpret Learning Progress for parents with avoided-game and home-practice suggestions** - [20261209-progress-interpretation](./archive/20261209-progress-interpretation/index.md) - feature - medium
 - [x] **Track: Add a tap-to-place alternative input for drag and trace games** - [20261209-tap-to-place-input](./archive/20261209-tap-to-place-input/index.md) - feature - medium (Archived)
-- [~] **Track: Make the test, e2e, and verification workflow fast and parallel-safe** - [20261209-fast-parallel-safe-tests](./tracks/20261209-fast-parallel-safe-tests/index.md) - chore - medium
+- [x] **Track: Make the test, e2e, and verification workflow fast and parallel-safe** - [20261209-fast-parallel-safe-tests](./archive/20261209-fast-parallel-safe-tests/index.md) - chore - medium (Archived)
