@@ -69,11 +69,13 @@ test("a parent walks all eight topics from Settings and leaves the save untouche
   const errors = collectErrors(page);
   await openHub(page);
 
-  const saveBefore = await readStoredV2(page);
   const profilesBefore = await profileCount(page);
   const stickersBefore = await stickerCount(page);
 
   await openSettings(page);
+  // Opening Settings marks the first-run parent guide seen, which is itself
+  // a save write; the baseline for "Help never writes" is the post-open save.
+  const saveBefore = await readStoredV2(page);
   const panel = await settingsState(page);
   expect(panel.page, "Help is reached from the first Settings page").toBe(0);
   // Captured while the panel is open: a closed panel has no rows to compare.
@@ -113,8 +115,10 @@ test("Help is reached from either page, closes on its own, and closes with Setti
 }) => {
   const errors = collectErrors(page);
   await openHub(page);
-  const saveBefore = await readStoredV2(page);
   await openSettings(page);
+  // Baseline is taken after the open: opening Settings marks the parent
+  // guide seen (a save write), and Help must not write beyond that.
+  const saveBefore = await readStoredV2(page);
 
   const helpPoint = (await settingsState(page)).helpButton;
   if (!helpPoint) throw new Error("Settings should publish its Help control");
