@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 22 -->
+<!-- next-rm-id: 29 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -23,6 +23,9 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-23 | Procedural round two: programming games and thin pools | feature | high | — | — | user |
+| RM-22 | Fix parent Help truth drift and derive counts from the registry | bug | medium | — | — | user |
+| RM-24 | Watch-me demonstration for silent or first-round play | feature | medium | — | — | user |
 
 
 ## Later
@@ -30,6 +33,10 @@
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
 | RM-21 | Run the December dependency-majors sweep | chore | medium | — | — | user |
+| RM-25 | Add gentle co-play prompts for grown-up and child | feature | medium | — | — | user |
+| RM-26 | Give the child a sticker album on the Hub | feature | medium | — | — | user |
+| RM-27 | Keep 28 days of activity so Progress can show a trend | feature | medium | — | — | user |
+| RM-28 | Explore one open-ended creative studio game | feature | low | RM-23 | — | user |
 
 ## Dropped
 
