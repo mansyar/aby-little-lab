@@ -1,6 +1,6 @@
 # Make the test, e2e, and verification workflow fast and parallel-safe — Implementation Plan
 
-> **Branch:** `chore/20261209-fast-parallel-safe-tests`
+> **Branch:** `t3/fast-parallel-safe-tests`
 > **Base:** `master` @ `44af514c84fee9731f32ac54f785f0d5e8c6bbf5`
 >
 > Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
@@ -18,18 +18,18 @@
 - **Covers:** FR-1, FR-4, AC-1, AC-2
 - **Touches:** `playwright.config.ts`, `package.json`, `scripts/e2ePort.mjs` (new), `src/__tests__/utils/e2ePort.test.ts` (new)
 - **Verification:** `pnpm check && pnpm typecheck && pnpm exec vitest run src/__tests__/utils/e2ePort.test.ts && pnpm build && pnpm exec playwright test --project=chromium e2e/journeys/tap-to-place.spec.ts && node scripts/validate-docs.js`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Spike the port resolver and add failing tests** — covers: FR-1
-  - [ ] **P1.T1.1: Decide the probe mechanism (config-time async probe vs runner script) and place the resolver where it is unit-testable with `node:net` only; record the choice in phase evidence**
-  - [ ] **P1.T1.2: Cover `E2E_PORT` override (valid honored, invalid fails loud) and free-port selection when unset**
-  - [ ] **P1.T1.3: Cover managed-mode semantics: `reuseExistingServer` always false; external `E2E_BASE_URL` mode keeps no managed server**
-- [ ] **P1.T2: Implement auto-port managed server** — covers: FR-1, AC-1
-  - [ ] **P1.T2.1: Wire the resolver into `playwright.config.ts` (webServer command port and base URL follow the resolved port)**
-  - [ ] **P1.T2.2: Fail loud on invalid override or bind race; no fallback to reuse or to the default port**
-  - [ ] **P1.T2.3: **Proof:** two concurrent targeted runs with `E2E_PORT` unset select distinct ports and both pass; record ports/output in phase evidence**
-- [ ] **P1.T3: Add the no-build iteration command** — covers: FR-4, AC-2
-  - [ ] **P1.T3.1: Add `test:e2e:run` (Chromium roster, no build) beside the build-always `test:e2e*` scripts**
+- [x] **P1.T1: Spike the port resolver and add failing tests** — covers: FR-1
+  - [x] **P1.T1.1: Decide the probe mechanism (config-time async probe vs runner script) and place the resolver where it is unit-testable with `node:net` only; record the choice in phase evidence**
+  - [x] **P1.T1.2: Cover `E2E_PORT` override (valid honored, invalid fails loud) and free-port selection when unset**
+  - [x] **P1.T1.3: Cover managed-mode semantics: `reuseExistingServer` always false; external `E2E_BASE_URL` mode keeps no managed server**
+- [x] **P1.T2: Implement auto-port managed server** — covers: FR-1, AC-1
+  - [x] **P1.T2.1: Wire the resolver into `playwright.config.ts` (webServer command port and base URL follow the resolved port)**
+  - [x] **P1.T2.2: Fail loud on invalid override or bind race; no fallback to reuse or to the default port**
+  - [x] **P1.T2.3: **Proof:** two concurrent targeted runs with `E2E_PORT` unset select distinct ports and both pass; record ports/output in phase evidence**
+- [x] **P1.T3: Add the no-build iteration command** — covers: FR-4, AC-2
+  - [x] **P1.T3.1: Add `test:e2e:run` (Chromium roster, no build) beside the build-always `test:e2e*` scripts**
 
 ## Phase 2: Unified verify and quick loop
 
