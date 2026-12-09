@@ -5,8 +5,8 @@ import { STORAGE_KEY } from "../fixtures/shell";
 
 /**
  * The Overview page a parent reaches: hub → three-second gate → Progress →
- * three statements on the first page, with no paging step and nothing to read
- * twice.
+ * the three statements plus the guidance line on the first page, with no
+ * paging step needed to read them.
  *
  * The profile is seeded through the real storage layer rather than played in,
  * because the statements are derived from a week of history that a journey
@@ -131,7 +131,106 @@ async function seedInsightProfile(page: Page): Promise<void> {
   }, STORAGE_KEY);
 }
 
-test("a parent reads the three insight statements on the first Progress page", async ({ page }) => {
+/**
+ * Seeds one profile whose progress cannot qualify any game for guidance:
+ * every game in the registry is settled at 9 correct of 10 answers from a
+ * single finished play today — above the low-accuracy ceiling, finished, not
+ * stale, and no longer untried. A brand-new profile would not do: untried
+ * games qualify for an invitation, so the fallback needs every game settled.
+ */
+async function seedSettledProfile(page: Page): Promise<void> {
+  await page.addInitScript((key: string) => {
+    /** The local day key `offset` days from today, in the app's YYYY-MM-DD shape. */
+    const dayKey = (offset: number): string => {
+      const now = new Date();
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+      const month = String(day.getMonth() + 1).padStart(2, "0");
+      const date = String(day.getDate()).padStart(2, "0");
+      return `${day.getFullYear()}-${month}-${date}`;
+    };
+    /** An ISO timestamp on a local day, so the week window cannot drift. */
+    const at = (offset: number, hour: number): string => {
+      const now = new Date();
+      return new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + offset,
+        hour,
+      ).toISOString();
+    };
+    const settledGameIds = [
+      "shape-sorter",
+      "animal-trace",
+      "pop-freeze",
+      "shadow-match",
+      "musical-memory",
+      "big-small",
+      "pattern-builder",
+      "alphabet-match",
+      "word-match",
+      "word-builder",
+      "how-many",
+      "first-sounds",
+      "more-less",
+      "odd-one-out",
+      "color-match",
+      "add-it-up",
+      "take-away",
+      "memory-match",
+      "decode-it",
+      "number-order",
+      "feelings-faces",
+      "story-order",
+      "robot-path",
+      "fix-it-machine",
+      "repeat-machine",
+    ];
+    const progress: Record<string, unknown> = {};
+    for (const gameId of settledGameIds) {
+      progress[gameId] = {
+        plays: 1,
+        wins: 1,
+        correct: 9,
+        wrong: 1,
+        lastPlayedAt: at(0, 10),
+        recent: [],
+      };
+    }
+    const payload = {
+      schemaVersion: 1,
+      activeProfileId: "p1",
+      profiles: [
+        {
+          id: "p1",
+          avatarId: "cat",
+          createdAt: at(-30, 9),
+          stickers: {},
+          playTime: { limitMinutes: 30, usedMinutes: 0, lastUsedDate: dayKey(0) },
+          progress,
+          activity: [{ day: dayKey(0), plays: 25 }],
+          insights: {
+            currentStreakDays: 1,
+            bestStreakDays: 1,
+            lastStreakDay: dayKey(0),
+            limitHitDays: 0,
+            lastLimitHitDay: null,
+          },
+        },
+      ],
+      settings: {},
+    };
+    try {
+      window.localStorage.setItem(key, JSON.stringify(payload));
+    } catch {
+      // An opaque origin has no storage to seed; the app then boots its
+      // defaults, and the journey's first poll fails loudly rather than here.
+    }
+  }, STORAGE_KEY);
+}
+
+test("a parent reads the insight statements and guidance on the first Progress page", async ({
+  page,
+}) => {
   const errors = collectErrors(page);
   await seedInsightProfile(page);
   await openHub(page);
@@ -143,7 +242,7 @@ test("a parent reads the three insight statements on the first Progress page", a
   expect(overview.pageCount).toBe(7);
 
   const lines = overview.lines;
-  expect(lines, "the Overview should print all three statements").toHaveLength(3);
+  expect(lines, "the Overview should print the three statements plus guidance").toHaveLength(4);
   for (const line of lines) {
     expect(line.trim(), "no statement may be blank").not.toBe("");
   }
@@ -161,6 +260,13 @@ test("a parent reads the three insight statements on the first Progress page", a
   // Habit: the streak the seed recorded, and the cap-day behind it.
   expect(lines[2]).toContain("2 days in a row");
   expect(lines[2]).toContain("cap reached on 1 day");
+  // Guidance: Shape Sorter's seeded 5 correct of 14 answers clears the
+  // ten-tap floor at 36%, so it is the low-accuracy focus game — stated
+  // neutrally, with its evidence and no deficit wording.
+  expect(lines[3]).toBe(
+    "Try Shape Sorter together next · answers there have been trickier so far (36% correct from 14 answers)",
+  );
+  expect(lines[3]).not.toMatch(/avoided|weak|behind|failing/i);
 
   // Forward a page: the game rows replace the statements.
   await tapCanvas(page, overview.next);
@@ -183,6 +289,33 @@ test("a parent reads the three insight statements on the first Progress page", a
     })
     .toBe(0);
   expect((await progressState(page))?.lines).toEqual(lines);
+
+  expect(errors).toEqual([]);
+});
+
+test("a parent on a settled profile reads the neutral fallback naming no game", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await seedSettledProfile(page);
+  await openHub(page);
+
+  await openProgress(page);
+
+  const overview = await progressState(page);
+  if (!overview) throw new Error("the Progress overlay closed before it was read");
+  expect(overview.pageCount).toBe(7);
+
+  const lines = overview.lines;
+  expect(lines, "the Overview should print the three statements plus guidance").toHaveLength(4);
+  for (const line of lines) {
+    expect(line.trim(), "no statement may be blank").not.toBe("");
+  }
+
+  // No game qualifies, so the guidance is the exact fallback — and it names
+  // no game: no "Try <game> together next" invitation hides in it.
+  expect(lines[3]).toBe("Keep exploring together — not enough play yet to suggest a focus game.");
+  expect(lines[3]).not.toMatch(/together next/);
 
   expect(errors).toEqual([]);
 });
