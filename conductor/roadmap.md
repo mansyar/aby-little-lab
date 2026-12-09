@@ -18,8 +18,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-16 | Add a tap-to-place alternative input for drag and trace games | feature | medium | — | 20261209-tap-to-place-input | user |
-
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
