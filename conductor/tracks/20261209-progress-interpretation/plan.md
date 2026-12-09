@@ -14,18 +14,18 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-5, NFR-1, NFR-2, NFR-3, AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9
 - **Touches:** `src/game/insightsGuidance.ts`, `src/__tests__/game/insightsGuidance.test.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Guidance model and calendar math** — covers: FR-1, FR-2
-  - [ ] **P1.T1.1: Define guidance result/evidence types and thresholds** — covers: FR-1, FR-2
-  - [ ] **P1.T1.2: Normalize progress and compute DST-safe local-day gaps** — covers: FR-1, FR-2
-- [ ] **P1.T2: Classification and priority selection** — covers: FR-2, FR-3, FR-5
-  - [ ] **P1.T2.1: Build per-game evidence with clamped wins and scored taps only** — covers: FR-2
-  - [ ] **P1.T2.2: Classify low-accuracy, rarely-finished, stale, and untried candidates** — covers: FR-2
-  - [ ] **P1.T2.3: Apply evidence-first priority, deterministic tie-breaks, and fallback** — covers: FR-3, FR-5
-- [ ] **P1.T3: Derivation unit tests** — covers: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9
-  - [ ] **P1.T3.1: Test thresholds, priority conflicts, boundaries, and ties** — covers: AC-1, AC-2, AC-3, AC-4, AC-5
-  - [ ] **P1.T3.2: Test no-answer games, probes, malformed records, purity, and fallback** — covers: AC-6, AC-7, AC-9
+- [x] **P1.T1: Guidance model and calendar math** — covers: FR-1, FR-2
+  - [x] **P1.T1.1: Define guidance result/evidence types and thresholds** — covers: FR-1, FR-2
+  - [x] **P1.T1.2: Normalize progress and compute DST-safe local-day gaps** — covers: FR-1, FR-2
+- [x] **P1.T2: Classification and priority selection** — covers: FR-2, FR-3, FR-5
+  - [x] **P1.T2.1: Build per-game evidence with clamped wins and scored taps only** — covers: FR-2
+  - [x] **P1.T2.2: Classify low-accuracy, rarely-finished, stale, and untried candidates** — covers: FR-2
+  - [x] **P1.T2.3: Apply evidence-first priority, deterministic tie-breaks, and fallback** — covers: FR-3, FR-5
+- [x] **P1.T3: Derivation unit tests** — covers: AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9
+  - [x] **P1.T3.1: Test thresholds, priority conflicts, boundaries, and ties** — covers: AC-1, AC-2, AC-3, AC-4, AC-5
+  - [x] **P1.T3.2: Test no-answer games, probes, malformed records, purity, and fallback** — covers: AC-6, AC-7, AC-9
 
 ## Phase 2: Overview guidance block
 
