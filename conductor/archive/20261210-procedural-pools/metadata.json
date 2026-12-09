@@ -1,0 +1,32 @@
+{
+  "id": "20261210-procedural-pools",
+  "title": "Generate procedural question pools at runtime",
+  "type": "feature",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-10T00:08:25+11:00",
+  "updated_at": "2026-12-10T03:20:00+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261210-procedural-pools",
+  "base_branch": "master",
+  "base_sha": "3bc9fb21872d9628b99c0944db9e83db03943553",
+  "progress": {
+    "phases_total": 4,
+    "phases_verified": 4,
+    "tasks_total": 11,
+    "tasks_done": 11
+  },
+  "last_checkpoint": "review d9d1fd8696d378c8c592eb040f04fa529a86fba9",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "none",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/120",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-10T03:05:00+11:00",
+  "archive_path": "conductor/archive/20261210-procedural-pools",
+  "pr_state": "open"
+}

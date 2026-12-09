@@ -18,6 +18,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-18 | Generate counting, comparison, and pattern pools procedurally within the texture budget | feature | medium | — | 20261210-procedural-pools | user |
 
 ## Next
 
@@ -29,7 +30,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-18 | Generate counting, comparison, and pattern pools procedurally within the texture budget | feature | medium | — | — | user |
 | RM-19 | Add a 'Today's picks' session ritual to the Hub | feature | low | — | — | user |
 | RM-21 | Run the December dependency-majors sweep | chore | medium | — | — | user |
 

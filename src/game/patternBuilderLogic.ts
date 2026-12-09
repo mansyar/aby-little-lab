@@ -21,6 +21,73 @@ export interface PatternRound {
 
 const PATTERN_TYPES: readonly PatternType[] = ["ABAB", "AABB", "ABB"];
 
+/** Band ids in ladder order, for narrowing a clamped index without an assertion. */
+const BAND_IDS = [1, 2, 3] as const;
+
+/** Shift values in ascending order, for narrowing a clamped index without an assertion. */
+const BAND_SHIFTS = [-1, 0, 1] as const;
+
+/** Round count served when a playthrough request is unsatisfiable (the default draw). */
+const DEFAULT_ROUND_COUNT = 6;
+
+/**
+ * Narrows a band id to 1..3: truncates fractions, clamps the range, and maps
+ * non-finite values to the gentlest band. Valid band ids pass through
+ * unchanged, so generation never throws on a degenerate config.
+ */
+function normalizeBand(band: number): BandId {
+  if (!Number.isFinite(band)) {
+    return 1;
+  }
+  const clamped = Math.min(3, Math.max(1, Math.trunc(band)));
+  return BAND_IDS[clamped - 1];
+}
+
+/**
+ * Narrows a band shift to -1..1 the same way (non-finite means no shift), so a
+ * degenerate shift can never push the ladder outside bands 1..3.
+ */
+function normalizeShift(shift: number): BandShift {
+  if (!Number.isFinite(shift)) {
+    return 0;
+  }
+  const clamped = Math.min(1, Math.max(-1, Math.trunc(shift)));
+  return BAND_SHIFTS[clamped + 1];
+}
+
+/**
+ * Wraps `rng` so generation survives a degenerate source: a compliant draw in
+ * [0, 1) passes through untouched (seeded sequences are preserved exactly),
+ * while a throwing, non-finite, or out-of-range draw collapses to a value
+ * that keeps every shuffle index and pattern pick inside the band rules.
+ */
+function sanitizeRng(rng: Rng): Rng {
+  return () => {
+    try {
+      const value = rng();
+      if (!Number.isFinite(value) || value <= 0) {
+        return 0;
+      }
+      return value >= 1 ? 1 - Number.EPSILON : value;
+    } catch {
+      return 0;
+    }
+  };
+}
+
+/**
+ * Narrows a playthrough length to a finite, non-negative integer: fractions
+ * truncate, and an unsatisfiable request (negative or non-finite) falls back
+ * deterministically to today's default draw of 6 rounds instead of throwing
+ * or looping unboundedly.
+ */
+function normalizeRoundCount(roundCount: number): number {
+  if (!Number.isFinite(roundCount) || roundCount < 0) {
+    return DEFAULT_ROUND_COUNT;
+  }
+  return Math.trunc(roundCount);
+}
+
 /** Builds the full 4-shape row for a pattern type from two distinct elements. */
 export function buildPatternRow(type: PatternType, a: ShapeType, b: ShapeType): ShapeType[] {
   switch (type) {
@@ -74,20 +141,25 @@ function pickGapIndex(band: BandId, rng: Rng): number {
  * distractor guard holds in every band: it is an ambiguity guard, not a
  * difficulty knob.
  *
- * `rng` must return a number in [0, 1); tests pass a seeded generator so a
- * draw is reproducible.
+ * `rng` should return a number in [0, 1); tests pass a seeded generator so a
+ * draw is reproducible. A degenerate band or rng never throws: the band is
+ * truncated and clamped to 1..3 (non-finite serves band 1), and each draw is
+ * sanitized so it stays inside [0, 1) while compliant draws pass through
+ * untouched.
  */
 export function generateRound(band: BandId = 3, rng: Rng = Math.random): PatternRound {
-  const patternType = band === 1 ? "ABAB" : pickFrom(PATTERN_TYPES, rng);
-  const [a, b] = shuffle(ALL_SHAPES, rng).slice(0, 2);
+  const safeBand = normalizeBand(band);
+  const safeRng = sanitizeRng(rng);
+  const patternType = safeBand === 1 ? "ABAB" : pickFrom(PATTERN_TYPES, safeRng);
+  const [a, b] = shuffle(ALL_SHAPES, safeRng).slice(0, 2);
   const row = buildPatternRow(patternType, a, b);
-  const gapIndex = pickGapIndex(band, rng);
+  const gapIndex = pickGapIndex(safeBand, safeRng);
   const correct = row[gapIndex];
   const distractors = shuffle(
     ALL_SHAPES.filter((shape) => shape !== correct && !isConfusableWith(correct, shape)),
-    rng,
+    safeRng,
   ).slice(0, 2);
-  const choices = shuffle([correct, ...distractors], rng);
+  const choices = shuffle([correct, ...distractors], safeRng);
   return { patternType, row, gapIndex, choices };
 }
 
@@ -101,16 +173,20 @@ export function generateRound(band: BandId = 3, rng: Rng = Math.random): Pattern
  * matching the shape of every other band-based mini-game. The shift is chosen
  * by the caller once per playthrough and never changes mid-game.
  *
- * `rng` must return a number in [0, 1); tests pass a seeded generator so a
- * draw is reproducible.
+ * `rng` should return a number in [0, 1); tests pass a seeded generator so a
+ * draw is reproducible. A degenerate request never throws: `roundCount` is
+ * truncated (an unsatisfiable count falls back to the default 6) and `shift`
+ * is clamped to −1..1 before the ladder is served.
  */
 export function generatePlaythrough(
-  roundCount = 6,
+  roundCount: number = DEFAULT_ROUND_COUNT,
   shift: BandShift = 0,
   rng: Rng = Math.random,
 ): PatternRound[] {
-  const ladder = shiftLadder(BASE_LADDER, shift);
-  return Array.from({ length: roundCount }, (_, round) => generateRound(ladder[round] ?? 3, rng));
+  const count = normalizeRoundCount(roundCount);
+  const ladder = shiftLadder(BASE_LADDER, normalizeShift(shift));
+  const safeRng = sanitizeRng(rng);
+  return Array.from({ length: count }, (_, round) => generateRound(ladder[round] ?? 3, safeRng));
 }
 
 /** Returns the shape that fills the round's gap. */
