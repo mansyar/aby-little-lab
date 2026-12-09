@@ -16,14 +16,14 @@
 - **Covers:** FR-1, FR-5, NFR-1, AC-1, AC-5, AC-6
 - **Touches:** `src/game/masteryTiers.ts`, `src/game/progressLogic.ts`, `src/__tests__/game/masteryTiers.test.ts`, `src/__tests__/game/progressLogic.test.ts`
 - **Verification:** `pnpm test -- --run src/__tests__/game/masteryTiers.test.ts src/__tests__/game/progressLogic.test.ts`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Tier derivation function** — covers: FR-1
-  - [ ] **P1.T1.1: Thresholds and pure tierOf(wins) derivation in a new masteryTiers module**
-  - [ ] **P1.T1.2: Boundary unit tests (0/1/4/5/14/15 wins)**
-- [ ] **P1.T2: Crossing detection in the recording path** — covers: FR-1, FR-5
-  - [ ] **P1.T2.1: Before/after crossing helper wired so session-end consumers can detect a newly crossed tier**
-  - [ ] **P1.T2.2: Unit tests — abandon (no win) never crosses, 4→5 crosses, restore-jump and reset derive silently with no crossing flag**
+- [x] **P1.T1: Tier derivation function** — covers: FR-1
+  - [x] **P1.T1.1: Thresholds and pure tierOf(wins) derivation in a new masteryTiers module**
+  - [x] **P1.T1.2: Boundary unit tests (0/1/4/5/14/15 wins)**
+- [x] **P1.T2: Crossing detection in the recording path** — covers: FR-1, FR-5
+  - [x] **P1.T2.1: Before/after crossing helper wired so session-end consumers can detect a newly crossed tier**
+  - [x] **P1.T2.2: Unit tests — abandon (no win) never crosses, 4→5 crosses, restore-jump and reset derive silently with no crossing flag**
 
 ## Phase 2: Shelf Treatments, Tier-Up Celebration, Parent Words
 
