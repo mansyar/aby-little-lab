@@ -118,17 +118,19 @@ describe("placing and removing commands", () => {
     expect(canPlace(blocked, [], "right")).toBe(true);
   });
 
-  it("closes the strip at six commands", () => {
+  it("closes the strip at eight commands", () => {
     const cap = board([0, 2], [2, 2]);
     let commands: Direction[] = [];
     for (const direction of ["up", "right", "up", "right", "down"] as const) {
       commands = placeCommand(cap, commands, direction);
     }
-    // Five commands, none on the star yet: one more is allowed, the next is not.
+    // Five commands, none on the star yet: three more fit, the next does not.
     expect(commands).toHaveLength(5);
-    const six = placeCommand(cap, commands, "up");
-    expect(six).toHaveLength(MAX_COMMANDS);
-    expect(canPlace(cap, six, "right")).toBe(false);
+    for (const direction of ["up", "left", "down"] as const) {
+      commands = placeCommand(cap, commands, direction);
+    }
+    expect(commands).toHaveLength(MAX_COMMANDS);
+    expect(canPlace(cap, commands, "right")).toBe(false);
   });
 
   it("closes the strip once the program reaches the star", () => {
@@ -264,13 +266,23 @@ describe("the six-round ladder", () => {
     }
   });
 
-  it("draws a rock-detour round with the rock beside the route", () => {
-    // FR-2: the last two rungs carry a rock, and it must be off the route.
+  it("draws rock-detour rounds with the rocks beside the route", () => {
+    // The band-3 rungs carry rocks off the route: one on rung five, two on
+    // the widened final rung.
     const rounds = buildPlaythrough(mulberry32(3));
-    for (const round of rounds.slice(4)) {
-      expect(round.rocks).toHaveLength(1);
-      expect(round.band).toBe(3);
+    expect(rounds[4]?.band).toBe(3);
+    expect(rounds[4]?.rocks).toHaveLength(1);
+    expect(rounds[5]?.band).toBe(3);
+    expect(rounds[5]?.rocks).toHaveLength(2);
+  });
+
+  it("reaches seven and eight steps on the widened final rung", () => {
+    const lengths = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
+      lengths.add(buildRound(ROUND_SPECS[5], mulberry32(seed)).solution.length);
     }
+    expect([...lengths].some((length) => length >= 7)).toBe(true);
+    expect([...lengths].some((length) => length >= 8)).toBe(true);
   });
 
   it("builds a single round for a spec without the ladder around it", () => {
