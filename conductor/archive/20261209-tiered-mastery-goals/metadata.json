@@ -1,0 +1,31 @@
+{
+  "id": "20261209-tiered-mastery-goals",
+  "title": "Add tiered mastery goals beyond the first-completion sticker",
+  "type": "feature",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-09T22:52:54+11:00",
+  "updated_at": "2026-12-09T22:54:50+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261209-tiered-mastery-goals",
+  "base_branch": "master",
+  "base_sha": "718ff2c4c25ea0257b3dc2e56f0f0386764151cb",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 8,
+    "tasks_done": 8
+  },
+  "last_checkpoint": null,
+  "review_verdict": "PASS_WITH_NITS",
+  "review_rounds": 1,
+  "doc_sync": "done",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/119",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-09T23:47:33.9366187+11:00",
+  "archive_path": "conductor/archive/20261209-tiered-mastery-goals"
+}
