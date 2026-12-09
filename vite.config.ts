@@ -62,6 +62,12 @@ export default defineConfig(() => ({
               name: "parent-help",
               test: /[\\/]src[\\/]components[\\/]settings[\\/](HelpOverlay|helpContent)\.ts$/,
             },
+            {
+              // First-run-only parent guidance; keep it out of the shell
+              // entry so the boot path stays under the entry budget.
+              name: "parent-guide",
+              test: /[\\/]src[\\/]components[\\/]ParentGuideCard\.ts$/,
+            },
           ],
         },
       },
