@@ -56,15 +56,15 @@
 - **Covers:** FR-3, NFR-4, AC-6, AC-7
 - **Touches:** `e2e/journeys/mastery-tiers.spec.ts`, `e2e/fixtures/game.ts`, `docs/TDD.md`, `docs/PRD.md`
 - **Verification:** `pnpm build && pnpm exec playwright test e2e/journeys/mastery-tiers.spec.ts`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Seeded-wins Chromium journey** — covers: FR-3, AC-7
-  - [ ] **P3.T1.1: Seeding helper/fixtures for wins counters in the journey harness**
-  - [ ] **P3.T1.2: Journey — seed 4 wins, complete one session, assert tier-up celebration + tier-2 shelf; seed 20 wins, assert tier-3 shelf with no celebration on Hub load**
-- [ ] **P3.T2: Docs sync** — covers: NFR-4
-  - [ ] **P3.T2.1: Describe mastery tiers in TDD/PRD where living docs state the behavior**
-- [ ] **P3.T3: Full gate evidence** — covers: AC-6, AC-7
-  - [ ] **P3.T3.1: Run `pnpm verify` and record the result in phase evidence**
+- [x] **P3.T1: Seeded-wins Chromium journey** — covers: FR-3, AC-7
+  - [x] **P3.T1.1: Seeding helper/fixtures for wins counters in the journey harness**
+  - [x] **P3.T1.2: Journey — seed 4 wins, complete one session, assert tier-up celebration + tier-2 shelf; seed 20 wins, assert tier-3 shelf with no celebration on Hub load**
+- [x] **P3.T2: Docs sync** — covers: NFR-4
+  - [x] **P3.T2.1: Describe mastery tiers in TDD/PRD where living docs state the behavior**
+- [x] **P3.T3: Full gate evidence** — covers: AC-6, AC-7
+  - [x] **P3.T3.1: Run `pnpm verify` and record the result in phase evidence**
 
 <!--
 The primary appends after acceptance:

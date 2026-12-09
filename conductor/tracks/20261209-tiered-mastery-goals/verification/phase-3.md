@@ -48,3 +48,10 @@ re-run green after the fix.
 - Commits in this worktree, all ancestors of HEAD and confirmed with `git rev-parse --short HEAD` + `git log --oneline b1ef70ff..HEAD`: `1de5bfed` (journey + seeding helpers), `775e40fe` (docs), `2a84d18b` (biome import sort), `fe103228` + `60db0702` (typed screenshot decode + formatting).
 - `pnpm verify` previously failed only on validate-docs suite counts (and, in this phase's first attempt, the two harness defects above); it is now fully green at 181 files / 3,772 tests, which is exactly the refreshed doc truth.
 - plan.md/spec.md/metadata.json/tracks.md/review.md/pr.md untouched; stayed on branch `t3/conductor-track-20261209-tiered-mastery-goals`; nothing pushed.
+
+## Primary verification
+
+- Guard: phase_guard.py ok=true (base b1ef70ff), no state/secret violations; recorded deviations: README.md + docs/perf-baseline.md suite-count refresh.
+- Exact verification re-run by primary: \pnpm build && pnpm exec playwright test e2e/journeys/mastery-tiers.spec.ts\ exit 0 — 2 passed (tier-2 celebration at 5 wins; silent tier-3 shelf at 20 seeded wins).
+- Full gate: subagent \pnpm verify\ exit 0 at final head (all stages incl. validate-docs 5/5). Note: first Phase 3 report was false (SHAs absent from repo); redone and re-verified here. One transient preview-server MIME flake recorded by subagent; clean on rerun.
+
