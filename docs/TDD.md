@@ -811,6 +811,8 @@ Rows step by one pitch from a first-row offset of `-47` from the panel centre: `
 
 While the panel is open `allowPinchZoom()` relaxes the `user-scalable=no` viewport so parents can zoom; `restorePinchZoom()` puts it back on close.
 
+**First-run parent guidance.** `src/components/ParentGuideCard.ts` is the Hub card shown while `parentGuideSeen` is unset: it teaches the 3-second hold-to-open Settings gesture, offers an "Open parent guide" deep-link (`SettingsPanel.openHelp("parental-lock")`), and a dismiss control that persists the seen flag; it never takes focus and is keyboard-dismissible. Opening Settings also marks the guide seen. Once seen, the panel shows a standalone live voice-status line using the same `voiceLineFor` copy as the card's notice slot (exactly one voice line at a time, pending reads as a neutral "checking" state, and the subscription lives for the panel's lifetime).
+
 `src/components/settings/` holds the rest:
 
 | File | Responsibility |
@@ -818,14 +820,14 @@ While the panel is open `allowPinchZoom()` relaxes the `user-scalable=no` viewpo
 | `primitives.ts` | palette, panel/toggle/row dimensions, `addRowCard`, `createRow`, toggle drawing |
 | `ProfilesOverlay.ts` | profile list, add/delete/switch, per-profile limit chips (Off/15/30/45/60); its custom hit areas (the Delete button and the play-time chip) go through `centredHitArea()` from `primitives`, which cancels the `displayOrigin` the engine's `InputManager` adds before testing a custom area, so the described rectangle is the live zone, not the drawn label's extent |
 | `ProgressOverlay.ts` | the Learning Progress report: an Overview page of three statements ([§5.9](#59-local-insights-and-the-overview-page)), then per-game stats, 6 rows per page (`PROGRESS_PAGE_SIZE = 6`), accuracy bar, `★` mastery at 3 wins, relative last-played, 7-day strip, then a final sticker-album page (`stickerAlbum.ts`); its custom hit areas (the close glyph, the page chevrons and the avatar chips) go through `centredHitArea()` from `primitives`, which cancels the `displayOrigin` the engine's `InputManager` adds before testing a custom area, so the described rectangle is the live zone, not the drawn glyph's or avatar's extent |
-| `ResetModal.ts` | two-step destructive confirm (`Reset all stickers?` with Cancel/Reset); on success calls `resetProgress()`, leaves settings untouched, sets the row to `Progress cleared`, and calls the panel's `onProgressReset` so the Hub shelf re-renders immediately |
+| `ResetModal.ts` | two-step destructive confirm (`Reset all stickers?` with Cancel/Reset); on success calls `resetProgress()`, then clears `parentGuideSeen`, sets the row to `Progress cleared`, and calls the panel's `onProgressReset` so the Hub shelf re-renders immediately |
 | `VoiceRow.ts` | voice chip cycling and preview |
 | `InstallRow.ts` | install state row read from the app-lifetime tracker — `installable`, `ios-howto` or hidden |
 | `HelpButton.ts` | the persistent 96 × 96 Help control raised beside the ✕ in the header on both pages; publishes its live centre to the bridge |
 | `helpContent.ts` | the eight static topic definitions (`HELP_TOPICS`, `HelpTopicId`, `HelpTopic`): one short intro and at most four bullets each, in fixed menu order |
 | `HelpOverlay.ts` | the read-only Help screens: a 2 × 4 topic menu and a detail screen with Back, Previous, Next and ✕, all drawn inside the shared 480 × 760 panel |
 
-**Parent Help lifecycle and boundaries.** `SettingsPanel` constructs one `HelpButton`, one `HelpOverlay` and one shared `overlayObjects` bucket. The button is a sibling of the persistent ✕, so it survives page switches, is re-raised after every `buildPage()`, and calls `helpOverlay.open()` on tap; it inherits the Settings gate and requires no second hold. `HelpOverlay.open()` resets an already-open overlay to the topic menu; `close()` clears the screen, the selected topic and every drawn object in the bucket. Closing Settings calls `helpOverlay.close()` before the shared buckets are destroyed, and `destroy()` of the overlay cancels its pending input handlers. Grid cards use 200 × 96 px hit areas on a 96 px row pitch; detail bullets live at `POINT_ROW_START = -105` with `POINT_ROW_PITCH = 90` and wrap at 420–430 px. Navigation stays inside Help: **Back to topics** returns to the menu, **Previous**/**Next** walk the fixed `HELP_TOPICS` order with their controls null at the first and last detail, and no Settings page switch is offered while a topic is open. All eight topics are local, static copy bundled in the `parent-help` chunk: no storage, settings, download, audio, network or external-navigation call is reachable from Help, and no second overlay can be opened over it.
+**Parent Help lifecycle and boundaries.** `SettingsPanel` constructs one `HelpButton`, one `HelpOverlay` and one shared `overlayObjects` bucket. The button is a sibling of the persistent ✕, so it survives page switches, is re-raised after every `buildPage()`, and calls `helpOverlay.open()` on tap; it inherits the Settings gate and requires no second hold. `HelpOverlay.open(topicId?)` resets an already-open overlay to the topic menu, or deep-links straight to the named topic when one is given (the Hub parent card's "Open parent guide" button uses `parental-lock`); `close()` clears the screen, the selected topic and every drawn object in the bucket. Closing Settings calls `helpOverlay.close()` before the shared buckets are destroyed, and `destroy()` of the overlay cancels its pending input handlers. Grid cards use 200 × 96 px hit areas on a 96 px row pitch; detail bullets live at `POINT_ROW_START = -105` with `POINT_ROW_PITCH = 90` and wrap at 420–430 px. Navigation stays inside Help: **Back to topics** returns to the menu, **Previous**/**Next** walk the fixed `HELP_TOPICS` order with their controls null at the first and last detail, and no Settings page switch is offered while a topic is open. All eight topics are local, static copy bundled in the `parent-help` chunk: no storage, settings, download, audio, network or external-navigation call is reachable from Help, and no second overlay can be opened over it.
 
 **E2E state.** The read-only bridge publishes `e2eHelpButton()` (the control centre, `null` once Settings closes) and `e2eHelp()` (`E2EHelpState`: `screen` of `topics` or `topic`, `topicId`, `topicIndex`, `topicCount`, `topics` centres and `controls` points for close/back/prev/next). Both are `null` when Help or Settings is closed, so journeys tap drawn points rather than copied constants and can assert each close path. `SettingsPanel.e2eOpen()` reports liveness from the panel itself (`!destroyed`) rather than from a holder that outlives it.
 
@@ -925,6 +927,7 @@ interface Settings {
   sfxEnabled: boolean;
   preferredVoiceURI: string | null;   // null = platform default
   adaptiveDifficulty: boolean;        // true by default
+  parentGuideSeen: boolean;           // false by default; device-level first-run guidance flag
 }
 interface PlayTime {
   limitMinutes: number | null;        // null = unlimited
@@ -938,7 +941,7 @@ interface GameProgress {
 interface DayActivity { day: string; plays: number }
 ```
 
-`GameId` is a 22-member string union in `src/types/index.ts`, and `GAME_IDS` repeats it in hub order. `MAX_PROFILES = 4`, `DEFAULT_AVATAR_ID = "cat"`, `AVATAR_IDS = ["cat","dog","pig","frog","duck","bear"]`. `AppStorage` (`{ stickers, settings }`) survives only as the one-time v1→v2 migration input type — the `Partial<AppStorage>` shape `migrateV1()` consumes — not as a stored format.
+`GameId` is a 22-member string union in `src/types/index.ts`, and `GAME_IDS` repeats it in hub order. `MAX_PROFILES = 4`, `DEFAULT_AVATAR_ID = "cat"`, `AVATAR_IDS = ["cat","dog","pig","frog","duck","bear"]`. `AppStorage` (`{ stickers, settings }`) survives only as the one-time v1→v2 migration input type — the `Partial<AppStorage>` shape `migrateV1()` consumes — not as a stored format. `Settings.parentGuideSeen` is device-level (shared across child profiles): it defaults and backfills to `false` for legacy/corrupt saves, is set when the first-run parent card is dismissed or Settings is first opened, and is cleared only by Settings → Reset, so guidance reappears after a reset.
 
 Sticker keys are `sticker_<game_id_with_underscores>`; `Profile.avatarId` maps to an existing boot texture through `PROFILE_AVATAR_TEXTURES` in `src/game/profileLogic.ts` (`cat` → `animal_cat`, `dog` → `animal_dog`, `pig` → `animal_pig`, `frog` → `frog_red`, `duck` → `sm_duck`, `bear` → `toy_teddy_bear`). Avatars are textless by design ([`docs/PRD.md#45-profiles`](./PRD.md#45-profiles)).
 
@@ -1244,6 +1247,8 @@ Speech is cancelled rather than resumed: a half-heard sentence resumed minutes l
 `speakText()` computes `needsInterrupt` from `speaking || pending`, cancels and calls `resume()` (which un-sticks some engines), then either speaks immediately or — when interrupting — after `INTERRUPT_DEFER_MS = 100`, giving the platform's asynchronous cancel time to complete. `resolveVoice(getVoices(), preferredVoiceURI)` assigns `utterance.voice` when it resolves. Utterances carry a sequence token and only the current token may emit lifecycle events, which is what keeps the duck state honest.
 
 Public wrappers: `speakLetter` (rate 0.9), `speakWord` (0.8), `speakNumber` (0.9, via `NUMBER_WORDS`), `speakSentence` (0.9). All take an `enabled` flag and are silenced by the SFX toggle.
+
+`src/audio/voiceAvailability.ts` derives voice availability from the same synthesis enumeration for parent-facing status: it reads `getVoices()`, treats an unsettled (still-loading) list as pending — never unavailable — and subscribes to `voiceschanged` so a late-arriving voice clears the Hub card notice and the Settings status line live, without a reload. The card notice and Settings line share one copy source (`voiceLineFor` in `ParentGuideCard.ts`); no voice state ever blocks play.
 
 ### 8.6 Toggles and persistence
 
