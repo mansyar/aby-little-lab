@@ -16,15 +16,15 @@
 - **Verification:** `pnpm vitest run src/__tests__/game/countLogic.test.ts && pnpm typecheck`
 - **Status:** pending
 
-- [ ] **P1.T1: Runtime counting generator** — covers: FR-1, FR-6
-  - [ ] **P1.T1.1: Seeded generation from existing primitives within band configs**
-  - [ ] **P1.T1.2: Determinism under the existing `Rng` interface**
-- [ ] **P1.T2: No-repeat preservation and curated fallback** — covers: FR-1, FR-5
-  - [ ] **P1.T2.1: Existing no-repeat target exclusion respected by generated rounds**
-  - [ ] **P1.T2.2: Unsatisfiable constraints fall back deterministically to today's curated draw; never throws**
-- [ ] **P1.T3: Seeded unit proofs** — covers: AC-1, AC-5, AC-6
-  - [ ] **P1.T3.1: Band constraints, solvability, and target coverage across seeds**
-  - [ ] **P1.T3.2: Fallback and determinism cases**
+- [x] **P1.T1: Runtime counting generator** — covers: FR-1, FR-6
+  - [x] **P1.T1.1: Seeded generation from existing primitives within band configs**
+  - [x] **P1.T1.2: Determinism under the existing `Rng` interface**
+- [x] **P1.T2: No-repeat preservation and curated fallback** — covers: FR-1, FR-5
+  - [x] **P1.T2.1: Existing no-repeat target exclusion respected by generated rounds**
+  - [x] **P1.T2.2: Unsatisfiable constraints fall back deterministically to today's curated draw; never throws**
+- [x] **P1.T3: Seeded unit proofs** — covers: AC-1, AC-5, AC-6
+  - [x] **P1.T3.1: Band constraints, solvability, and target coverage across seeds**
+  - [x] **P1.T3.2: Fallback and determinism cases**
 
 <!--
 The primary appends after acceptance:
