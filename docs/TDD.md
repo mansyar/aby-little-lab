@@ -110,8 +110,9 @@
 | `build` | `vite build` | CI, Docker |
 | `preview` | `vite preview` | `validate-boot.js` target |
 | `test` | `vitest` | local watch |
-| `test:coverage` | `vitest run --coverage` | local gate |
+| `test:coverage` | `vitest run --coverage` | `pnpm verify` locally and the Quality Gates CI job — coverage thresholds are enforced in CI |
 | `test:e2e` | `pnpm build && playwright test --project=chromium` | full local Chromium suite |
+| `test:e2e:run` | `playwright test --project=chromium` | Chromium roster against an existing `dist` (no build step) |
 | `test:e2e:webkit` | `pnpm build && playwright test --project=webkit` | local WebKit smoke |
 | `test:e2e:firefox` | `pnpm build && playwright test --project=firefox` | local Firefox smoke |
 | `test:e2e:mobile-chromium` | `pnpm build && playwright test --project=mobile-chromium` | local mobile/touch smoke |
@@ -120,6 +121,8 @@
 | `check` | `biome check` | CI |
 | `lint` | `biome lint` | local |
 | `format` | `biome format --write` | local |
+| `verify` | `pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js` | unified local gate |
+| `verify:quick` | `pnpm check && pnpm typecheck && vitest related --run <changed files>` | inner loop: check, typecheck and the tests related to files changed since the merge-base with `origin/master` (falls back to the working tree against `HEAD` when `origin/master` is unavailable) |
 
 ### 1.3 Biome
 
@@ -162,7 +165,9 @@ Vitest is configured inside `vite.config.ts`: `environment: "happy-dom"`, `globa
 │   ├── validate-docs.js
 │   ├── render-svg-contact-sheets.mjs
 │   └── measure-first-tap.mjs
-├── .github/workflows/ci.yml
+├── .github/
+│   ├── workflows/ci.yml
+│   └── actions/classify-change/action.yml
 ├── .opencode/agents/             # Conductor subagents - versioned on purpose, see §11.3
 ├── docs/
 ├── conductor/
@@ -1371,7 +1376,7 @@ happy-dom supplies no canvas, no audio graph and no screen. The following are de
 
 ### 10.5 The browser journey layer
 
-`e2e/` is a second layer, not more unit tests. Playwright drives the production build through `vite preview` on `http://127.0.0.1:4173` and plays the game with real pointer input. The projects have distinct roles:
+`e2e/` is a second layer, not more unit tests. Playwright drives the production build through a managed `vite preview` on an auto-selected loopback port and plays the game with real pointer input. The projects have distinct roles:
 
 | Project | Role | Selection | Profile |
 | --- | --- | --- | --- |
@@ -1395,26 +1400,27 @@ What this layer observes that the unit layer cannot:
 
 One journey does something no other does and acts on a file the browser produced. `backup.spec.ts` exports a save through the real download event, then hands `download.path()` — the file that actually landed on disk, never read with `fs` and never rebuilt — to the file chooser in a *second browser context*, so the restore starts from genuinely empty storage. The merge-or-replace card's two buttons are published through the bridge at the points the card draws them, so the tap is the button's own layout rather than a copied coordinate, and an empty `choices` array is how the journey tells an accepted file from a refused one.
 
-**Why it is not in `verify_phase`.** The phase gate is a ~90 s budget every phase subagent runs; this layer builds `dist` and takes minutes. CI therefore runs two Chromium shard jobs and the three-engine `e2e-matrix` after `quality-gates`, then aggregates them in the required `Browser Journeys` rollup. A browser failure is reported next to the static and unit results instead of replacing them, and any failed shard or engine makes the rollup red.
+**Why it is not in `verify_phase`.** The phase gate is a ~90 s budget every phase subagent runs; this layer builds `dist` and takes minutes. CI therefore runs two Chromium shard jobs and the three-engine `e2e-matrix` in parallel with `quality-gates` — neither e2e job needs the gate, so both start immediately — then aggregates them with the gate in the required `Browser Journeys` rollup. Playwright browsers are cached in the e2e jobs by OS and lockfile hash (the system dependencies still install on every run). A browser failure is reported next to the static and unit results instead of replacing them, and any failed shard or engine makes the rollup red.
 
 **Run a project locally:**
 
 ```bash
 pnpm test:e2e                    # full Chromium suite
+pnpm test:e2e:run                # Chromium roster against an existing dist, no build
 pnpm test:e2e:webkit             # WebKit core smoke
 pnpm test:e2e:firefox            # Firefox core smoke
 pnpm test:e2e:mobile-chromium    # mobile Chromium touch smoke
 pnpm test:e2e:matrix             # all three matrix engines
 ```
 
-Each command builds `dist` and starts or reuses the preview on `http://127.0.0.1:4173`; run them sequentially because they share that port. To run one Chromium journey, build first and select its file:
+Every `test:e2e*` command except `test:e2e:run` builds `dist` first. Managed runs auto-select a free preview port (`E2E_PORT` overrides) and never reuse a foreign server, so concurrent runs in separate worktrees do not collide on a fixed port. To run one Chromium journey, build first and select its file:
 
 ```bash
 pnpm build
 pnpm exec playwright test --project=chromium e2e/journeys/parental-gate.spec.ts
 ```
 
-`--headed` watches a journey, `--debug` steps it, and `--grep <title>` selects by name. `webServer` in `playwright.config.ts` starts the preview and reuses one already on the port locally; it is pinned to `--host 127.0.0.1` because `localhost` resolves to `::1` first on Windows. Local retries are zero for every project, so a flaky first attempt fails instead of being hidden by a retry.
+`--headed` watches a journey, `--debug` steps it, and `--grep <title>` selects by name. `webServer` in `playwright.config.ts` starts the preview on the resolved port with reuse off in managed mode, so a stale server from another run is never silently tested; it is pinned to `--host 127.0.0.1` because `localhost` resolves to `::1` first on Windows. Local retries are zero for every project, so a flaky first attempt fails instead of being hidden by a retry.
 
 **Engine emulation is not physical-device validation.** WebKit is a Safari-engine proxy, not iOS Safari; mobile Chromium is an 844×390 touch emulation, not Android Chrome, Silk or a Fire tablet. The matrix does not establish a real HTTPS/home-screen install, OS landscape behavior, offline relaunch, audio output, first-tap latency, touch accuracy or hardware performance. Those checks remain manual release gates in the [device checklist](device-testing-checklist.md#current-automated-engine-evidence-policy-2026-11-25). No physical-device pass is claimed by the automated results.
 
@@ -1484,17 +1490,17 @@ VitePWA({
 
 | Job | Runs on | Steps |
 | --- | --- | --- |
-| Quality Gates | `pull_request` (opened, synchronize, reopened) and `push` to `master` or a `v*.*.*` tag | checkout, `Classify the change` (publishes `tier` as the `changes` step output), `pnpm/action-setup@v6` (reads `packageManager`: 12.16.1), `setup-node@v7` (reads `.node-version`: Node 24, pnpm store cached), `pnpm install --frozen-lockfile`, `node scripts/validate-docs.js`, then — `tier == 'code'` only — `pnpm run check`, `pnpm run typecheck`, `CI=true pnpm test`, `pnpm run build`, `node scripts/validate-bundle.js`, `node scripts/validate-pwa.js`, `vite preview` on port 4173 and `node scripts/validate-boot.js`, then `docker build -t aby-little-lab:headers .` and `node scripts/validate-headers.js` (the step fails with `::error::Docker is required…` when the runner has no Docker rather than skipping, so the tier's claim stays true) |
-| Browser Journeys (shard `${{ matrix.shard }}` of 2) | same triggers, job `e2e-shard`, `needs: quality-gates`, `timeout-minutes: 15` | checkout, classifier, pnpm and Node from the declaration, then — `tier == 'code'` only — install dependencies and Chromium, build `dist`, and run `pnpm exec playwright test --project=chromium --shard=<i>/2` (13 cases per shard, two workers); `test-results/` is uploaded on failure |
-| Browser Journeys (engine `${{ matrix.engine }}`) | same triggers, job `e2e-matrix`, `needs: quality-gates`, `timeout-minutes: 15`, `fail-fast: false` | checkout, classifier, pnpm and Node from the declaration, then — `tier == 'code'` only — install dependencies and the selected bundled browser, build `dist`, probe exact version/profile, run the selected eight-case smoke with `--reporter=json,line`, enforce `scripts/playwright-matrix-evidence.js`, and upload the JSON report plus `test-results/`; the three entries are `webkit`, `firefox` and `mobile-chromium` |
+| Quality Gates | `pull_request` (opened, synchronize, reopened) and `push` to `master` or a `v*.*.*` tag | checkout, `Classify the change` via the local `classify-change` composite action (`.github/actions/classify-change`, publishes `tier` as the `changes` step output), `pnpm/action-setup@v6` (reads `packageManager`: 12.16.1), `setup-node@v7` (reads `.node-version`: Node 24, pnpm store cached), `pnpm install --frozen-lockfile`, `node scripts/validate-docs.js`, then — `tier == 'code'` only — `pnpm run check`, `pnpm run typecheck`, `pnpm test:coverage` (the one coverage run; thresholds are enforced here), `pnpm run build`, `node scripts/validate-bundle.js`, `node scripts/validate-module-size.js`, `node scripts/validate-textures.js`, `node scripts/validate-pwa.js`, `vite preview` on port 4173 and `node scripts/validate-boot.js`, then `docker/setup-buildx-action@v3` and `docker buildx build --cache-from type=gha --cache-to type=gha,mode=max --tag aby-little-lab:headers --load .` (layers are reused from the gha cache while the image is still built and loaded locally) and `node scripts/validate-headers.js` (the step fails with `::error::Docker is required…` when the runner has no Docker rather than skipping, so the tier's claim stays true) |
+| Browser Journeys (shard `${{ matrix.shard }}` of 2) | same triggers, job `e2e-shard`, no `needs` (starts in parallel with Quality Gates), `timeout-minutes: 15` | checkout, classifier, pnpm and Node from the declaration, then — `tier == 'code'` only — install dependencies, restore the Chromium browser cache (`actions/cache@v4` keyed by OS and lockfile hash; the system dependencies still install on every run), install Chromium on a cache miss, build `dist`, and run `pnpm exec playwright test --project=chromium --shard=<i>/2` (13 cases per shard, two workers); `test-results/` is uploaded on failure |
+| Browser Journeys (engine `${{ matrix.engine }}`) | same triggers, job `e2e-matrix`, no `needs` (starts in parallel with Quality Gates), `timeout-minutes: 15`, `fail-fast: false` | checkout, classifier, pnpm and Node from the declaration, then — `tier == 'code'` only — install dependencies, restore the per-browser Playwright cache (`actions/cache@v4` keyed by OS, matrix browser and lockfile hash; the system dependencies still install on every run), install the selected bundled browser on a cache miss, build `dist`, probe exact version/profile, run the selected eight-case smoke with `--reporter=json,line`, enforce `scripts/playwright-matrix-evidence.js`, and upload the JSON report plus `test-results/`; the three entries are `webkit`, `firefox` and `mobile-chromium` |
 | Browser Journeys | same triggers, job `e2e`, `needs: [quality-gates, e2e-shard, e2e-matrix]`, `if: always()`, `timeout-minutes: 5` | fails unless Quality Gates, both Chromium shards and all three engine jobs succeeded; a failed, cancelled or unstarted dependency makes the required rollup red |
 | Deploy to Coolify | tag pushes only, `needs: quality-gates` | verifies the tag commit is an ancestor of `origin/master`, fails fast when `COOLIFY_DEPLOY_WEBHOOK` or `COOLIFY_TOKEN` is missing, then `curl --fail-with-body --request POST` with a Bearer token |
 
-`paths-ignore` (`conductor/**`, `docs/**`, `README.md`, `**/*.md`) sits on the `push` trigger only: a master push that touches nothing but prose skips the pipeline, while every pull request runs Quality Gates, both Chromium shard entries, all three engine entries and the rollup regardless of what it touches. Each runner job's first step classifies the diff against the pull request's base commit and publishes `code` or `doc`; the gates job keeps `validate-docs` ungated because that script is what reads `conductor/*.md`, so skipping it would let a dead track link merge green. The two tiers are `code` (the whole pipeline) and `doc` (install plus `validate-docs` in Quality Gates; checkout, classifier and toolchain setup only in the shard and engine jobs — no browser install, build or journey). The classifier falls back to `code` on an unknown base, an empty diff, a failed fetch or a `git diff` error, and it never exits non-zero.
+`paths-ignore` (`conductor/**`, `docs/**`, `README.md`, `**/*.md`) sits on the `push` trigger only: a master push that touches nothing but prose skips the pipeline, while every pull request runs Quality Gates, both Chromium shard entries, all three engine entries and the rollup regardless of what it touches. Each runner job's first step runs the shared `classify-change` composite action (`.github/actions/classify-change`), which classifies the diff against the pull request's base commit and publishes `code` or `doc`; the gates job keeps `validate-docs` ungated because that script is what reads `conductor/*.md`, so skipping it would let a dead track link merge green. The two tiers are `code` (the whole pipeline) and `doc` (install plus `validate-docs` in Quality Gates; checkout, classifier and toolchain setup only in the shard and engine jobs — no browser install, build or journey). The classifier falls back to `code` on an unknown base, an empty diff, a failed fetch or a `git diff` error, and it never exits non-zero.
 
 The matrix evidence policy is deliberately stricter than Playwright's exit code. Each engine job records the exact bundled browser version, Playwright version, viewport/touch profile, duration, expected/unexpected/flaky/skipped counts, attempts and retries in its job summary. `scripts/playwright-matrix-evidence.js` rejects missing or malformed reports, runner errors, wrong projects, missing version evidence, invalid retry configuration, and any retried, flaky, skipped or unexpected result. The JSON report and `test-results/` are uploaded for every engine; the job log retains the evidence summary. The required `Browser Journeys` rollup runs with `if: always()` and fails unless Quality Gates, both shards and all three engines succeeded, so a failed, cancelled or unstarted dependency cannot be hidden by green siblings.
 
-The required check names are load-bearing: branch protection matches `Quality Gates` and `Browser Journeys` as strings. `src/__tests__/guard/toolchain.test.ts` asserts both names, all three pnpm/Node setup occurrences, `node-version-file: .node-version` in each runner job, no `version:`/`node-version:` literal anywhere, the three-entry engine matrix, selected-project execution, JSON reporting, retry policy, timeouts and the rollup dependencies. The webhook moved from GET to POST after Coolify 1.18.0 began answering GET with `405 {"message":"This endpoint has changed to a POST request."}`.
+The required check names are load-bearing: branch protection matches `Quality Gates` and `Browser Journeys` as strings. `src/__tests__/guard/toolchain.test.ts` asserts both names, all three pnpm/Node setup occurrences, `node-version-file: .node-version` in each runner job, no `version:`/`node-version:` literal anywhere, the three-entry engine matrix, selected-project execution, JSON reporting, retry policy, timeouts and the rollup dependencies; it also asserts that every `uses:` stays inside the reviewed action set — now including `actions/cache@v4`, `docker/setup-buildx-action@v3` and the local `./.github/actions/classify-change` — and that the three classify call sites stay identical. The webhook moved from GET to POST after Coolify 1.18.0 began answering GET with `405 {"message":"This endpoint has changed to a POST request."}`.
 
 Deploy is tag-gated; master pushes never deploy. The PRD's release path section describes the intent ([`docs/PRD.md#82-deploy-path`](./PRD.md#82-deploy-path)).
 

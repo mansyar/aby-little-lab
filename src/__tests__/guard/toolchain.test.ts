@@ -42,6 +42,9 @@ const ALLOWED_ACTIONS: readonly string[] = [
   "actions/setup-node",
   "actions/upload-artifact",
   "pnpm/action-setup",
+  "actions/cache",
+  "docker/setup-buildx-action",
+  "./.github/actions/classify-change",
 ];
 
 /** `pnpm@12.16.1` — an exact version. A range lets two installs disagree. */

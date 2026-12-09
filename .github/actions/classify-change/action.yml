@@ -1,0 +1,38 @@
+name: Classify the change
+description: >-
+  Publishes the `tier` output (`doc` or `code`) for one runner job. It never
+  fails: an unknown base, an empty diff or a fetch failure all fall through
+  to `code`, because running the suite needlessly costs minutes while
+  skipping it wrongly costs a merge.
+
+outputs:
+  tier:
+    description: "`doc` when the change touches only documentation, otherwise `code`"
+    value: ${{ steps.classify.outputs.tier }}
+
+runs:
+  using: composite
+  steps:
+    - name: Classify the change
+      id: classify
+      shell: bash
+      run: |
+        set -uo pipefail
+        emit() { echo "tier=$1" >> "$GITHUB_OUTPUT"; echo "Change tier: $1"; }
+        if [ ! -f .node-version ]; then emit code; exit 0; fi
+        base="${{ github.event.pull_request.base.sha }}"
+        if [ -z "${base:-}" ]; then emit code; exit 0; fi
+        if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+          if ! git fetch --no-tags --depth=1 origin "$base"; then emit code; exit 0; fi
+        fi
+        files="$(git diff --name-only "$base" HEAD || true)"
+        if [ -z "$files" ]; then emit code; exit 0; fi
+        tier=doc
+        while IFS= read -r f; do
+          [ -z "$f" ] && continue
+          case "$f" in
+            conductor/*|docs/*|README.md|*.md) ;;
+            *) tier=code; break ;;
+          esac
+        done <<< "$files"
+        emit "$tier"
