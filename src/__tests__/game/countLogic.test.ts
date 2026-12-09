@@ -9,7 +9,18 @@ import {
   evaluateRound,
   ROUND_BANDS,
 } from "../../game/countLogic";
+import type { Rng } from "../../game/random";
 import { mulberry32 } from "../helpers/randomHelper";
+
+/** Casts a runtime-degenerate band id past the static 1|2|3 gate (fallback proofs). */
+function asBand(value: number): 1 | 2 | 3 {
+  return value as 1 | 2 | 3;
+}
+
+/** Casts a runtime-degenerate shift past the static -1|0|1 gate (fallback proofs). */
+function asShift(value: number): BandShift {
+  return value as BandShift;
+}
 
 /** Number of rounds sampled to exercise randomized behavior without flaking. */
 const VARIETY_SAMPLES = 200;
@@ -31,6 +42,10 @@ function expectValidRound(round: CountRound, bandIndex: 0 | 1 | 2): void {
   // Exactly one group matches the target.
   const matching = round.groups.filter((group) => group.count === round.target);
   expect(matching).toHaveLength(1);
+  // Solvable through the public evaluator: that one group, and no other, wins.
+  const correct = round.groups.filter((group) => evaluateRound(round, group));
+  expect(correct).toHaveLength(1);
+  expect(correct[0]).toBe(matching[0]);
   // Item textures distinct across the round's groups and from the pool.
   const textures = round.groups.map((group) => group.texture);
   expect(new Set(textures).size).toBe(textures.length);
@@ -249,6 +264,188 @@ describe("evaluateRound", () => {
       if (group !== targetGroup) {
         expect(evaluateRound(round, group)).toBe(false);
       }
+    }
+  });
+});
+
+describe("runtime generation under seeded rng (procedural proofs)", () => {
+  const SEEDS = [0, 1, 7, 42, 1234, 2026, 987654321];
+
+  it("respects band configs and stays solvable across seeds", () => {
+    for (const seed of SEEDS) {
+      for (let bandIndex = 0; bandIndex < ROUND_BANDS.length; bandIndex++) {
+        const round = createRound((bandIndex + 1) as 1 | 2 | 3, undefined, mulberry32(seed));
+        expectValidRound(round, bandIndex as 0 | 1 | 2);
+      }
+    }
+  });
+
+  it("covers every target in each band across seeds", () => {
+    for (let bandIndex = 0; bandIndex < ROUND_BANDS.length; bandIndex++) {
+      const band = (bandIndex + 1) as 1 | 2 | 3;
+      const seenTargets = new Set<number>();
+      for (let seed = 0; seed < 200; seed++) {
+        seenTargets.add(createRound(band, undefined, mulberry32(seed)).target);
+      }
+      expect(seenTargets.size).toBe(ROUND_BANDS[bandIndex].max);
+      for (let target = 1; target <= ROUND_BANDS[bandIndex].max; target++) {
+        expect(seenTargets.has(target)).toBe(true);
+      }
+    }
+  });
+
+  it("honours every explicit in-band target and stays solvable", () => {
+    for (const seed of SEEDS) {
+      for (let bandIndex = 0; bandIndex < ROUND_BANDS.length; bandIndex++) {
+        const band = (bandIndex + 1) as 1 | 2 | 3;
+        for (let target = 1; target <= ROUND_BANDS[bandIndex].max; target++) {
+          const round = createRound(band, target, mulberry32(seed));
+          expect(round.target).toBe(target);
+          expectValidRound(round, bandIndex as 0 | 1 | 2);
+        }
+      }
+    }
+  });
+
+  it("is deterministic per seed and varies across seeds", () => {
+    const playthroughs = new Set<string>();
+    for (let seed = 0; seed < 20; seed++) {
+      const first = createPlaythrough(0, mulberry32(seed));
+      const second = createPlaythrough(0, mulberry32(seed));
+      expect(second).toEqual(first);
+      playthroughs.add(JSON.stringify(first));
+    }
+    expect(playthroughs.size).toBeGreaterThan(1);
+  });
+});
+
+describe("createPlaythrough no-repeat exclusion under seeded rng", () => {
+  const SHIFTS: readonly BandShift[] = [-1, 0, 1];
+
+  it("keeps per-band targets distinct until the pool is exhausted, across seeds", () => {
+    for (let seed = 0; seed < 30; seed++) {
+      for (const shift of SHIFTS) {
+        const ladder = shiftLadder(BASE_LADDER, shift);
+        const playthrough = createPlaythrough(shift, mulberry32(seed));
+        expect(playthrough).toHaveLength(ladder.length);
+        ladder.forEach((band, roundIndex) => {
+          expectValidRound(playthrough[roundIndex], (band - 1) as 0 | 1 | 2);
+        });
+        for (const band of [1, 2, 3] as const) {
+          const targets = playthrough
+            .filter((_, index) => ladder[index] === band)
+            .map((round) => round.target);
+          const limit = Math.min(targets.length, ROUND_BANDS[band - 1].max);
+          expect(new Set(targets.slice(0, limit)).size).toBe(limit);
+        }
+      }
+    }
+  });
+
+  it("falls back deterministically when band 1 must repeat after exhaustion", () => {
+    // Shift -1 ladder [1,1,1,1,2,2]: band 1 (pool of 3) serves 4 rounds, so the
+    // no-repeat pool exhausts mid-playthrough and generation reuses the full
+    // band pool instead of throwing or looping.
+    for (let seed = 0; seed < 30; seed++) {
+      const first = createPlaythrough(-1, mulberry32(seed));
+      const second = createPlaythrough(-1, mulberry32(seed));
+      expect(second).toEqual(first);
+      const bandOneTargets = first.slice(0, 4).map((round) => round.target);
+      expect(new Set(bandOneTargets.slice(0, 3)).size).toBe(3);
+      for (const target of bandOneTargets) {
+        expect(target).toBeGreaterThanOrEqual(1);
+        expect(target).toBeLessThanOrEqual(3);
+      }
+      first.forEach((round, roundIndex) => {
+        const bandIndex = (shiftLadder(BASE_LADDER, -1)[roundIndex] - 1) as 0 | 1 | 2;
+        expectValidRound(round, bandIndex);
+      });
+    }
+  });
+});
+
+describe("fallback for unsatisfiable constraints", () => {
+  it("falls back to the seeded draw for out-of-band or non-integer targets", () => {
+    for (let bandIndex = 0; bandIndex < ROUND_BANDS.length; bandIndex++) {
+      const band = (bandIndex + 1) as 1 | 2 | 3;
+      const max = ROUND_BANDS[bandIndex].max;
+      const invalidTargets = [0, -2, max + 1, 2.5, Number.NaN, Number.POSITIVE_INFINITY];
+      for (const invalidTarget of invalidTargets) {
+        const round = createRound(band, invalidTarget, mulberry32(99));
+        expect(() => round).not.toThrow();
+        expectValidRound(round, bandIndex as 0 | 1 | 2);
+        // The fallback is today's draw: identical to omitting the target.
+        expect(round).toEqual(createRound(band, undefined, mulberry32(99)));
+        // Deterministic: the same seed reproduces the same fallback round.
+        expect(createRound(band, invalidTarget, mulberry32(99))).toEqual(round);
+      }
+    }
+  });
+
+  it("clamps degenerate band ids instead of throwing", () => {
+    const cases: ReadonlyArray<{ band: number; expectedIndex: 0 | 1 | 2 }> = [
+      { band: 0, expectedIndex: 0 },
+      { band: -3, expectedIndex: 0 },
+      { band: 4, expectedIndex: 2 },
+      { band: 99, expectedIndex: 2 },
+      { band: 2.5, expectedIndex: 1 },
+      { band: Number.NaN, expectedIndex: 0 },
+      { band: Number.POSITIVE_INFINITY, expectedIndex: 0 },
+    ];
+    for (const { band, expectedIndex } of cases) {
+      const round = createRound(asBand(band), undefined, mulberry32(7));
+      expectValidRound(round, expectedIndex);
+      expect(createRound(asBand(band), undefined, mulberry32(7))).toEqual(round);
+    }
+  });
+
+  it("normalizes degenerate shifts instead of throwing", () => {
+    const cases: ReadonlyArray<{ shift: number; expected: BandShift }> = [
+      { shift: Number.NaN, expected: 0 },
+      { shift: Number.POSITIVE_INFINITY, expected: 0 },
+      { shift: 5, expected: 1 },
+      { shift: 1.9, expected: 1 },
+      { shift: -5, expected: -1 },
+      { shift: -1.9, expected: -1 },
+      { shift: 0.9, expected: 0 },
+    ];
+    for (const { shift, expected } of cases) {
+      const ladder = shiftLadder(BASE_LADDER, expected);
+      const playthrough = createPlaythrough(asShift(shift), mulberry32(2026));
+      expect(playthrough).toHaveLength(ladder.length);
+      ladder.forEach((band, roundIndex) => {
+        expectValidRound(playthrough[roundIndex], (band - 1) as 0 | 1 | 2);
+      });
+      expect(createPlaythrough(asShift(shift), mulberry32(2026))).toEqual(playthrough);
+    }
+  });
+
+  it("still returns valid rounds for degenerate rng sources", () => {
+    const degenerateRngs: ReadonlyArray<{ name: string; rng: Rng }> = [
+      {
+        name: "throwing rng",
+        rng: () => {
+          throw new Error("degenerate rng");
+        },
+      },
+      { name: "NaN rng", rng: () => Number.NaN },
+      { name: "infinite rng", rng: () => Number.POSITIVE_INFINITY },
+      { name: "rng returning 1", rng: () => 1 },
+      { name: "rng returning 42", rng: () => 42 },
+      { name: "negative rng", rng: () => -0.5 },
+      { name: "zero rng", rng: () => 0 },
+    ];
+    const classicLadder = shiftLadder(BASE_LADDER, 0);
+    for (const { rng } of degenerateRngs) {
+      for (let bandIndex = 0; bandIndex < ROUND_BANDS.length; bandIndex++) {
+        const round = createRound((bandIndex + 1) as 1 | 2 | 3, undefined, rng);
+        expectValidRound(round, bandIndex as 0 | 1 | 2);
+      }
+      const playthrough = createPlaythrough(0, rng);
+      expect(playthrough).toHaveLength(classicLadder.length);
+      classicLadder.forEach((band, roundIndex) => {
+        expectValidRound(playthrough[roundIndex], (band - 1) as 0 | 1 | 2);
+      });
     }
   });
 });
