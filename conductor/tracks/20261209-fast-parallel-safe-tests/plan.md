@@ -75,13 +75,13 @@
 - **Covers:** FR-6, AC-7, AC-8
 - **Touches:** `src/__tests__/components/SettingsPanel.test.ts`, `src/__tests__/utils/storage.test.ts`, new sibling split files beside them
 - **Verification:** `pnpm verify`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P4.T1: Record baselines** — covers: AC-7
-  - Record total test count, coverage summary, and targeted run times for both mega-files before splitting
-- [ ] **P4.T2: Split `SettingsPanel.test.ts` by subject** — covers: FR-6
-  - Moves only; extract a shared helper file verbatim only where ≥2 split files need it
-- [ ] **P4.T3: Split `storage.test.ts` by subject** — covers: FR-6
-  - Moves only; same helper rule as P4.T2
-- [ ] **P4.T4: Re-measure and compare** — covers: AC-7, AC-8
-  - Test count equal, coverage unchanged in variance, targeted split-file runs faster; record all numbers in phase evidence
+- [x] **P4.T1: Record baselines** — covers: AC-7
+  - [x] Record total test count, coverage summary, and targeted run times for both mega-files before splitting
+- [x] **P4.T2: Split `SettingsPanel.test.ts` by subject** — covers: FR-6
+  - [x] Moves only; extract a shared helper file verbatim only where ≥2 split files need it
+- [x] **P4.T3: Split `storage.test.ts` by subject** — covers: FR-6
+  - [x] Moves only; same helper rule as P4.T2
+- [x] **P4.T4: Re-measure and compare** — covers: AC-7, AC-8
+  - [x] Test count equal, coverage unchanged in variance, targeted split-file runs faster; record all numbers in phase evidence
