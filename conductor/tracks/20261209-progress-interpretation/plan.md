@@ -50,9 +50,9 @@
 - **Covers:** FR-4, FR-5, FR-7, AC-10
 - **Touches:** `e2e/journeys/insights.spec.ts`
 - **Verification:** `pnpm check && pnpm typecheck && pnpm test -- --run && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js && pnpm exec playwright test e2e/journeys/insights.spec.ts --project=chromium`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Update the seeded insights journey** — covers: FR-4, FR-7
-  - [ ] **P3.T1.1: Expect four Overview lines with existing statements, page count, and paging unchanged** — covers: FR-7
-  - [ ] **P3.T1.2: Assert seeded Shape Sorter low-accuracy guidance and neutral wording** — covers: FR-4
-- [ ] **P3.T2: Add the low-evidence journey** — covers: FR-5
+- [x] **P3.T1: Update the seeded insights journey** — covers: FR-4, FR-7
+  - [x] **P3.T1.1: Expect four Overview lines with existing statements, page count, and paging unchanged** — covers: FR-7
+  - [x] **P3.T1.2: Assert seeded Shape Sorter low-accuracy guidance and neutral wording** — covers: FR-4
+- [x] **P3.T2: Add the low-evidence journey** — covers: FR-5
