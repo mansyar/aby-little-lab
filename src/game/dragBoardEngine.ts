@@ -33,9 +33,12 @@ const BOUNCE_REDUCED_DURATION = 180;
 const SWAP_DURATION = 200;
 /** Slot↔slot swap tween duration under reduced motion (ms). */
 const SWAP_REDUCED_DURATION = 120;
-/** Lift scale for a tap-selected piece — the same lift a drag start applies. */
+/**
+ * Lift scale for a tap-selected piece — mirrors the drag-start lift in
+ * `attachDragLift` (`src/utils/dragJuice.ts`); keep the two in step.
+ */
 const SELECT_LIFT_SCALE = 1.1;
-/** Lift scale for a tap-selected piece under reduced motion. */
+/** Lift scale for a tap-selected piece under reduced motion (see above). */
 const SELECT_LIFT_REDUCED_SCALE = 1.05;
 
 /** Stateful core of {@link DragBoard}; the public shell only forwards calls. */
@@ -292,7 +295,7 @@ export class DragBoardEngine<TPiece extends BoardPiece> {
 
   /** Drops references without destroying zones (the shell's destroy path). */
   releaseState(): void {
-    this.selected = null;
+    this.clearSelection();
     this.baseScales.clear();
     this.gestureWasDrag = false;
     this.slots = [];
