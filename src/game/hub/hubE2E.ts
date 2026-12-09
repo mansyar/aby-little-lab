@@ -1,10 +1,12 @@
 import type Phaser from "phaser";
+import type { ParentGuideCard } from "../../components/ParentGuideCard";
 import type { PwaToasts } from "../../components/PwaToasts";
 import type { SettingsPanel } from "../../components/SettingsPanel";
 import type {
   E2EHubGroups,
   E2EHubPlayTime,
   E2EHubToast,
+  E2EParentGuideState,
   E2ERoundTarget,
   E2ESettingsState,
 } from "../e2eBridge";
@@ -25,6 +27,7 @@ export interface HubE2EState {
   settingsPanel?: SettingsPanel;
   pwaToasts: PwaToasts;
   playTime: PlayTimeUiController;
+  parentGuideCard?: ParentGuideCard;
 }
 
 /** The tiles that are on screen, in draw order, keyed by registry index. */
@@ -56,6 +59,11 @@ export function hubToast(v: HubE2EState): E2EHubToast | null {
   return point ? { button: point } : null;
 }
 
+/** The first-run parent guide card on the hub, if it is up. */
+export function parentGuide(v: HubE2EState): E2EParentGuideState | null {
+  return v.parentGuideCard?.e2eState() ?? null;
+}
+
 /** Whether the grid is accepting taps. */
 export function hubReady(v: HubE2EState): boolean {
   return v.grid.entranceSettled;
@@ -82,6 +90,11 @@ export function settings(v: HubE2EState): E2ESettingsState {
     // The notice is the panel's own open-time snapshot, so the journey reads
     // the same value that decided what the parent sees.
     degraded: open && panel ? panel.e2eDegraded() : false,
+    // The voice line and reset points are the panel's own live reads, gated
+    // the same way: a closed panel publishes no line and no tappable row.
+    voiceLine: open && panel ? panel.e2eVoiceLine() : null,
+    resetRow: open && panel ? panel.e2eResetRow() : null,
+    resetConfirm: open && panel ? panel.e2eResetConfirm() : null,
     // The second page is only tappable while the panel is up, so a closed
     // panel publishes the empty page rather than the last one it drew.
     ...(open && panel

@@ -1,16 +1,20 @@
 import Phaser from "phaser";
 import { AudioManager } from "../audio/AudioManager";
+import { getVoiceAvailability, subscribeVoiceAvailability } from "../audio/voiceAvailability";
 import { createGameLoadCue } from "../components/GameLoadCue";
+import { ParentGuideCard } from "../components/ParentGuideCard";
 import { ParentLock } from "../components/ParentLock";
 import type { PlayTimeNudge } from "../components/PlayTimeIndicator";
 import { ProfileChip } from "../components/ProfileChip";
 import { PwaToasts } from "../components/PwaToasts";
 import { SettingsPanel } from "../components/SettingsPanel";
+import type { HelpTopicId } from "../components/settings/helpContent";
 import { queueArtTexture } from "../game/art/registry";
 import type {
   E2EHubGroups,
   E2EHubPlayTime,
   E2EHubToast,
+  E2EParentGuideState,
   E2ERoundTarget,
   E2ESettingsState,
 } from "../game/e2eBridge";
@@ -29,6 +33,7 @@ import {
   hubReady as publishHubReady,
   hubTiles as publishHubTiles,
   hubToast as publishHubToast,
+  parentGuide as publishParentGuide,
   settings as publishSettings,
 } from "../game/hub/hubE2E";
 import { createHubPrewarm, type HubPrewarmController } from "../game/hub/hubPrewarm";
@@ -43,6 +48,7 @@ import { HubGrid } from "../game/hubGrid";
 import { selectionSpokenName } from "../game/hubGroups";
 import { GAME_TILES } from "../game/hubTiles";
 import { endPlaySession, startPlaySession } from "../game/playTimeLogic";
+import { availableVoiceOptions, DEFAULT_VOICE_LABEL } from "../game/voiceLogic";
 import { isReducedMotion } from "../utils/motion";
 import { attachPressFeedback } from "../utils/pressFeedback";
 import { sceneEntrance, transitionToScene } from "../utils/sceneTransitions";
@@ -52,6 +58,8 @@ import {
   getPlayTime,
   getProgress,
   getSettings,
+  hasSeenParentGuide,
+  markParentGuideSeen,
   recordGamePlay,
   recordPlayTime,
 } from "../utils/storage";
@@ -62,6 +70,10 @@ import { loadSceneWithRetry, sceneLoaders } from "./sceneRegistry";
 export class HubScene extends Phaser.Scene {
   private parentLock?: ParentLock;
   private settingsPanel?: SettingsPanel;
+  /** First-run parent guide card, only while unseen; destroyed on seen/shutdown. */
+  private parentGuideCard?: ParentGuideCard;
+  /** Live voice-availability subscription feeding the guide card's voice line. */
+  private unsubscribeParentGuideVoice?: () => void;
   /** The "Settings" label the hold is armed on; bridge reads its live centre. */
   protected settingsButton?: Phaser.GameObjects.Text;
   /** Game id whose sticker was just earned; highlighted on this visit. */
@@ -280,16 +292,7 @@ export class HubScene extends Phaser.Scene {
     this.parentLock = new ParentLock({
       scene: this,
       target: settingsButton,
-      onSuccess: () => {
-        // Settings owns the screen: drop the retry cue (FR-6).
-        this.hideLoadCue();
-        this.settingsPanel?.destroy();
-        this.settingsPanel = new SettingsPanel(this, undefined, () => {
-          this.grid.rerenderStickerShelf();
-          this.profileChip.refresh();
-          this.playTime.refreshPlayTimeState();
-        });
-      },
+      onSuccess: () => this.openSettingsPanel(),
       onFailure: () => {
         // No action needed on failure.
       },
@@ -299,12 +302,21 @@ export class HubScene extends Phaser.Scene {
 
     this.profileChip.create();
 
+    // The guide card is created before the toasts are wired: both sit
+    // top-centre, and the engine's hit test prefers the later-created
+    // interactive object. Creating the card first means a toast shown by
+    // wire() (or any later event) is created after it, so the toast's
+    // dismiss button stays tappable where the two overlap; creating the
+    // card after wire() shadowed it on return visits.
+    this.createParentGuideCard();
+
     this.pwaToasts.wire();
 
     this.events.on("shutdown", () => {
       // End the visit first so a late `openGame` continuation stops early.
       this.launcher.endVisit();
       this.pwaToasts.destroy();
+      this.destroyParentGuideCard();
       this.parentLock?.destroy();
       this.settingsPanel?.destroy();
       this.settingsPanel = undefined;
@@ -324,6 +336,79 @@ export class HubScene extends Phaser.Scene {
     this.playTime.watchPlayTimeVisibility();
   }
 
+  /**
+   * Shows the first-run parent guide card while the guide is unseen. A storage
+   * read that throws fails open (card hidden, play never blocked); a dismiss
+   * write failure still removes the card for this visit.
+   */
+  private createParentGuideCard(): void {
+    let seen: boolean;
+    try {
+      seen = hasSeenParentGuide();
+    } catch {
+      return;
+    }
+    if (seen) return;
+    this.parentGuideCard = new ParentGuideCard(this, {
+      x: this.cameras.main.width / 2,
+      y: 124,
+      voiceStatus: getVoiceAvailability(),
+      selectedVoiceLabel: this.selectedVoiceLabel(),
+      onOpenGuide: () => this.openSettingsPanel("parental-lock"),
+      onDismiss: () => {
+        try {
+          markParentGuideSeen();
+        } catch {
+          // No stuck card: removal below happens whatever the write did.
+        }
+        this.destroyParentGuideCard();
+      },
+    });
+    this.unsubscribeParentGuideVoice = subscribeVoiceAvailability((status) => {
+      this.parentGuideCard?.updateVoiceStatus(status, this.selectedVoiceLabel());
+    });
+  }
+
+  /** Removes the guide card and its live voice subscription, if present. */
+  private destroyParentGuideCard(): void {
+    this.unsubscribeParentGuideVoice?.();
+    this.unsubscribeParentGuideVoice = undefined;
+    this.parentGuideCard?.destroy();
+    this.parentGuideCard = undefined;
+  }
+
+  /**
+   * Opens Settings (hold gesture, or the guide card's "Open parent guide"),
+   * optionally straight on a Help topic. Opening marks the guide seen, so the
+   * Hub card is dropped; inside Settings the card may show once while unseen.
+   */
+  private openSettingsPanel(topicId?: HelpTopicId): void {
+    // Settings owns the screen: drop the retry cue (FR-6).
+    this.hideLoadCue();
+    this.destroyParentGuideCard();
+    this.settingsPanel?.destroy();
+    this.settingsPanel = new SettingsPanel(this, undefined, () => {
+      this.grid.rerenderStickerShelf();
+      this.profileChip.refresh();
+      this.playTime.refreshPlayTimeState();
+    });
+    if (topicId !== undefined) {
+      this.settingsPanel.openHelp(topicId);
+    }
+  }
+
+  /** Label of the stored voice preference, or the device default. */
+  private selectedVoiceLabel(): string | undefined {
+    try {
+      const voices = window.speechSynthesis?.getVoices?.() ?? [];
+      const options = availableVoiceOptions(voices);
+      const stored = getSettings().preferredVoiceURI;
+      return options.find((option) => option.voiceURI === stored)?.label ?? DEFAULT_VOICE_LABEL;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Delegates an approved tile tap to the extracted launch flow. */
   private activateTile(tileIndex: number, tile?: Phaser.GameObjects.Rectangle): void {
     this.launcher.activateTile(tileIndex, tile);
@@ -337,6 +422,11 @@ export class HubScene extends Phaser.Scene {
   /** Structural view handed to the extracted e2e publishers. */
   private get e2eView(): HubE2EState {
     return this as unknown as HubE2EState;
+  }
+
+  /** First-run parent guide card state, or `null` once seen/destroyed. */
+  e2eParentGuide(): E2EParentGuideState | null {
+    return publishParentGuide(this.e2eView);
   }
 
   /** Live tiles on screen, keyed by registry index. */

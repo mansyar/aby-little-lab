@@ -150,6 +150,16 @@ export class SettingsRows {
     return this.pacePoint;
   }
 
+  /** The "Reset Progress" row's canvas centre, from the reset modal helper. */
+  e2eResetRow(): { x: number; y: number } | null {
+    return this.resetModal.resetRowPoint();
+  }
+
+  /** The reset modal's confirm button centre while it is up, else null. */
+  e2eResetConfirm(): { x: number; y: number } | null {
+    return this.resetModal.resetConfirmPoint();
+  }
+
   /** The active profile's pace, normalised for profiles saved without one. */
   e2eNarrationPace(): NarrationPace {
     return normalizeNarrationPace(getActiveProfile().narrationPace);

@@ -38,6 +38,7 @@ const SETTINGS: Settings = {
   sfxEnabled: true,
   preferredVoiceURI: null,
   adaptiveDifficulty: true,
+  parentGuideSeen: false,
   diagnostics: [],
 };
 

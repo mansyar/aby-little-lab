@@ -105,6 +105,12 @@ export interface Settings {
    */
   adaptiveDifficulty: boolean;
   /**
+   * Whether the parent first-run guidance card has been seen (device-level,
+   * shared across child profiles); false on a fresh install and on saves
+   * written before the flag existed.
+   */
+  parentGuideSeen: boolean;
+  /**
    * The device's crash log, oldest first: the newest twenty uncaught errors,
    * written only through `recordCrash` and never shown to a child. Additive at
    * schema version 1 — a payload written before the log existed backfills an

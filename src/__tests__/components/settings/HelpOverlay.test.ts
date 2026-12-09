@@ -76,6 +76,41 @@ describe("HelpOverlay", () => {
     expect(overlay.e2eState()).toBeNull();
   });
 
+  it("opens directly on a topic when given its id (parent-guide deep-link)", () => {
+    const scene = new MockScene();
+    const overlay = new HelpOverlay({ scene: scene as never, overlayObjects: [] as never });
+
+    overlay.open("parental-lock");
+
+    const state = overlay.e2eState();
+    expect(state?.screen).toBe("topic");
+    expect(state?.topicId).toBe("parental-lock");
+    expect(state?.topicIndex).toBe(0);
+    expect(state?.title).toBe(HELP_TOPICS[0]?.title);
+  });
+
+  it("keeps the default menu behaviour when no topic id is given", () => {
+    const scene = new MockScene();
+    const overlay = new HelpOverlay({ scene: scene as never, overlayObjects: [] as never });
+    overlay.open("parental-lock");
+
+    overlay.open();
+
+    expect(overlay.e2eState()?.screen).toBe("topics");
+    expect(overlay.e2eState()?.topicId).toBeNull();
+    expect(overlay.e2eState()?.topicIndex).toBe(-1);
+  });
+
+  it("falls back to the topic menu for an unknown topic id", () => {
+    const scene = new MockScene();
+    const overlay = new HelpOverlay({ scene: scene as never, overlayObjects: [] as never });
+
+    overlay.open("no-such-topic" as never);
+
+    expect(overlay.e2eState()?.screen).toBe("topics");
+    expect(overlay.e2eState()?.topicId).toBeNull();
+  });
+
   it("renders one panel, a close control and eight topic cards", () => {
     const { overlay } = setup();
     const state = overlay.e2eState();

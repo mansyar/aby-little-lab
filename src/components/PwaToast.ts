@@ -12,6 +12,10 @@ const TOAST_WIDTH = 520;
 const TOAST_HEIGHT = 150;
 const BUTTON_WIDTH = 200;
 const BUTTON_HEIGHT = 72;
+/**
+ * The Hub creates the first-run guide card before wiring toasts, so a toast
+ * is always created later and wins taps where the two overlap top-centre.
+ */
 
 export type ToastKind = "update" | "offline";
 

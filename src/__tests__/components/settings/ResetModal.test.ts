@@ -18,7 +18,12 @@ vi.mock("../../../utils/storage", async (importOriginal) => {
 });
 
 import { ResetModal } from "../../../components/settings/ResetModal";
-import { getActiveProfile, getProfiles } from "../../../utils/storage";
+import {
+  getActiveProfile,
+  getProfiles,
+  hasSeenParentGuide,
+  markParentGuideSeen,
+} from "../../../utils/storage";
 
 /** Fires every registered pointerdown handler (module + press feedback). */
 function tap(obj: MockObject): void {
@@ -119,6 +124,63 @@ describe("ResetModal", () => {
     expect(onProgressReset).toHaveBeenCalledTimes(1);
     expect(overlayObjects).toHaveLength(0);
     expect(getProfiles().length).toBe(1);
+  });
+
+  it("clears the parent-guide seen flag on a confirmed reset so guidance returns", () => {
+    markParentGuideSeen();
+    expect(hasSeenParentGuide()).toBe(true);
+    const scene = new MockScene();
+    const modal = new ResetModal({
+      scene: scene as never,
+      objects: objects as never,
+      overlayObjects: overlayObjects as never,
+      onProgressReset,
+    });
+    modal.createRow(512, 384);
+    tap(objects.find((obj) => obj.kind === "text") as MockObject);
+    tap(liveText(overlayObjects, "Reset"));
+
+    // Reset preserves settings through resetProgress(), so the flag is cleared
+    // explicitly after it — guidance reappears on the next Hub launch (AC-5).
+    expect(hasSeenParentGuide()).toBe(false);
+  });
+
+  it("keeps the parent-guide seen flag when the reset is cancelled", () => {
+    markParentGuideSeen();
+    const scene = new MockScene();
+    const modal = new ResetModal({
+      scene: scene as never,
+      objects: objects as never,
+      overlayObjects: overlayObjects as never,
+      onProgressReset,
+    });
+    modal.createRow(512, 384);
+    tap(objects.find((obj) => obj.kind === "text") as MockObject);
+    tap(liveText(overlayObjects, "Cancel"));
+
+    expect(hasSeenParentGuide()).toBe(true);
+  });
+
+  it("publishes the reset row and confirm centres for the browser suite", () => {
+    const scene = new MockScene();
+    const modal = new ResetModal({
+      scene: scene as never,
+      objects: objects as never,
+      overlayObjects: overlayObjects as never,
+      onProgressReset,
+    });
+    modal.createRow(512, 384);
+
+    expect(modal.resetRowPoint()).toEqual({ x: 512, y: 384 });
+    expect(modal.resetConfirmPoint()).toBeNull();
+
+    tap(objects.find((obj) => obj.kind === "text") as MockObject);
+
+    expect(modal.resetConfirmPoint()).toEqual({ x: 512, y: 509 });
+
+    tap(liveText(overlayObjects, "Cancel"));
+
+    expect(modal.resetConfirmPoint()).toBeNull();
   });
 
   it("shows inline confirmation on the row after a confirmed reset", () => {

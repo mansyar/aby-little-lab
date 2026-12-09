@@ -1,18 +1,31 @@
 import type Phaser from "phaser";
+import {
+  getVoiceAvailability,
+  subscribeVoiceAvailability,
+  type VoiceAvailability,
+} from "../audio/voiceAvailability";
 import type {
   E2EBackupState,
   E2EHelpState,
   E2EProgressState,
   E2ESettingsToggle,
 } from "../game/e2eBridge";
+import { availableVoiceOptions, DEFAULT_VOICE_LABEL } from "../game/voiceLogic";
 import type { NarrationPace } from "../types";
 import { getInstallPromptTracker, type InstallTracker } from "../utils/pwaInstall";
-import { getSettings, isPersistenceDegraded } from "../utils/storage";
+import {
+  getSettings,
+  hasSeenParentGuide,
+  isPersistenceDegraded,
+  markParentGuideSeen,
+} from "../utils/storage";
 import { textStyle } from "../utils/typography";
 import { allowPinchZoom, restorePinchZoom } from "../utils/viewportZoom";
+import { ParentGuideCard, voiceLineFor } from "./ParentGuideCard";
 import { BackupPanel } from "./settings/BackupPanel";
 import { HelpButton } from "./settings/HelpButton";
 import { HelpOverlay } from "./settings/HelpOverlay";
+import type { HelpTopicId } from "./settings/helpContent";
 import { InstallRow } from "./settings/InstallRow";
 import { ProfilesOverlay } from "./settings/ProfilesOverlay";
 import { ProgressOverlay } from "./settings/ProgressOverlay";
@@ -51,6 +64,16 @@ const NOTICE_OFFSET = -206;
 
 /** What the notice says: the fact itself, in the panel's own quiet voice. */
 const NOTICE_LABEL = "Progress can't be saved on this device";
+
+/**
+ * Y offset of the standalone voice-status line, in the empty band between the
+ * page-switch card and the degraded notice. It is drawn only while no
+ * first-run card is up (the card carries the identical line), so exactly one
+ * voice line shows at a time — on every Settings open, seen or unseen (FR-6).
+ */
+const VOICE_LINE_OFFSET = -239;
+const VOICE_LINE_WARN_COLOR = "#9b2c2c";
+const VOICE_LINE_COLOR = "#2d3748";
 
 /** Y offset of the page-switch card, above the degraded notice. */
 const SWITCH_OFFSET = -306;
@@ -99,6 +122,14 @@ export class SettingsPanel {
   private destroyed = false;
   /** Open-time snapshot of storage health; the panel never polls or subscribes. */
   private readonly persistenceDegraded: boolean;
+  /** First-run parent guide card shown near the top while unseen; `null` afterwards. */
+  private parentGuideCard: ParentGuideCard | null = null;
+  /** Standalone voice-status line, drawn only while no first-run card is up. */
+  private voiceStatusText: Phaser.GameObjects.Text | null = null;
+  /** The standalone line's current copy, kept for the bridge read. */
+  private voiceStatusLine = "";
+  /** Removes the panel's live voice subscription on close; `null` when none. */
+  private unsubscribeVoiceStatus: (() => void) | null = null;
 
   /** Refreshes the voice chip when the platform loads voices late. */
   private readonly voiceChangedHandler = (): void => {
@@ -245,6 +276,15 @@ export class SettingsPanel {
     // arguments are the point a finger lands on.
     this.switchPoint = { x: centerX, y: switchY };
     this.buildPage(settings);
+    this.createParentGuideCard();
+    this.createVoiceStatusLine();
+    // One live subscription for the panel's lifetime feeds whichever voice
+    // line is drawn — the first-run card's or the standalone status line.
+    this.unsubscribeVoiceStatus = subscribeVoiceAvailability((status) => {
+      const label = this.selectedVoiceLabel();
+      this.parentGuideCard?.updateVoiceStatus(status, label);
+      this.updateVoiceStatusLine(status, label);
+    });
     // Voices load asynchronously on some platforms; refresh the chip list.
     const synth = window.speechSynthesis;
     if (synth && typeof synth.addEventListener === "function") {
@@ -265,9 +305,117 @@ export class SettingsPanel {
     );
   }
 
+  /**
+   * Shows the first-run parent guide card near the top while unseen. Opening
+   * Settings is itself the gesture the card teaches, so the seen flag is set
+   * here; a storage failure never blocks or sticks the card.
+   */
+  private createParentGuideCard(): void {
+    let unseen: boolean;
+    try {
+      unseen = !hasSeenParentGuide();
+    } catch {
+      return;
+    }
+    if (!unseen) return;
+    try {
+      markParentGuideSeen();
+    } catch {
+      // The card still shows for this visit; dismiss retries the write.
+    }
+    const centerX = this.scene.cameras.main.width / 2;
+    const centerY = this.scene.cameras.main.height / 2;
+    this.parentGuideCard = new ParentGuideCard(this.scene, {
+      x: centerX,
+      y: centerY - 231,
+      width: 440,
+      voiceStatus: getVoiceAvailability(),
+      selectedVoiceLabel: this.selectedVoiceLabel(),
+      // No guide button here: the panel is non-interactive so taps pass
+      // through, but an interactive guide would sit over the header Help
+      // control near the top. The Hub card carries the guide button (AC-6).
+      onDismiss: () => {
+        try {
+          markParentGuideSeen();
+        } catch {
+          // No stuck card: removal below happens whatever the write did.
+        }
+        this.destroyParentGuideCard();
+        // The standalone status line takes over so Settings never loses its
+        // voice line when the card goes away.
+        this.createVoiceStatusLine();
+      },
+    });
+  }
+
+  /** Removes the guide card, if present. The voice subscription is the panel's. */
+  private destroyParentGuideCard(): void {
+    this.parentGuideCard?.destroy();
+    this.parentGuideCard = null;
+  }
+
+  /**
+   * Draws the standalone voice-status line near the top while no first-run
+   * card is up, so Settings shows a live line on every open (FR-6). Copy and
+   * colours match the card's notice via {@link voiceLineFor}; `pending` draws
+   * the neutral checking line, never the unavailable warning.
+   */
+  private createVoiceStatusLine(): void {
+    if (this.parentGuideCard !== null || this.voiceStatusText !== null || this.destroyed) return;
+    const centerX = this.scene.cameras.main.width / 2;
+    const centerY = this.scene.cameras.main.height / 2;
+    const status = getVoiceAvailability();
+    this.voiceStatusLine = voiceLineFor(status, this.selectedVoiceLabel());
+    const line = this.scene.add
+      .text(
+        centerX,
+        centerY + VOICE_LINE_OFFSET,
+        this.voiceStatusLine,
+        textStyle({
+          color: status === "unavailable" ? VOICE_LINE_WARN_COLOR : VOICE_LINE_COLOR,
+          fontSize: "22px",
+          align: "center",
+          wordWrap: { width: PANEL_WIDTH - 32 },
+        }),
+      )
+      .setOrigin(0.5);
+    this.voiceStatusText = line;
+    this.objects.push(line);
+  }
+
+  /** Swaps the standalone voice line in place; called whenever availability flips live. */
+  private updateVoiceStatusLine(status: VoiceAvailability, selectedVoiceLabel?: string): void {
+    if (this.destroyed || this.voiceStatusText === null) return;
+    this.voiceStatusLine = voiceLineFor(status, selectedVoiceLabel);
+    this.voiceStatusText.setText(this.voiceStatusLine);
+    this.voiceStatusText.setColor(
+      status === "unavailable" ? VOICE_LINE_WARN_COLOR : VOICE_LINE_COLOR,
+    );
+  }
+
+  /** Label of the stored voice preference, or the device default. */
+  private selectedVoiceLabel(): string | undefined {
+    try {
+      const voices = window.speechSynthesis?.getVoices?.() ?? [];
+      const options = availableVoiceOptions(voices);
+      const stored = getSettings().preferredVoiceURI;
+      return options.find((option) => option.voiceURI === stored)?.label ?? DEFAULT_VOICE_LABEL;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Opens Help, optionally straight on a topic (the parent-guide deep-link). */
+  openHelp(topicId?: HelpTopicId): void {
+    this.helpOverlay.open(topicId);
+  }
+
   /** Destroys the modal, the install overlay, and all display objects. */
   destroy(): void {
     this.destroyed = true;
+    this.unsubscribeVoiceStatus?.();
+    this.unsubscribeVoiceStatus = null;
+    this.destroyParentGuideCard();
     // Closing Settings closes Help too, before the shared bucket is torn down.
     this.helpOverlay.close();
     const synth = window.speechSynthesis;
@@ -294,6 +442,28 @@ export class SettingsPanel {
   /** Whether the open-time storage check failed, which is when the notice shows. */
   e2eDegraded(): boolean {
     return this.persistenceDegraded;
+  }
+
+  /**
+   * The Settings voice-status line as drawn: the first-run card's line while
+   * the card is up, else the standalone line. Null once the panel is closed.
+   */
+  e2eVoiceLine(): string | null {
+    if (this.destroyed) return null;
+    return (
+      this.parentGuideCard?.currentVoiceLine() ??
+      (this.voiceStatusText === null ? null : this.voiceStatusLine)
+    );
+  }
+
+  /** The "Reset Progress" row's centre on page one, or null elsewhere/closed. */
+  e2eResetRow(): { x: number; y: number } | null {
+    return this.destroyed || this.page !== 0 ? null : this.settingsRows.e2eResetRow();
+  }
+
+  /** The reset modal's confirm centre while it is up, or null when closed. */
+  e2eResetConfirm(): { x: number; y: number } | null {
+    return this.destroyed ? null : this.settingsRows.e2eResetConfirm();
   }
 
   /** Each toggle row's live card centre and the state a tap would flip. */

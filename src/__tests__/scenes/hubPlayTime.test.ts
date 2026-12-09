@@ -192,7 +192,7 @@ describe("Hub play-time enforcement", () => {
     // Game tiles are 144×116 rectangles; smaller rectangles are decorative
     // rings/markers outside the locked-tile treatment.
     const tiles = getRectangles(scene).filter(
-      (r) => ((r as unknown as { args?: number[] }).args?.[2] ?? 0) >= 140,
+      (r) => ((r as unknown as { args?: number[] }).args?.[2] ?? 0) === 144,
     );
     expect(tiles.length).toBeGreaterThanOrEqual(10);
     for (const tile of tiles) {
@@ -345,7 +345,7 @@ describe("Hub play-time enforcement", () => {
     // p1 active -> locked and dimmed from the start. Only game tiles
     // (144×116) participate; decorative rectangles are excluded.
     const tiles = getRectangles(scene).filter(
-      (r) => ((r as unknown as { args?: number[] }).args?.[2] ?? 0) >= 140,
+      (r) => ((r as unknown as { args?: number[] }).args?.[2] ?? 0) === 144,
     );
     for (const tile of tiles) {
       expect(getMockFn(tile.disableInteractive)).toHaveBeenCalled();
@@ -422,7 +422,7 @@ describe("Hub play-time enforcement", () => {
 
     // And the previously locked tiles are tappable again.
     const tiles = getRectangles(scene).filter(
-      (r) => ((r as unknown as { args?: number[] }).args?.[2] ?? 0) >= 140,
+      (r) => ((r as unknown as { args?: number[] }).args?.[2] ?? 0) === 144,
     );
     expect(tiles.length).toBeGreaterThanOrEqual(10);
     for (const tile of tiles) {
@@ -449,7 +449,7 @@ describe("Hub play-time enforcement", () => {
       // Reaching the cap on the way in is the one announcement.
       expect(wavesForThisScene()).toBe(1);
       const tiles = getRectangles(scene).filter(
-        (r) => ((r as unknown as { args?: number[] }).args?.[2] ?? 0) >= 140,
+        (r) => ((r as unknown as { args?: number[] }).args?.[2] ?? 0) === 144,
       );
       const lockedOnce = getMockFn(tiles[0].setAlpha).mock.calls.filter(
         (call) => call[0] === TIME_UP_TILE_ALPHA,

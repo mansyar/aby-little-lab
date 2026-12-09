@@ -23,6 +23,7 @@ export {
 } from "./storagePlay";
 export {
   addProfile,
+  clearParentGuideSeen,
   deleteProfile,
   earnSticker,
   getActiveProfile,
@@ -30,7 +31,9 @@ export {
   getDiagnostics,
   getProfiles,
   getSettings,
+  hasSeenParentGuide,
   hasSticker,
+  markParentGuideSeen,
   recordCrash,
   resetProgress,
   setActiveProfileNarrationPace,

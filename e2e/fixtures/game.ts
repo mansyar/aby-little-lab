@@ -5,6 +5,7 @@ import type {
   E2EHubGroups,
   E2EHubPlayTime,
   E2EHubToast,
+  E2EParentGuideState,
   E2EProgressState,
   E2ERecoverState,
   E2ERepeatMachineState,
@@ -103,6 +104,17 @@ export function recoverState(page: Page): Promise<E2ERecoverState | null> {
   return page.evaluate(() => window.__abyE2E?.recover() ?? null);
 }
 
+/**
+ * The first-run parent guide card while it covers the hub.
+ *
+ * Null in any other scene and once the guide has been seen, so a journey can
+ * poll for "card up" / "card gone" without tapping a coordinate the card is
+ * not currently drawing.
+ */
+export function parentGuideState(page: Page): Promise<E2EParentGuideState | null> {
+  return page.evaluate(() => window.__abyE2E?.parentGuide() ?? null);
+}
+
 /** Whether the hub is accepting taps, per the grid's own entrance state. */
 export function hubReady(page: Page): Promise<boolean> {
   return page.evaluate(() => window.__abyE2E?.hubReady() ?? false);
@@ -123,6 +135,9 @@ export function settingsState(page: Page): Promise<E2ESettingsState> {
         helpButton: null,
         help: null,
         degraded: false,
+        voiceLine: null,
+        resetRow: null,
+        resetConfirm: null,
         page: 0,
         switchPage: { x: 0, y: 0 },
         backupRows: [],
