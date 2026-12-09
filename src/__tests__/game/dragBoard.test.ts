@@ -16,6 +16,9 @@ interface MockContainer {
   on: MockFn;
   x: number;
   y: number;
+  scaleX: number;
+  scaleY: number;
+  setScale: MockFn;
   setPosition: MockFn;
   scene: unknown;
   handlers: Record<string, MockFn>;
@@ -30,6 +33,13 @@ function createContainer(scene: unknown, x: number, y: number): MockContainer {
     }),
     x,
     y,
+    scaleX: 1,
+    scaleY: 1,
+    setScale: vi.fn(function (this: MockContainer, nextX: number, nextY: number) {
+      container.scaleX = nextX;
+      container.scaleY = nextY;
+      return container;
+    }),
     setPosition: vi.fn(function (this: MockContainer, nextX: number, nextY: number) {
       container.x = nextX;
       container.y = nextY;
@@ -40,23 +50,57 @@ function createContainer(scene: unknown, x: number, y: number): MockContainer {
   return container;
 }
 
+/** A mocked drop-zone game object: captures handlers like a piece container. */
+interface MockZone {
+  on: MockFn;
+  setInteractive: MockFn;
+  destroy: MockFn;
+  handlers: Record<string, MockFn>;
+}
+
+function createZone(): MockZone {
+  const handlers: Record<string, MockFn> = {};
+  const zone: MockZone = {
+    on: vi.fn((event: string, cb: MockFn) => {
+      handlers[event] = cb;
+      return zone;
+    }),
+    setInteractive: vi.fn(),
+    destroy: vi.fn(),
+    handlers,
+  };
+  return zone;
+}
+
 interface MockScene {
   add: { zone: MockFn };
-  input: { setDraggable: MockFn; dragDistanceThreshold: number };
+  input: { setDraggable: MockFn; dragDistanceThreshold: number; on: MockFn; off: MockFn };
   children: { bringToTop: MockFn };
   tweens: { add: MockFn };
   events: { on: MockFn; off: MockFn };
+  sceneInputHandlers: Record<string, MockFn[]>;
 }
 
 function createScene(): MockScene {
+  const sceneInputHandlers: Record<string, MockFn[]> = {};
   return {
     add: {
-      zone: vi.fn(() => ({ setInteractive: vi.fn(), destroy: vi.fn() })),
+      zone: vi.fn(() => createZone()),
     },
-    input: { setDraggable: vi.fn(), dragDistanceThreshold: 0 },
+    input: {
+      setDraggable: vi.fn(),
+      dragDistanceThreshold: 0,
+      on: vi.fn((event: string, cb: MockFn) => {
+        const existing = sceneInputHandlers[event] ?? [];
+        existing.push(cb);
+        sceneInputHandlers[event] = existing;
+      }),
+      off: vi.fn(),
+    },
     children: { bringToTop: vi.fn() },
     tweens: { add: vi.fn(() => ({ remove: vi.fn(), stop: vi.fn() })) },
     events: { on: vi.fn(), off: vi.fn() },
+    sceneInputHandlers,
   };
 }
 
@@ -150,6 +194,46 @@ function dropOnto(harness: Harness, piece: BoardPiece, slotIndex: number | null)
   fire(piece, "drop", {}, target);
 }
 
+/**
+ * Fires the scene-level pointerup the InputPlugin emits after the game-object
+ * events of a gesture, at the given board coordinates.
+ */
+function fireScenePointerUp(
+  harness: Harness,
+  x: number,
+  y: number,
+  currentlyOver: unknown[] = [],
+): void {
+  const handlers = harness.scene.sceneInputHandlers.pointerup ?? [];
+  for (const handler of handlers) {
+    handler({ x, y, worldX: x, worldY: y }, currentlyOver);
+  }
+}
+
+/** A complete piece tap in browser order: down, up, then the scene pointerup. */
+function tapPiece(harness: Harness, piece: BoardPiece): void {
+  fire(piece, "pointerdown");
+  fire(piece, "pointerup");
+  fireScenePointerUp(harness, piece.container.x, piece.container.y, [piece.container]);
+}
+
+/** A complete slot tap: the zone's pointerup, then the scene pointerup over it. */
+function tapSlot(harness: Harness, slotIndex: number): void {
+  const slot = harness.board.getSlots()[slotIndex];
+  const zone = slot.zone as unknown as MockZone;
+  const handler = zone.handlers.pointerup;
+  if (!handler) {
+    throw new Error(`Missing slot ${slotIndex} pointerup handler`);
+  }
+  handler({ x: slot.x, y: slot.y });
+  fireScenePointerUp(harness, slot.x, slot.y, [slot.zone]);
+}
+
+/** A tap on empty board space: only the scene-level pointerup sees it. */
+function tapEmpty(harness: Harness, x: number, y: number): void {
+  fireScenePointerUp(harness, x, y, []);
+}
+
 /** All tween configs the scene received. */
 function tweenCalls(harness: Harness): Array<Record<string, unknown>> {
   return harness.scene.tweens.add.mock.calls.map((call) => call[0] as Record<string, unknown>);
@@ -182,6 +266,8 @@ function placePiece(harness: Harness, piece: BoardPiece, slotIndex: number): voi
   piece.container.y = slot.y;
   fire(piece, "dragend");
   fire(piece, "pointerup");
+  // The InputPlugin's scene-level pointerup closes every real gesture.
+  fireScenePointerUp(harness, slot.x, slot.y, [piece.container]);
 }
 
 describe("DragBoard", () => {
@@ -611,7 +697,7 @@ describe("DragBoard", () => {
       expect(harness.callbacks.onWithdraw).toHaveBeenCalledWith(piece);
     });
 
-    it("does not withdraw an unplaced piece on tap", () => {
+    it("does not withdraw an unplaced piece on tap, but selects it for tap-place", () => {
       const harness = createHarness({ tapWithdraw: true });
       harness.board.addSlot(100, 200);
       const piece = harness.makePiece("a", 100, 40);
@@ -621,6 +707,7 @@ describe("DragBoard", () => {
 
       expect(harness.callbacks.onWithdraw).not.toHaveBeenCalled();
       expect(tweensFor(harness, piece.container)).toHaveLength(0);
+      expect(harness.board.selectedPiece()).toBe(piece);
     });
 
     it("does not withdraw when the tap-withdraw policy is off", () => {
@@ -1077,6 +1164,377 @@ describe("DragBoard", () => {
       expect(harness.board.getSlots()).toHaveLength(0);
       expect(harness.board.placedPieces()).toHaveLength(0);
       expect(piece.slotIndex).toBeNull();
+    });
+  });
+
+  describe("tap-select / tap-place", () => {
+    function containerOf(piece: BoardPiece): MockContainer {
+      return piece.container as unknown as MockContainer;
+    }
+
+    it("selects an unplaced piece on tap, lifting it without any drop or validation", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      const piece = harness.makePiece("a", 100, 40);
+
+      tapPiece(harness, piece);
+
+      expect(harness.board.selectedPiece()).toBe(piece);
+      expect(containerOf(piece).setScale).toHaveBeenCalledWith(1.1, 1.1);
+      expect(containerOf(piece).scaleX).toBe(1.1);
+      expect(harness.scene.children.bringToTop).toHaveBeenCalledWith(piece.container);
+      // The pointerdown tap cue still fires; nothing is dropped or validated.
+      expect(harness.callbacks.onTap).toHaveBeenCalledWith(piece);
+      expect(harness.callbacks.onDrop).not.toHaveBeenCalled();
+      expect(harness.callbacks.onValidate).not.toHaveBeenCalled();
+      expect(piece.slotIndex).toBeNull();
+    });
+
+    it("places the selected piece on a slot tap through the same drop and validation paths as a drag", () => {
+      const harness = createHarness({ validationTiming: "per-drop" });
+      const slot = harness.board.addSlot(100, 200);
+      harness.board.addSlot(300, 200);
+      const piece = harness.makePiece("a", 100, 40);
+      tapPiece(harness, piece);
+
+      tapSlot(harness, 0);
+
+      expect(piece.slotIndex).toBe(0);
+      expect(slot.occupiedBy).toBe(piece);
+      const snap = tweensFor(harness, piece.container).at(-1);
+      expect(snap?.x).toBe(100);
+      expect(snap?.y).toBe(200);
+      expect(snap?.ease).toBe("Cubic.out");
+      expect(harness.callbacks.onDrop).toHaveBeenCalledWith(piece, 0);
+      expect(harness.callbacks.onValidate).toHaveBeenCalledWith(["a", null]);
+      expect(harness.board.selectedPiece()).toBeNull();
+      // Selection lift is released once the piece is placed.
+      expect(containerOf(piece).setScale).toHaveBeenLastCalledWith(1, 1);
+      expect(containerOf(piece).scaleX).toBe(1);
+    });
+
+    it("slot tap with nothing selected is a no-op", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      const piece = harness.makePiece("a", 100, 40);
+
+      tapSlot(harness, 0);
+
+      expect(piece.slotIndex).toBeNull();
+      expect(harness.board.selectedPiece()).toBeNull();
+      expect(harness.callbacks.onDrop).not.toHaveBeenCalled();
+      expect(harness.callbacks.onValidate).not.toHaveBeenCalled();
+    });
+
+    it("switches selection to another tapped piece and restores the first piece's lift", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      const pieceA = harness.makePiece("a", 100, 40);
+      const pieceB = harness.makePiece("b", 300, 40);
+      tapPiece(harness, pieceA);
+      expect(harness.board.selectedPiece()).toBe(pieceA);
+
+      tapPiece(harness, pieceB);
+
+      expect(harness.board.selectedPiece()).toBe(pieceB);
+      expect(containerOf(pieceA).scaleX).toBe(1);
+      expect(containerOf(pieceA).setScale).toHaveBeenLastCalledWith(1, 1);
+      expect(containerOf(pieceB).scaleX).toBe(1.1);
+      expect(harness.callbacks.onDrop).not.toHaveBeenCalled();
+      expect(harness.callbacks.onValidate).not.toHaveBeenCalled();
+    });
+
+    it("deselects when the selected piece is tapped again", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      const piece = harness.makePiece("a", 100, 40);
+      tapPiece(harness, piece);
+
+      tapPiece(harness, piece);
+
+      expect(harness.board.selectedPiece()).toBeNull();
+      expect(containerOf(piece).scaleX).toBe(1);
+      expect(containerOf(piece).setScale).toHaveBeenLastCalledWith(1, 1);
+      expect(harness.callbacks.onDrop).not.toHaveBeenCalled();
+      expect(harness.callbacks.onValidate).not.toHaveBeenCalled();
+    });
+
+    it("deselects on an empty-space tap, and an empty tap with nothing selected does nothing", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      const piece = harness.makePiece("a", 100, 40);
+
+      tapEmpty(harness, 900, 700);
+
+      expect(harness.board.selectedPiece()).toBeNull();
+
+      tapPiece(harness, piece);
+      expect(harness.board.selectedPiece()).toBe(piece);
+
+      tapEmpty(harness, 900, 700);
+
+      expect(harness.board.selectedPiece()).toBeNull();
+      expect(containerOf(piece).scaleX).toBe(1);
+      expect(harness.callbacks.onDrop).not.toHaveBeenCalled();
+      expect(harness.callbacks.onValidate).not.toHaveBeenCalled();
+      expect(piece.slotIndex).toBeNull();
+    });
+
+    it("empty-tap fallback without an over-list ignores taps landing on a piece or without coordinates", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      const piece = harness.makePiece("a", 100, 40);
+      tapPiece(harness, piece);
+      expect(harness.board.selectedPiece()).toBe(piece);
+      const handler = harness.scene.sceneInputHandlers.pointerup[0];
+
+      // No currentlyOver list, pointer over the selected piece itself: the
+      // piece's own tap handler owns this, so selection stands.
+      handler({ x: 100, y: 40, worldX: 100, worldY: 40 });
+      expect(harness.board.selectedPiece()).toBe(piece);
+
+      // A pointer without usable coordinates cannot deselect.
+      handler({});
+      expect(harness.board.selectedPiece()).toBe(piece);
+
+      // No over-list on empty space: deselects.
+      handler({ x: 900, y: 700, worldX: 900, worldY: 700 });
+      expect(harness.board.selectedPiece()).toBeNull();
+    });
+
+    it("preserves tap-withdraw: tapping a placed piece with nothing selected sends it home instead of selecting it", () => {
+      const harness = createHarness({ tapWithdraw: true });
+      const slot = harness.board.addSlot(100, 200);
+      const piece = harness.makePiece("a", 100, 40);
+      placePiece(harness, piece, 0);
+      harness.callbacks.onWithdraw.mockClear();
+
+      tapPiece(harness, piece);
+
+      expect(piece.slotIndex).toBeNull();
+      expect(slot.occupiedBy).toBeNull();
+      expect(harness.board.selectedPiece()).toBeNull();
+      expect(harness.callbacks.onWithdraw).toHaveBeenCalledWith(piece);
+      const homeTween = tweensFor(harness, piece.container).at(-1);
+      expect(homeTween?.x).toBe(piece.originX);
+      expect(homeTween?.y).toBe(piece.originY);
+    });
+
+    it("tap-places onto a single slot by tapping the piece placed in it, displacing that piece home", () => {
+      const harness = createHarness();
+      const slot = harness.board.addSlot(100, 200);
+      harness.board.addSlot(300, 200);
+      const placed = harness.makePiece("a", 100, 40);
+      const selected = harness.makePiece("b", 300, 40);
+      placePiece(harness, placed, 0);
+      tapPiece(harness, selected);
+      expect(harness.board.selectedPiece()).toBe(selected);
+
+      // The placed piece covers its slot in a real scene, so the tap lands
+      // on it; with a selection armed that tap is a drop on its slot.
+      tapPiece(harness, placed);
+
+      expect(selected.slotIndex).toBe(0);
+      expect(slot.occupiedBy).toBe(selected);
+      expect(placed.slotIndex).toBeNull();
+      expect(harness.board.selectedPiece()).toBeNull();
+      expect(harness.callbacks.onDrop).toHaveBeenLastCalledWith(selected, 0);
+      expect(harness.callbacks.onValidate).toHaveBeenLastCalledWith(["b", null]);
+      const homeTween = tweensFor(harness, placed.container).at(-1);
+      expect(homeTween?.x).toBe(placed.originX);
+      expect(homeTween?.y).toBe(placed.originY);
+    });
+
+    it("tap-places a selected placed piece onto an occupied slot with the same swap a drag makes", () => {
+      const harness = createHarness({ tapWithdraw: false });
+      const slotA = harness.board.addSlot(100, 200);
+      const slotB = harness.board.addSlot(300, 200);
+      const pieceA = harness.makePiece("a", 100, 40);
+      const pieceB = harness.makePiece("b", 300, 40);
+      placePiece(harness, pieceA, 0);
+      placePiece(harness, pieceB, 1);
+      // With tap-withdraw off, tapping a placed piece arms it for tap-place.
+      tapPiece(harness, pieceB);
+      expect(harness.board.selectedPiece()).toBe(pieceB);
+
+      tapSlot(harness, 0);
+
+      expect(pieceB.slotIndex).toBe(0);
+      expect(slotA.occupiedBy).toBe(pieceB);
+      expect(pieceA.slotIndex).toBe(1);
+      expect(slotB.occupiedBy).toBe(pieceA);
+      expect(harness.board.selectedPiece()).toBeNull();
+      expect(harness.callbacks.onDrop).toHaveBeenLastCalledWith(pieceB, 0);
+    });
+
+    it("a wrong-slot tap-place reports a drop and validation exactly like a wrong drag drop", () => {
+      const harness = createHarness({
+        validationTiming: "per-drop",
+        wrongAnswerBehavior: "bounce-home",
+      });
+      harness.board.addSlot(100, 200);
+      harness.board.addSlot(300, 200);
+      const piece = harness.makePiece("a", 100, 40);
+      tapPiece(harness, piece);
+
+      tapSlot(harness, 1);
+
+      expect(harness.callbacks.onDrop).toHaveBeenCalledWith(piece, 1);
+      expect(harness.callbacks.onValidate).toHaveBeenLastCalledWith([null, "a"]);
+
+      // The scene's wrong-answer ruling then applies the configured policy.
+      harness.board.applyWrongAnswer();
+
+      expect(piece.slotIndex).toBeNull();
+      expect(harness.board.placedPieces()).toHaveLength(0);
+      expect(harness.board.selectedPiece()).toBeNull();
+      const homeTween = tweensFor(harness, piece.container).at(-1);
+      expect(homeTween?.x).toBe(piece.originX);
+      expect(homeTween?.y).toBe(piece.originY);
+    });
+
+    it("round-full tap-place validates only once every slot is filled by taps", () => {
+      const harness = createHarness({ validationTiming: "round-full" });
+      harness.board.addSlot(100, 200);
+      harness.board.addSlot(300, 200);
+      const pieceA = harness.makePiece("a", 100, 40);
+      const pieceB = harness.makePiece("b", 300, 40);
+
+      tapPiece(harness, pieceA);
+      tapSlot(harness, 0);
+      expect(harness.callbacks.onValidate).not.toHaveBeenCalled();
+
+      tapPiece(harness, pieceB);
+      tapSlot(harness, 1);
+
+      expect(harness.callbacks.onValidate).toHaveBeenCalledTimes(1);
+      expect(harness.callbacks.onValidate).toHaveBeenLastCalledWith(["a", "b"]);
+      expect(harness.board.selectedPiece()).toBeNull();
+    });
+
+    it("ignores taps while input is locked and clears any armed selection", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      const pieceA = harness.makePiece("a", 100, 40);
+      const pieceB = harness.makePiece("b", 300, 40);
+      tapPiece(harness, pieceA);
+      expect(harness.board.selectedPiece()).toBe(pieceA);
+
+      harness.locked = true;
+      tapSlot(harness, 0);
+
+      expect(pieceA.slotIndex).toBeNull();
+      expect(harness.callbacks.onDrop).not.toHaveBeenCalled();
+      expect(harness.callbacks.onValidate).not.toHaveBeenCalled();
+      expect(harness.board.selectedPiece()).toBeNull();
+      expect(containerOf(pieceA).scaleX).toBe(1);
+
+      // Re-arm while unlocked, then an empty tap under lock clears it too.
+      harness.locked = false;
+      tapPiece(harness, pieceA);
+      expect(harness.board.selectedPiece()).toBe(pieceA);
+      harness.locked = true;
+      tapEmpty(harness, 900, 700);
+      expect(harness.board.selectedPiece()).toBeNull();
+
+      // And a locked piece tap neither speaks nor selects.
+      harness.callbacks.onTap.mockClear();
+      tapPiece(harness, pieceB);
+      expect(harness.callbacks.onTap).not.toHaveBeenCalled();
+      expect(harness.board.selectedPiece()).toBeNull();
+    });
+
+    it("clears the selection on board clear and on scene shutdown", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      const piece = harness.makePiece("a", 100, 40);
+      tapPiece(harness, piece);
+      expect(harness.board.selectedPiece()).toBe(piece);
+
+      harness.board.clear();
+
+      expect(harness.board.selectedPiece()).toBeNull();
+
+      const harness2 = createHarness();
+      harness2.board.addSlot(100, 200);
+      const piece2 = harness2.makePiece("b", 100, 40);
+      tapPiece(harness2, piece2);
+      expect(harness2.board.selectedPiece()).toBe(piece2);
+      const shutdown = harness2.scene.events.on.mock.calls.find(
+        (call) => call[0] === "shutdown",
+      )?.[1] as () => void;
+
+      shutdown();
+
+      expect(harness2.board.selectedPiece()).toBeNull();
+    });
+
+    it("tap-places repeatedly into a multi-capacity slot, accumulating occupants in tap order", () => {
+      const harness = createHarness();
+      const slot = harness.board.addSlot(100, 200, "multi");
+      const pieceA = harness.makePiece("a", 100, 40);
+      const pieceB = harness.makePiece("b", 220, 40);
+      const pieceC = harness.makePiece("c", 340, 40);
+
+      tapPiece(harness, pieceA);
+      tapSlot(harness, 0);
+      expect(slot.pieces).toEqual([pieceA]);
+      expect(harness.board.selectedPiece()).toBeNull();
+
+      tapPiece(harness, pieceB);
+      tapSlot(harness, 0);
+      expect(slot.pieces).toEqual([pieceA, pieceB]);
+
+      tapPiece(harness, pieceC);
+      tapSlot(harness, 0);
+
+      expect(slot.pieces).toEqual([pieceA, pieceB, pieceC]);
+      expect(slot.occupiedBy).toBeNull();
+      expect(pieceA.slotIndex).toBe(0);
+      expect(pieceB.slotIndex).toBe(0);
+      expect(pieceC.slotIndex).toBe(0);
+      expect(harness.board.placedIds()).toEqual(["a,b,c"]);
+      expect(harness.board.isFull()).toBe(true);
+      expect(harness.callbacks.onDrop).toHaveBeenCalledTimes(3);
+      expect(harness.callbacks.onDrop).toHaveBeenLastCalledWith(pieceC, 0);
+      expect(harness.callbacks.onValidate).toHaveBeenLastCalledWith(["a,b,c"]);
+    });
+
+    it("keeps an armed selection when another piece is dragged, then tap-places the armed piece", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      harness.board.addSlot(300, 200);
+      const armed = harness.makePiece("a", 100, 40);
+      const dragged = harness.makePiece("b", 300, 40);
+      tapPiece(harness, armed);
+
+      // A full drag of the other piece (its trailing pointerups included)
+      // must not consume the armed selection as a tap.
+      placePiece(harness, dragged, 1);
+
+      expect(dragged.slotIndex).toBe(1);
+      expect(harness.board.selectedPiece()).toBe(armed);
+
+      tapSlot(harness, 0);
+
+      expect(armed.slotIndex).toBe(0);
+      expect(harness.callbacks.onDrop).toHaveBeenLastCalledWith(armed, 0);
+      expect(harness.board.selectedPiece()).toBeNull();
+    });
+
+    it("dragging the selected piece itself clears the selection and its trailing pointerup does not re-select", () => {
+      const harness = createHarness();
+      harness.board.addSlot(100, 200);
+      const piece = harness.makePiece("a", 100, 40);
+      tapPiece(harness, piece);
+      expect(harness.board.selectedPiece()).toBe(piece);
+
+      placePiece(harness, piece, 0);
+
+      expect(piece.slotIndex).toBe(0);
+      expect(harness.board.selectedPiece()).toBeNull();
+      expect(containerOf(piece).scaleX).toBe(1);
+      expect(harness.callbacks.onDrop).toHaveBeenCalledWith(piece, 0);
     });
   });
 

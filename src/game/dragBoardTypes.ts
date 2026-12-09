@@ -83,7 +83,12 @@ export interface BoardSlot<TPiece extends BoardPiece = BoardPiece> {
 
 /** Scene-owned reactions the shell reports into; it never validates itself. */
 export interface DragBoardCallbacks<TPiece extends BoardPiece> {
-  /** A tap began on an unlocked piece (e.g. speak the piece). */
+  /**
+   * A tap began on an unlocked piece, at pointerdown (e.g. speak the
+   * piece). Tap-select itself completes on the matching pointerup: the
+   * shell arms that piece as selected, and a later slot tap tap-places it
+   * through the same drop path as a drag.
+   */
   onTap?: (piece: TPiece) => void;
   /** A drop changed slot occupancy; the piece now occupies `slotIndex`. */
   onDrop?: (piece: TPiece, slotIndex: number) => void;
