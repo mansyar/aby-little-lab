@@ -14,7 +14,7 @@
 - **Covers:** FR-1, FR-5, FR-6, AC-1, AC-5, AC-6
 - **Touches:** `src/game/countLogic.ts`, `src/__tests__/game/countLogic.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/game/countLogic.test.ts && pnpm typecheck`
-- **Status:** pending
+- **Status:** verified (checkpoint 10aaf51f)
 
 - [x] **P1.T1: Runtime counting generator** — covers: FR-1, FR-6
   - [x] **P1.T1.1: Seeded generation from existing primitives within band configs**
@@ -40,7 +40,7 @@ The primary appends after acceptance:
 - **Covers:** FR-2, FR-5, FR-6, AC-2, AC-5, AC-6
 - **Touches:** `src/game/moreLessLogic.ts`, `src/__tests__/game/moreLessLogic.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/game/moreLessLogic.test.ts && pnpm typecheck`
-- **Status:** pending
+- **Status:** verified (checkpoint b60714a2)
 
 - [x] **P2.T1: Runtime comparison generator** — covers: FR-2, FR-6
   - [x] **P2.T1.1: Seeded generation within `moreLessLogic` band rules**
@@ -66,7 +66,7 @@ The primary appends after acceptance:
 - **Covers:** FR-3, FR-5, FR-6, AC-3, AC-5, AC-6
 - **Touches:** `src/game/patternBuilderLogic.ts`, `src/__tests__/game/patternBuilderLogic.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/game/patternBuilderLogic.test.ts && pnpm typecheck`
-- **Status:** pending
+- **Status:** verified (checkpoint f8db1976)
 
 - [x] **P3.T1: Runtime pattern generator** — covers: FR-3, FR-6
   - [x] **P3.T1.1: Seeded generation following existing per-band pattern rules**
@@ -92,14 +92,14 @@ The primary appends after acceptance:
 - **Covers:** FR-4, NFR-1, NFR-2, NFR-3, NFR-4, AC-4
 - **Touches:** `docs/TDD.md`, `docs/PRD.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified (checkpoint cc8b9946)
 
-- [ ] **P4.T1: Texture-key audit** — covers: FR-4, AC-4, NFR-3
-  - [ ] **P4.T1.1: Audit generator texture keys against existing registry; additions only if `validate-textures` passes at current thresholds (default none)**
-  - [ ] **P4.T1.2: Confirm bundle and module-size validators unchanged**
-- [ ] **P4.T2: Docs sync and full gate** — covers: NFR-1, NFR-2, NFR-4
-  - [ ] **P4.T2.1: Sync `docs/TDD.md` / `docs/PRD.md` behavior notes if needed**
-  - [ ] **P4.T2.2: Run `pnpm verify`; existing e2e journeys for counting, comparison, and pattern games pass**
+- [x] **P4.T1: Texture-key audit** — covers: FR-4, AC-4, NFR-3
+  - [x] **P4.T1.1: Audit generator texture keys against existing registry; additions only if `validate-textures` passes at current thresholds (default none)**
+  - [x] **P4.T1.2: Confirm bundle and module-size validators unchanged**
+- [x] **P4.T2: Docs sync and full gate** — covers: NFR-1, NFR-2, NFR-4
+  - [x] **P4.T2.1: Sync `docs/TDD.md` / `docs/PRD.md` behavior notes if needed**
+  - [x] **P4.T2.2: Run `pnpm verify`; existing e2e journeys for counting, comparison, and pattern games pass**
 
 <!--
 The primary appends after acceptance:
