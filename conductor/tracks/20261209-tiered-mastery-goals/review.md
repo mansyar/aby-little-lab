@@ -126,3 +126,10 @@ tier-frame helper; dual crossing paths). No blocking findings.
 - N2 (Low): documented in src/game/progressLogic.ts why the production scene path stays separate from the pure-map wrapper (storage recording vs pure-map), cross-referencing the parity tests.
 - Verification: full unit suite re-run exit 0 (181 files / 3,772 tests).
 
+
+## Review fixes (round 1)
+
+- N1 fixed: \drawTierFrameOnGraphics\ early-returns for tier < 2 (\src/game/hub/stickerShelf.ts\).
+- N2 fixed: \ecordResultWithTierCrossing\ JSDoc now documents why the production scene path stays separate and where parity is pinned (\src/game/progressLogic.ts\).
+- Affected suites re-run by primary: hubGrid, hubEngagement, gameSceneBase, progressLogic — exit 0 (181 files / 3,772 tests full-suite run).
+
