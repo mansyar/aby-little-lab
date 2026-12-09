@@ -10,7 +10,23 @@ import {
   type MoreLessRound,
   ROUND_BANDS,
 } from "../../game/moreLessLogic";
+import type { Rng } from "../../game/random";
 import { mulberry32 } from "../helpers/randomHelper";
+
+/** Casts a runtime-degenerate band id past the static 1|2|3 gate (fallback proofs). */
+function asBand(value: number): 1 | 2 | 3 {
+  return value as 1 | 2 | 3;
+}
+
+/** Casts a runtime-degenerate shift past the static -1|0|1 gate (fallback proofs). */
+function asShift(value: number): BandShift {
+  return value as BandShift;
+}
+
+/** Casts a runtime-degenerate mode past the static "more"|"less" gate (fallback proofs). */
+function asMode(value: string): ComparisonMode {
+  return value as ComparisonMode;
+}
 
 /** Number of rounds sampled to exercise randomized behavior without flaking. */
 const VARIETY_SAMPLES = 200;
@@ -29,6 +45,16 @@ function expectValidRound(round: MoreLessRound, bandIndex: 0 | 1 | 2): void {
   for (const group of [round.left, round.right]) {
     expect(COUNT_ITEMS).toContain(group.texture);
   }
+  // Solvable with a determinable correct answer: exactly one side satisfies
+  // the comparison, and it is the larger group for "more", smaller for "less".
+  const sides: GroupSide[] = ["left", "right"];
+  const correct = sides.filter((side) => evaluateRound(round, side));
+  expect(correct).toHaveLength(1);
+  const expectedCount =
+    round.mode === "more"
+      ? Math.max(round.left.count, round.right.count)
+      : Math.min(round.left.count, round.right.count);
+  expect(round[correct[0]].count).toBe(expectedCount);
 }
 
 describe("ROUND_BANDS", () => {
@@ -208,6 +234,160 @@ describe("evaluateRound", () => {
         const sides: GroupSide[] = ["left", "right"];
         expect(sides.filter((side) => evaluateRound(round, side))).toHaveLength(1);
       }
+    }
+  });
+});
+
+describe("runtime generation under seeded rng (procedural proofs)", () => {
+  const SEEDS = [0, 1, 7, 42, 1234, 2026, 987654321];
+
+  it("respects band rules and is always solvable across seeds", () => {
+    for (const seed of SEEDS) {
+      for (let bandIndex = 0; bandIndex < ROUND_BANDS.length; bandIndex++) {
+        for (const mode of ["more", "less"] as const) {
+          const round = createRound((bandIndex + 1) as 1 | 2 | 3, mode, mulberry32(seed));
+          expectValidRound(round, bandIndex as 0 | 1 | 2);
+        }
+      }
+    }
+  });
+
+  it("covers every band count and both answer sides across seeds", () => {
+    for (let bandIndex = 0; bandIndex < ROUND_BANDS.length; bandIndex++) {
+      const band = (bandIndex + 1) as 1 | 2 | 3;
+      const seenCounts = new Set<number>();
+      const seenTextures = new Set<string>();
+      const seenCorrectSides = new Set<GroupSide>();
+      for (let seed = 0; seed < 200; seed++) {
+        const mode: ComparisonMode = seed % 2 === 0 ? "more" : "less";
+        const round = createRound(band, mode, mulberry32(seed));
+        seenCounts.add(round.left.count);
+        seenCounts.add(round.right.count);
+        seenTextures.add(round.left.texture);
+        seenTextures.add(round.right.texture);
+        const sides: GroupSide[] = ["left", "right"];
+        const correct = sides.filter((side) => evaluateRound(round, side));
+        expect(correct).toHaveLength(1);
+        seenCorrectSides.add(correct[0]);
+      }
+      expect(seenCounts.size).toBe(ROUND_BANDS[bandIndex].max);
+      for (let count = 1; count <= ROUND_BANDS[bandIndex].max; count++) {
+        expect(seenCounts.has(count)).toBe(true);
+      }
+      expect(seenCorrectSides).toEqual(new Set(["left", "right"]));
+      expect(seenTextures.size).toBeGreaterThan(1);
+      for (const texture of seenTextures) {
+        expect(COUNT_ITEMS).toContain(texture);
+      }
+    }
+  });
+
+  it("is deterministic per seed and varies across seeds", () => {
+    const SHIFTS: readonly BandShift[] = [-1, 0, 1];
+    const playthroughs = new Set<string>();
+    for (let seed = 0; seed < 20; seed++) {
+      for (const shift of SHIFTS) {
+        const first = createPlaythrough(shift, mulberry32(seed));
+        const second = createPlaythrough(shift, mulberry32(seed));
+        expect(second).toEqual(first);
+        if (shift === 0) {
+          playthroughs.add(JSON.stringify(first));
+        }
+      }
+    }
+    expect(playthroughs.size).toBeGreaterThan(1);
+  });
+});
+
+describe("fallback for unsatisfiable constraints", () => {
+  it("clamps degenerate band ids instead of throwing", () => {
+    const cases: ReadonlyArray<{ band: number; expectedIndex: 0 | 1 | 2 }> = [
+      { band: 0, expectedIndex: 0 },
+      { band: -3, expectedIndex: 0 },
+      { band: 4, expectedIndex: 2 },
+      { band: 99, expectedIndex: 2 },
+      { band: 2.5, expectedIndex: 1 },
+      { band: Number.NaN, expectedIndex: 0 },
+      { band: Number.POSITIVE_INFINITY, expectedIndex: 0 },
+      { band: Number.NEGATIVE_INFINITY, expectedIndex: 0 },
+    ];
+    cases.forEach(({ band, expectedIndex }, index) => {
+      const mode: ComparisonMode = index % 2 === 0 ? "more" : "less";
+      const round = createRound(asBand(band), mode, mulberry32(7));
+      expectValidRound(round, expectedIndex);
+      expect(createRound(asBand(band), mode, mulberry32(7))).toEqual(round);
+    });
+  });
+
+  it("normalizes degenerate shifts instead of throwing", () => {
+    const cases: ReadonlyArray<{ shift: number; expected: BandShift }> = [
+      { shift: Number.NaN, expected: 0 },
+      { shift: Number.POSITIVE_INFINITY, expected: 0 },
+      { shift: Number.NEGATIVE_INFINITY, expected: 0 },
+      { shift: 5, expected: 1 },
+      { shift: 1.9, expected: 1 },
+      { shift: -5, expected: -1 },
+      { shift: -1.9, expected: -1 },
+      { shift: 0.9, expected: 0 },
+    ];
+    for (const { shift, expected } of cases) {
+      const ladder = shiftLadder(BASE_LADDER, expected);
+      const playthrough = createPlaythrough(asShift(shift), mulberry32(2026));
+      expect(playthrough).toHaveLength(ladder.length);
+      ladder.forEach((band, roundIndex) => {
+        expectValidRound(playthrough[roundIndex], (band - 1) as 0 | 1 | 2);
+      });
+      expect(createPlaythrough(asShift(shift), mulberry32(2026))).toEqual(playthrough);
+    }
+  });
+
+  it("falls back to the 'more' draw for invalid modes", () => {
+    const invalidModes = ["", "MORE", "banana", "up"];
+    for (let bandIndex = 0; bandIndex < ROUND_BANDS.length; bandIndex++) {
+      const band = (bandIndex + 1) as 1 | 2 | 3;
+      for (const invalidMode of invalidModes) {
+        const round = createRound(band, asMode(invalidMode), mulberry32(99));
+        expectValidRound(round, bandIndex as 0 | 1 | 2);
+        expect(round.mode).toBe("more");
+        // The fallback is today's draw for a "more" round under the same seed.
+        expect(round).toEqual(createRound(band, "more", mulberry32(99)));
+        // Deterministic: the same seed reproduces the same fallback round.
+        expect(createRound(band, asMode(invalidMode), mulberry32(99))).toEqual(round);
+      }
+    }
+  });
+
+  it("still returns valid, solvable rounds for degenerate rng sources", () => {
+    const degenerateRngs: ReadonlyArray<{ name: string; rng: Rng }> = [
+      {
+        name: "throwing rng",
+        rng: () => {
+          throw new Error("degenerate rng");
+        },
+      },
+      { name: "NaN rng", rng: () => Number.NaN },
+      { name: "infinite rng", rng: () => Number.POSITIVE_INFINITY },
+      { name: "rng returning 1", rng: () => 1 },
+      { name: "rng returning 42", rng: () => 42 },
+      { name: "negative rng", rng: () => -0.5 },
+      { name: "zero rng", rng: () => 0 },
+    ];
+    const classicLadder = shiftLadder(BASE_LADDER, 0);
+    for (const { rng } of degenerateRngs) {
+      for (let bandIndex = 0; bandIndex < ROUND_BANDS.length; bandIndex++) {
+        for (const mode of ["more", "less"] as const) {
+          const round = createRound((bandIndex + 1) as 1 | 2 | 3, mode, rng);
+          expectValidRound(round, bandIndex as 0 | 1 | 2);
+        }
+      }
+      const playthrough = createPlaythrough(0, rng);
+      expect(playthrough).toHaveLength(classicLadder.length);
+      classicLadder.forEach((band, roundIndex) => {
+        expectValidRound(playthrough[roundIndex], (band - 1) as 0 | 1 | 2);
+      });
+      const modes = playthrough.map((round) => round.mode);
+      expect(modes.filter((mode) => mode === "more")).toHaveLength(3);
+      expect(modes.filter((mode) => mode === "less")).toHaveLength(3);
     }
   });
 });
