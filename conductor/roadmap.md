@@ -18,7 +18,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-20 | Make the test, e2e, and verification workflow fast and parallel-safe | chore | medium | — | 20261209-fast-parallel-safe-tests | user |
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
