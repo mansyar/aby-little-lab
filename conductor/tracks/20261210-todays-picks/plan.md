@@ -14,17 +14,21 @@
 - **Covers:** FR-1, FR-2, AC-1, AC-2, AC-4
 - **Touches:** `src/game/hub/todaysPicks.ts`, `src/__tests__/game/hub/todaysPicks.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/game/hub/todaysPicks.test.ts && pnpm typecheck`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Derivation from existing signals** — covers: FR-1
-  - [ ] **P1.T1.1: Mix priority untried → longest-not-played → nearest tier threshold (1/5/15 via `tierOf`) with deterministic tie-breaks**
-  - [ ] **P1.T1.2: Local-calendar-date key; no stored state, no new counters**
-- [ ] **P1.T2: Edge profiles** — covers: AC-4
-  - [ ] **P1.T2.1: Brand-new profile and all-played-today profiles still yield exactly 3 unique picks**
-  - [ ] **P1.T2.2: Null/degenerate signals never throw and never duplicate a pick**
-- [ ] **P1.T3: Determinism proofs** — covers: AC-1, AC-2
-  - [ ] **P1.T3.1: Same date + signals → identical picks (stable within the day)**
-  - [ ] **P1.T3.2: Next-day re-derivation under an injected date**
+- [x] **P1.T1: Derivation from existing signals** — covers: FR-1
+  - [x] **P1.T1.1: Mix priority untried → longest-not-played → nearest tier threshold (1/5/15 via `tierOf`) with deterministic tie-breaks**
+  - [x] **P1.T1.2: Local-calendar-date key; no stored state, no new counters**
+- [x] **P1.T2: Edge profiles** — covers: AC-4
+  - [x] **P1.T2.1: Brand-new profile and all-played-today profiles still yield exactly 3 unique picks**
+  - [x] **P1.T2.2: Null/degenerate signals never throw and never duplicate a pick**
+- [x] **P1.T3: Determinism proofs** — covers: AC-1, AC-2
+  - [x] **P1.T3.1: Same date + signals → identical picks (stable within the day)**
+  - [x] **P1.T3.2: Next-day re-derivation under an injected date**
+
+**Result:** verified
+**Checkpoint:** e97b9daa
+**Evidence:** conductor/tracks/20261210-todays-picks/verification/phase-1.md
 
 <!--
 The primary appends after acceptance:

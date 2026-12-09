@@ -54,3 +54,11 @@ None. Only the two `Touches` files were changed; no file outside them was edited
 - Untried follows existing precedent (`prewarm.ts`, `replayVariety.ts`): missing/empty/unparseable `lastPlayedAt` counts as never played; non-finite/negative wins sanitize to 0.
 - Tests avoid wall-clock dependence per typescript style guide §6: fixed local `Date` instants are injected and `lastPlayedAt` stamps are derived from those same local dates, so the suite is timezone-independent.
 - One `gapOf` typecheck fix was needed (tuple index by `MasteryTier` union): resolved with literal threshold indexes per tier, no behavior change.
+
+## Primary verification
+
+- At: 2026-12-10 (primary, independent re-run after subagent report)
+- Command: `pnpm vitest run src/__tests__/game/hub/todaysPicks.test.ts && pnpm typecheck`
+- Result: exit 0 — 17/17 tests passed, `tsc --noEmit` (app + e2e) clean
+- Guard: `phase_guard.py --track 20261210-todays-picks --phase 1` → ok:true, clean tree, no state/secret violations, changed files exactly the two Touches files plus evidence
+- Head at verification: `940051981e2c3680fee4cb21102165620ebb50dd`; phase commits squashed by primary into `e97b9daa` ("feat(hub): derive today's picks deterministically from play signals (completed tasks P1.T1, P1.T2, P1.T3)"), tree content unchanged by the squash
