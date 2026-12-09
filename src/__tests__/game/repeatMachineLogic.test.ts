@@ -36,6 +36,7 @@ const roundFor = (target: TargetCount): RepeatRound => ({
   round: 0,
   target,
   actions: [...MOVE_ACTIONS],
+  action: "wave",
 });
 
 describe("target-count schedule", () => {
@@ -185,6 +186,25 @@ describe("seeded playthroughs", () => {
     for (const dealt of buildPlaythrough(0, constant)) {
       expect([...dealt.actions].sort()).toEqual([...MOVE_ACTIONS].sort());
       expect(isValidCount(dealt.target)).toBe(true);
+      expect(MOVE_ACTIONS).toContain(dealt.action);
+    }
+  });
+
+  it("deals actions in shuffled cycles of four across a playthrough", () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const dealt = buildPlaythrough(0, mulberry32(seed)).map((round) => round.action);
+      // The first cycle deals every move exactly once; the second cycle's
+      // two dealt actions are likewise distinct (seam repeats stay possible).
+      expect([...dealt.slice(0, 4)].sort()).toEqual([...MOVE_ACTIONS].sort());
+      expect(new Set(dealt.slice(4)).size).toBe(2);
+    }
+  });
+
+  it("deals a standalone round one of the palette actions", () => {
+    for (let seed = 1; seed <= 10; seed += 1) {
+      const round = buildRound(0, 0, mulberry32(seed));
+      expect(MOVE_ACTIONS).toContain(round.action);
+      expect([...round.actions].sort()).toEqual([...MOVE_ACTIONS].sort());
     }
   });
 
