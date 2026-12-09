@@ -14,15 +14,15 @@
 - **Covers:** FR-4 (art), FR-7 (art), NFR-3
 - **Touches:** `src/assets/svg/**`, `src/scenes/PreloadScene.ts`, asset/preload tests under `src/__tests__/**`
 - **Verification:** `npm test` (asset/preload tests green) and `npm run build`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Animal Trace new pair art** — covers: FR-4
-  - [ ] **P1.T1.1: Two new animal SVGs in `src/assets/svg/animals/` matching the current six's style**
-  - [ ] **P1.T1.2: Two matching food SVGs paired with the new animals**
-- [ ] **P1.T2: Color Match second-object textures** — covers: FR-7
-  - [ ] **P1.T2.1: At least four new object SVGs whose fill equals their colour's swatch fill**
-- [ ] **P1.T3: Preload wiring** — covers: FR-4, FR-7
-  - [ ] **P1.T3.1: Register the new textures in the existing art groups the two games load**
+- [x] **P1.T1: Animal Trace new pair art** — covers: FR-4
+  - [x] **P1.T1.1: Two new animal SVGs in `src/assets/svg/animals/` matching the current six's style**
+  - [x] **P1.T1.2: Two matching food SVGs paired with the new animals**
+- [x] **P1.T2: Color Match second-object textures** — covers: FR-7
+  - [x] **P1.T2.1: At least four new object SVGs whose fill equals their colour's swatch fill**
+- [x] **P1.T3: Preload wiring** — covers: FR-4, FR-7
+  - [x] **P1.T3.1: Register the new textures in the existing art groups the two games load**
 
 ## Phase 2: Programming generators
 
