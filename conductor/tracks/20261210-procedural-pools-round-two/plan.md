@@ -31,18 +31,18 @@
 - **Covers:** FR-1, FR-2, FR-3, AC-1, AC-2, AC-3, NFR-1, NFR-2
 - **Touches:** `src/game/robotPathLogic.ts`, `src/game/fixItMachineLogic.ts`, `src/game/repeatMachineLogic.ts`, `src/__tests__/game/robotPathLogic.test.ts`, `src/__tests__/game/fixItMachineLogic.test.ts`, `src/__tests__/game/repeatMachineLogic.test.ts`
 - **Verification:** `npm test`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Robot Path band-3 widening** — covers: FR-1
-  - [ ] **P2.T1.1: Rung 5 = 4–6 steps / 1 rock, rung 6 = 6–8 steps / 2 rocks; bands and positions unchanged**
-  - [ ] **P2.T1.2: Seeded tests: solution legality, step ranges, rock counts, 7–8-step reachability**
-- [ ] **P2.T2: Fix-It grammar generation** — covers: FR-2
-  - [ ] **P2.T2.1: Seeded distinct-toy deal and program sampling (lengths 3,3,4,4,5,5; distinct tools)**
-  - [ ] **P2.T2.2: Band-filtered wrong tool (outside program, bug index ≥ 1) with bounded retries**
-  - [ ] **P2.T2.3: Seeded invariant tests over many seeds, including same-seed reproducibility**
-- [ ] **P2.T3: Repeat Machine seeded action cycles** — covers: FR-3
-  - [ ] **P2.T3.1: Shuffled-cycle action dealing; count ladder and target rules unchanged**
-  - [ ] **P2.T3.2: Seeded tests for counts and cycle distinctness**
+- [x] **P2.T1: Robot Path band-3 widening** — covers: FR-1
+  - [x] **P2.T1.1: Rung 5 = 4–6 steps / 1 rock, rung 6 = 6–8 steps / 2 rocks; bands and positions unchanged**
+  - [x] **P2.T1.2: Seeded tests: solution legality, step ranges, rock counts, 7–8-step reachability**
+- [x] **P2.T2: Fix-It grammar generation** — covers: FR-2
+  - [x] **P2.T2.1: Seeded distinct-toy deal and program sampling (lengths 3,3,4,4,5,5; distinct tools)**
+  - [x] **P2.T2.2: Band-filtered wrong tool (outside program, bug index ≥ 1) with bounded retries**
+  - [x] **P2.T2.3: Seeded invariant tests over many seeds, including same-seed reproducibility**
+- [x] **P2.T3: Repeat Machine seeded action cycles** — covers: FR-3
+  - [x] **P2.T3.1: Shuffled-cycle action dealing; count ladder and target rules unchanged**
+  - [x] **P2.T3.2: Seeded tests for counts and cycle distinctness**
 
 ## Phase 3: Thin-pool expansions
 
