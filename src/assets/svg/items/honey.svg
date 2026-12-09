@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Honey dipper leaning out of the pot: wooden stick, grooved golden bulb. -->
+  <path d="M 356 84 L 312 196" fill="none" stroke="#2D3748" stroke-width="20" stroke-linecap="round"/>
+  <path d="M 356 84 L 312 196" fill="none" stroke="#A0522D" stroke-width="12" stroke-linecap="round"/>
+  <ellipse cx="304" cy="212" rx="30" ry="42" fill="#D69E2E" stroke="#2D3748" stroke-width="5" transform="rotate(24 304 212)"/>
+  <path d="M 282 196 Q 304 208 326 198" fill="none" stroke="#B7791F" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+  <path d="M 286 222 Q 306 234 328 224" fill="none" stroke="#B7791F" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- Terracotta pot -->
+  <path d="M 150 228 L 362 228 C 372 302 366 362 344 406 C 328 438 184 438 168 406 C 146 362 140 302 150 228 Z" fill="#C05621" stroke="#2D3748" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- Rim band -->
+  <rect x="136" y="196" width="240" height="46" rx="20" fill="#9C4221" stroke="#2D3748" stroke-width="6"/>
+
+  <!-- Golden honey surface with a drip running down the front -->
+  <ellipse cx="256" cy="206" rx="94" ry="27" fill="#ECC94B" stroke="#2D3748" stroke-width="4"/>
+  <path d="M 230 230 Q 230 300 214 332 Q 206 356 226 364 Q 252 374 262 350 Q 272 322 262 230 Z" fill="#ECC94B" stroke="#2D3748" stroke-width="4" stroke-linejoin="round"/>
+</svg>
