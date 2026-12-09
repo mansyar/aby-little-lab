@@ -70,8 +70,8 @@
 - **Covers:** FR-8, AC-5
 - **Touches:** `docs/PRD.md`, `docs/TDD.md`
 - **Verification:** `node scripts/validate-docs.js` and `npm test`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P4.T1: Sync game-section counts and generator contracts** — covers: FR-8
-  - [ ] **P4.T1.1: PRD §3.2, §3.6, §3.12, §3.15, §3.23, §3.24, Repeat Machine section**
-  - [ ] **P4.T1.2: TDD entries only where the old contracts are recorded there**
+- [x] **P4.T1: Sync game-section counts and generator contracts** — covers: FR-8
+  - [x] **P4.T1.1: PRD §3.2, §3.6, §3.12, §3.15, §3.23, §3.24, Repeat Machine section**
+  - [x] **P4.T1.2: TDD entries only where the old contracts are recorded there**
