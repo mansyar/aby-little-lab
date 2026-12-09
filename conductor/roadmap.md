@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 20 -->
+<!-- next-rm-id: 21 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -31,6 +31,7 @@
 | RM-17 | Add tiered mastery goals beyond the first-completion sticker | feature | medium | — | — | user |
 | RM-18 | Generate counting, comparison, and pattern pools procedurally within the texture budget | feature | medium | — | — | user |
 | RM-19 | Add a 'Today's picks' session ritual to the Hub | feature | low | — | — | user |
+| RM-20 | Make the test, e2e, and verification workflow fast and parallel-safe | chore | medium | — | — | user |
 
 ## Dropped
 
