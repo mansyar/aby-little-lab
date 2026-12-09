@@ -6,7 +6,7 @@
   "priority": "low",
   "depends_on": [],
   "created_at": "2026-12-08T18:30:26Z",
-  "updated_at": "2026-12-08T19:04:19Z",
+  "updated_at": "2026-12-09T01:35:57Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261209-sticker-album",
@@ -26,6 +26,6 @@
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-09T01:35:57Z",
+  "archive_path": "conductor/archive/20261209-sticker-album"
 }
