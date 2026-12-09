@@ -16,7 +16,7 @@ import preloadSceneSource from "../../../scenes/PreloadScene.ts?raw";
  * The boot shell ships the 64-key shell set and nothing else: no module of the
  * art registry, no SVG whose key belongs to a game group, no game-owned art
  * module. `storyOrderArt.test.ts` asserts the single-module case; this suite
- * states the rule for all 145 moved keys and for the Story Order panels.
+ * states the rule for all 153 moved keys and for the Story Order panels.
  *
  * The shell list is spelled out here rather than read from `PreloadScene`: a
  * scene that defines its own truth is exactly the failure this guard exists to
@@ -229,7 +229,7 @@ const groupKeyToFile = mergeKeys(ART_MODULES);
 /** The keys Story Order owns, and the file behind each one. */
 const storyKeyToFile = keyToSvgFile(STORY_ORDER_ART);
 
-/** Group keys only a game draws — the 151 group keys, minus the six avatars. */
+/** Group keys only a game draws — the 159 group keys, minus the six avatars. */
 const gameOnlyKeys: readonly string[] = [...groupKeyToFile.keys()].filter(
   (key) => !SHELL_KEYS.includes(key),
 );
@@ -275,13 +275,13 @@ describe("shell ownership", () => {
     expect(offending).toEqual([]);
   });
 
-  it("sees all 151 group keys, 145 of them game-only, and the 90 Story Order panels", () => {
+  it("sees all 159 group keys, 153 of them game-only, and the 90 Story Order panels", () => {
     // Non-vacuity: a scan that lost the registry, the SVG imports or the key
     // rows would find nothing to complain about, so the counts are asserted.
     // 131 prior group keys + 6 new shapes + 6 new cut-outs + 4 Shadow Match
-    // items + 4 shadows = 151; game-only 145; story panels 45 + 45 = 90.
-    expect(groupKeyToFile.size).toBe(151);
-    expect(gameOnlyKeys).toHaveLength(145);
+    // items + 4 shadows + 8 round-two textures = 159; game-only 153; story panels 45 + 45 = 90.
+    expect(groupKeyToFile.size).toBe(159);
+    expect(gameOnlyKeys).toHaveLength(153);
     expect(storyKeyToFile.size).toBe(90);
   });
 

@@ -51,6 +51,10 @@ export const SHAPES_KEYS: readonly ArtKeyDef[] = [
   ["shape_capsule", CARD],
   ["shape_sector", CARD],
   ["shape_parallelogram", CARD],
+  ["shape_balloon_red", CARD],
+  ["shape_cloud_blue", CARD],
+  ["shape_sun_yellow", CARD],
+  ["shape_leaf_green", CARD],
 ];
 
 export const CUTOUTS_KEYS: readonly ArtKeyDef[] = [
@@ -87,6 +91,8 @@ export const ANIMALS_KEYS: readonly ArtKeyDef[] = [
   ["animal_dog", CARD],
   ["animal_elephant", CARD],
   ["animal_pig", CARD],
+  ["animal_bear", CARD],
+  ["animal_mouse", CARD],
 ];
 
 export const FOOD_KEYS: readonly ArtKeyDef[] = [
@@ -96,6 +102,8 @@ export const FOOD_KEYS: readonly ArtKeyDef[] = [
   ["food_bone", CARD],
   ["food_peanut", CARD],
   ["food_apple", CARD],
+  ["food_honey", CARD],
+  ["food_cheese", CARD],
 ];
 
 export const ITEMS_KEYS: readonly ArtKeyDef[] = [

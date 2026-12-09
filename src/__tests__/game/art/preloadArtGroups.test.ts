@@ -131,7 +131,7 @@ describe("preloadArtGroups", () => {
     preloadArtGroups(asScene(scene), [shapes]);
 
     const keys = registeredKeys(scene);
-    expect(keys).toHaveLength(23);
+    expect(keys).toHaveLength(27);
     expect(keys).not.toContain("shape_circle");
   });
 
@@ -139,7 +139,7 @@ describe("preloadArtGroups", () => {
     const scene = createScene();
 
     preloadArtGroups(asScene(scene), [shapes]);
-    expect(scene.load.svg).toHaveBeenCalledTimes(24);
+    expect(scene.load.svg).toHaveBeenCalledTimes(28);
 
     // Simulate the loader delivering every file to the TextureManager.
     for (const key of registeredKeys(scene)) {
@@ -148,7 +148,7 @@ describe("preloadArtGroups", () => {
     }
 
     preloadArtGroups(asScene(scene), [shapes]);
-    expect(scene.load.svg).toHaveBeenCalledTimes(24);
+    expect(scene.load.svg).toHaveBeenCalledTimes(28);
   });
 
   it("registers a key once when two scenes queue it before the load completes", () => {
@@ -158,7 +158,7 @@ describe("preloadArtGroups", () => {
     preloadArtGroups(asScene(first), [shapes]);
     preloadArtGroups(asScene(second), [shapes]);
 
-    expect(first.load.svg).toHaveBeenCalledTimes(24);
+    expect(first.load.svg).toHaveBeenCalledTimes(28);
     expect(second.load.svg).toHaveBeenCalledTimes(0);
   });
 
@@ -172,7 +172,7 @@ describe("preloadArtGroups", () => {
     ).toBe(true);
     preloadArtGroups(asScene(game), [shapes]);
 
-    expect(registeredKeys(game)).toHaveLength(23);
+    expect(registeredKeys(game)).toHaveLength(27);
     expect(registeredKeys(game)).not.toContain("shape_circle");
     expect(registeredKeys(prewarm)).toEqual(["shape_circle"]);
   });
@@ -252,7 +252,7 @@ describe("preloadArtGroups", () => {
     preloadArtGroups(asScene(scene), [animals]);
     preloadArtGroups(asScene(scene), [animals, animals]);
 
-    expect(scene.load.svg).toHaveBeenCalledTimes(6);
+    expect(scene.load.svg).toHaveBeenCalledTimes(8);
   });
 
   it("releases in-flight keys when the owning scene shuts down, so the next scene can register them", () => {
@@ -260,14 +260,14 @@ describe("preloadArtGroups", () => {
     const second = createScene();
 
     preloadArtGroups(asScene(first), [shapes]);
-    expect(first.load.svg).toHaveBeenCalledTimes(24);
+    expect(first.load.svg).toHaveBeenCalledTimes(28);
 
     // A child taps Back before a single file lands: Phaser emits no
     // `loaderror` for those files, only the scene shutdown.
     first.events.emit("shutdown");
 
     preloadArtGroups(asScene(second), [shapes]);
-    expect(second.load.svg).toHaveBeenCalledTimes(24);
+    expect(second.load.svg).toHaveBeenCalledTimes(28);
   });
 
   it("keeps delivered art satisfied when the owning scene shuts down", () => {
@@ -283,9 +283,9 @@ describe("preloadArtGroups", () => {
 
     preloadArtGroups(asScene(second), [shapes]);
     const keys = registeredKeys(second);
-    // The 23 stranded keys come back; the delivered one stays in the shared
+    // The 27 stranded keys come back; the delivered one stays in the shared
     // TextureManager and must not be rasterized a second time.
-    expect(keys).toHaveLength(23);
+    expect(keys).toHaveLength(27);
     expect(keys).not.toContain("shape_circle");
   });
 

@@ -23,12 +23,12 @@ import { toDataUri } from "../../../utils/svgDataUri";
  * fails instead of quietly redefining the inventory.
  */
 const GROUP_INVENTORY: ReadonlyArray<readonly [ArtGroupId, number]> = [
-  ["shapes", 24],
+  ["shapes", 28],
   ["cutouts", 24],
   ["letters", 26],
   ["numerals", 10],
-  ["animals", 6],
-  ["food", 6],
+  ["animals", 8],
+  ["food", 8],
   ["items", 20],
   ["shadows", 12],
   ["toys", 7],
@@ -122,12 +122,13 @@ const SHELL_KEYS: readonly string[] = [
 ];
 
 /**
- * Every texture key the app can ask for today: 60 shell keys plus the 151
- * group keys (145 game-only after the six avatar overlaps; the group total is
- * 131 prior + 6 new shapes + 6 new cut-outs + 4 Shadow Match items + 4 shadows).
+ * Every texture key the app can ask for today: 60 shell keys plus the 159
+ * group keys (153 game-only after the six avatar overlaps; the group total is
+ * 131 prior + 6 new shapes + 6 new cut-outs + 4 Shadow Match items + 4 shadows
+ * + 8 round-two textures: 2 animals, 2 foods, 4 Color Match second objects).
  */
 
-const TOTAL_APP_ASSETS = 205;
+const TOTAL_APP_ASSETS = 213;
 
 const AVATAR_KEYS: readonly string[] = [
   "animal_cat",
@@ -194,7 +195,7 @@ describe("art group inventory", () => {
     expect(new Set(allGroupKeys).size).toBe(allGroupKeys.length);
   });
 
-  it("leaves exactly the 60 shell keys outside the groups, for 205 in total", () => {
+  it("leaves exactly the 60 shell keys outside the groups, for 213 in total", () => {
     const groupKeySet = new Set(allGroupKeys);
     const shellOverlaps = SHELL_KEYS.filter((key) => groupKeySet.has(key));
 
