@@ -108,12 +108,15 @@ function spyThroughRealStorage(): void {
   });
 }
 
+import { MASTERY_TIER_TINTS } from "../../game/hub/stickerShelf";
+import type { MasteryTier } from "../../game/masteryTiers";
 import { GameSceneBase } from "../../scenes/GameSceneBase";
 import {
   earnSticker,
   getProgress,
   hasSticker,
   recordGamePlay,
+  recordGameResult,
   updateSettings,
 } from "../../utils/storage";
 
@@ -158,8 +161,8 @@ class TestScene extends GameSceneBase {
     this.completeGame(gameId);
   }
 
-  testCreateStickerAnimation(stickerKey: string): void {
-    this.createStickerAnimation(stickerKey);
+  testCreateStickerAnimation(stickerKey: string, tier?: MasteryTier): void {
+    this.createStickerAnimation(stickerKey, tier);
   }
 
   testCreateSpokenInstruction(
@@ -480,6 +483,31 @@ describe("GameSceneBase scaffold", () => {
   });
 
   describe("completeGame", () => {
+    /** Seeds lifetime wins through the real storage writer (tier derives from wins). */
+    function seedWins(gameId: GameId, wins: number): void {
+      for (let i = 0; i < wins; i++) {
+        recordGameResult(gameId, 1, 0);
+      }
+    }
+
+    /** The mock image created for a sticker texture key, failing if absent. */
+    function stickerImageFor(scene: TestScene, key: string): Record<string, MockFn> {
+      const imageMock = getMockFn(scene.add.image);
+      const index = imageMock.mock.calls.findIndex((c) => c[2] === key);
+      expect(index).toBeGreaterThanOrEqual(0);
+      return imageMock.mock.results[index]?.value as Record<string, MockFn>;
+    }
+
+    /** The tier frame graphics (ring radius 142 = 256/2 + 14), failing if absent. */
+    function tierFrameFor(scene: TestScene): Record<string, MockFn> {
+      const graphicsMock = getMockFn(scene.add.graphics);
+      const frame = graphicsMock.mock.results
+        .map((r) => r.value as Record<string, MockFn>)
+        .find((g) => getMockFn(g.strokeCircle).mock.calls.some((c) => c[2] === 142));
+      if (!frame) throw new Error("tier frame graphics not created");
+      return frame;
+    }
+
     it("plays the win, cheers, celebrates, earns the sticker, and auto-returns with justEarned", () => {
       expect(hasSticker("more-less")).toBe(false);
       const scene = new TestScene();
@@ -524,6 +552,55 @@ describe("GameSceneBase scaffold", () => {
       const scene = new TestScene();
       scene.testCompleteGame("more-less");
 
+      expect(getMockFn(mockAudio.playWin)).toHaveBeenCalled();
+      expect(getMockFn(mockAudio.playSticker)).not.toHaveBeenCalled();
+      const imageMock = getMockFn(scene.add.image);
+      expect(imageMock.mock.calls.some((c) => c[2] === "sticker_more_less")).toBe(false);
+      fireAutoReturn(scene);
+      expect(getMockFn(scene.scene.start)).toHaveBeenCalledWith("Hub");
+    });
+
+    it("replays the sticker celebration with the tier-2 treatment when a win crosses to 5 wins", () => {
+      seedWins("more-less", 4);
+      earnSticker("more-less");
+      const scene = new TestScene();
+      scene.testCompleteGame("more-less");
+
+      expect(getProgress()["more-less"]?.wins).toBe(5);
+      expect(getMockFn(mockAudio.playSticker)).toHaveBeenCalledTimes(1);
+      const sticker = stickerImageFor(scene, "sticker_more_less");
+      expect(getMockFn(sticker.setTint)).toHaveBeenCalledWith(MASTERY_TIER_TINTS[2]);
+      const frame = tierFrameFor(scene);
+      expect(getMockFn(frame.strokeCircle)).toHaveBeenCalledWith(0, 0, 142);
+      expect(getMockFn(frame.fillCircle)).not.toHaveBeenCalled();
+      // A tier-up replay is not a first earn: the Hub gets no justEarned burst.
+      fireAutoReturn(scene);
+      expect(getMockFn(scene.scene.start)).toHaveBeenCalledWith("Hub");
+    });
+
+    it("replays with the tier-3 treatment (ring plus dots) when a win crosses to 15 wins", () => {
+      seedWins("more-less", 14);
+      earnSticker("more-less");
+      const scene = new TestScene();
+      scene.testCompleteGame("more-less");
+
+      expect(getProgress()["more-less"]?.wins).toBe(15);
+      expect(getMockFn(mockAudio.playSticker)).toHaveBeenCalledTimes(1);
+      const sticker = stickerImageFor(scene, "sticker_more_less");
+      expect(getMockFn(sticker.setTint)).toHaveBeenCalledWith(MASTERY_TIER_TINTS[3]);
+      const frame = tierFrameFor(scene);
+      expect(getMockFn(frame.fillCircle)).toHaveBeenCalledTimes(4);
+      fireAutoReturn(scene);
+      expect(getMockFn(scene.scene.start)).toHaveBeenCalledWith("Hub");
+    });
+
+    it("leaves a non-crossing win celebration unchanged (no sticker replay)", () => {
+      seedWins("more-less", 5);
+      earnSticker("more-less");
+      const scene = new TestScene();
+      scene.testCompleteGame("more-less");
+
+      expect(getProgress()["more-less"]?.wins).toBe(6);
       expect(getMockFn(mockAudio.playWin)).toHaveBeenCalled();
       expect(getMockFn(mockAudio.playSticker)).not.toHaveBeenCalled();
       const imageMock = getMockFn(scene.add.image);
@@ -872,6 +949,27 @@ describe("GameSceneBase scaffold", () => {
       expect(progress.wrong).toBe(1);
       expect(progress.wins).toBe(1);
       expect(progress.plays).toBe(1);
+    });
+
+    it("never celebrates a tier crossing for an abandoned session", () => {
+      // One win short of the tier-2 threshold: an abandoned session records
+      // no win, so no tier-up celebration can fire for it.
+      for (let i = 0; i < 4; i++) {
+        recordGameResult("shape-sorter", 1, 0);
+      }
+      earnSticker("shape-sorter");
+
+      const scene = new TestScene("ShapeSorter");
+      scene.init();
+      scene.testRecordCorrect();
+      const resultsBeforeShutdown = mockRecordGameResult.mock.calls.length;
+      mockAudio.playSticker.mockClear();
+
+      scene.events.emit("shutdown");
+
+      expect(getProgress()["shape-sorter"]?.wins).toBe(4);
+      expect(mockRecordGameResult.mock.calls.length).toBe(resultsBeforeShutdown);
+      expect(getMockFn(mockAudio.playSticker)).not.toHaveBeenCalled();
     });
 
     it("zeroes the session counters so the next visit reports only its own taps", () => {

@@ -277,13 +277,39 @@ export function shelfMasteryTier(gameId: (typeof GAME_TILES)[number]["gameId"], 
 }
 
 /** Minimal graphics surface the tier frame draws on. */
-interface TierFrameGraphics {
+export interface TierFrameGraphics {
   lineStyle(width: number, color: number, alpha: number): unknown;
   strokeCircle(x: number, y: number, radius: number): unknown;
   fillStyle(color: number, alpha: number): unknown;
   fillCircle(x: number, y: number, radius: number): unknown;
   setPosition(x: number, y: number): unknown;
   setDepth(depth: number): unknown;
+}
+
+/**
+ * Draws the tier frame geometry — the gold ring at the plaque edge, plus the
+ * four side dots for tier 3 — on a graphics surface around (0, 0). Shared by
+ * the shelf plaque and the session-end celebration replay so both surfaces
+ * frame a tier-up the same way; the caller positions the graphics.
+ */
+export function drawTierFrameOnGraphics(
+  graphics: TierFrameGraphics,
+  shelfSize: number,
+  tier: MasteryTier,
+): void {
+  graphics.lineStyle(Math.max(2, Math.round(shelfSize / 11)), MASTERY_TIER_FRAME_COLOR, 0.95);
+  graphics.strokeCircle(0, 0, shelfSize / 2 + MASTERY_TIER_FRAME_PADDING);
+  if (tier === 3) {
+    graphics.fillStyle(MASTERY_TIER_FRAME_COLOR, 1);
+    const sideX = shelfSize / 2 + 6;
+    const sideY = shelfSize / 4;
+    const dotRadius = Math.max(2, shelfSize / 10);
+    for (const signX of [-1, 1]) {
+      for (const signY of [-1, 1]) {
+        graphics.fillCircle(signX * sideX, signY * sideY, dotRadius);
+      }
+    }
+  }
 }
 
 /**
@@ -302,19 +328,7 @@ export function drawTierFrame(
   tier: MasteryTier,
 ): Phaser.GameObjects.Graphics {
   const graphics = grid.deps.scene.add.graphics() as Phaser.GameObjects.Graphics & TierFrameGraphics;
-  graphics.lineStyle(Math.max(2, Math.round(shelfSize / 11)), MASTERY_TIER_FRAME_COLOR, 0.95);
-  graphics.strokeCircle(0, 0, shelfSize / 2 + MASTERY_TIER_FRAME_PADDING);
-  if (tier === 3) {
-    graphics.fillStyle(MASTERY_TIER_FRAME_COLOR, 1);
-    const sideX = shelfSize / 2 + 6;
-    const sideY = shelfSize / 4;
-    const dotRadius = Math.max(2, shelfSize / 10);
-    for (const signX of [-1, 1]) {
-      for (const signY of [-1, 1]) {
-        graphics.fillCircle(signX * sideX, signY * sideY, dotRadius);
-      }
-    }
-  }
+  drawTierFrameOnGraphics(graphics, shelfSize, tier);
   graphics.setPosition(x, y);
   graphics.setDepth(1);
   grid.emptySlotGraphics.push(graphics);
