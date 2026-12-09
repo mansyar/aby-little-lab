@@ -295,6 +295,15 @@ describe("Settings parent guide card", () => {
     expect(dismiss.destroy).toHaveBeenCalled();
   });
 
+  it("draws no guide button in Settings, so the header Help control stays reachable", () => {
+    const scene = createScene();
+
+    new SettingsPanel(scene as never);
+
+    expect(drawnTexts(scene)).toContain(GESTURE_LINE);
+    expect(drawnTexts(scene)).not.toContain("Open parent guide");
+  });
+
   it("unsubscribes the live voice listener when the panel closes", () => {
     const scene = createScene();
     const panel = new SettingsPanel(scene as never);

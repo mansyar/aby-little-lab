@@ -104,11 +104,19 @@ export class HelpOverlay {
     this.deps = deps;
   }
 
-  /** Opens the overlay, or resets an open one to the topic menu. */
-  open(): void {
+  /**
+   * Opens the overlay on the topic menu, or directly on `topicId` when given
+   * (the parent guide's deep-link). An unknown id falls back to the menu, and
+   * no argument keeps the original behaviour exactly.
+   */
+  open(topicId?: HelpTopicId): void {
     this.close();
-    this.screen = "topics";
-    this.topicIndex = -1;
+    const index =
+      topicId === undefined ? -1 : HELP_TOPICS.findIndex((topic) => topic.id === topicId);
+    if (index >= 0) {
+      this.screen = "topic";
+      this.topicIndex = index;
+    }
     this.render();
   }
 

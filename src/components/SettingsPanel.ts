@@ -21,6 +21,7 @@ import { ParentGuideCard } from "./ParentGuideCard";
 import { BackupPanel } from "./settings/BackupPanel";
 import { HelpButton } from "./settings/HelpButton";
 import { HelpOverlay } from "./settings/HelpOverlay";
+import type { HelpTopicId } from "./settings/helpContent";
 import { InstallRow } from "./settings/InstallRow";
 import { ProfilesOverlay } from "./settings/ProfilesOverlay";
 import { ProgressOverlay } from "./settings/ProgressOverlay";
@@ -304,6 +305,9 @@ export class SettingsPanel {
       width: 440,
       voiceStatus: getVoiceAvailability(),
       selectedVoiceLabel: this.selectedVoiceLabel(),
+      // No guide button here: the panel is non-interactive so taps pass
+      // through, but an interactive guide would sit over the header Help
+      // control near the top. The Hub card carries the guide button (AC-6).
       onDismiss: () => {
         try {
           markParentGuideSeen();
@@ -336,6 +340,11 @@ export class SettingsPanel {
     } catch {
       return undefined;
     }
+  }
+
+  /** Opens Help, optionally straight on a topic (the parent-guide deep-link). */
+  openHelp(topicId?: HelpTopicId): void {
+    this.helpOverlay.open(topicId);
   }
 
   /** Destroys the modal, the install overlay, and all display objects. */
