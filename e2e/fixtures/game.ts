@@ -14,7 +14,15 @@ import type {
   E2ERoundTarget,
   E2ESettingsState,
 } from "../../src/game/e2eBridge";
-import { dragCanvas, type GamePoint, holdCanvasUntil, tapCanvas } from "./canvas";
+import {
+  canvasBox,
+  dragCanvas,
+  type GamePoint,
+  holdCanvasUntil,
+  tapCanvas,
+  toPagePoint,
+} from "./canvas";
+import { readStoredV2, STORAGE_KEY } from "./shell";
 
 /**
  * Journey primitives: open the hub, launch a game by registry index, read what
@@ -561,4 +569,133 @@ export async function returnToHub(page: Page): Promise<void> {
 /** Taps a published target's centre. */
 export async function tapTarget(page: Page, target: E2ERoundTarget): Promise<void> {
   await tapCanvas(page, target);
+}
+
+/**
+ * Seeds one profile that has already earned `gameId`'s sticker and won it
+ * `wins` times, through the real v2 payload the app boots from.
+ *
+ * The seed goes in before the first navigation (`addInitScript`), so the
+ * derivation under test — lifetime wins in, shelf tier out — runs on the
+ * app's own load path exactly as it would for a returning player. Day keys
+ * and timestamps are computed in the page from the local clock: a literal
+ * `YYYY-MM-DD` for "today" would stop meaning today tomorrow.
+ */
+export async function seedWinsProfile(page: Page, gameId: string, wins: number): Promise<void> {
+  await page.addInitScript(
+    ({ key, id, winCount }: { key: string; id: string; winCount: number }) => {
+      const dayKey = (offset: number): string => {
+        const now = new Date();
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+        const month = String(day.getMonth() + 1).padStart(2, "0");
+        const date = String(day.getDate()).padStart(2, "0");
+        return `${day.getFullYear()}-${month}-${date}`;
+      };
+      const at = (offset: number, hour: number): string => {
+        const now = new Date();
+        return new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate() + offset,
+          hour,
+        ).toISOString();
+      };
+      const payload = {
+        schemaVersion: 1,
+        activeProfileId: "p1",
+        profiles: [
+          {
+            id: "p1",
+            avatarId: "cat",
+            createdAt: at(-30, 9),
+            stickers: { [id]: { earned: true, earnedAt: at(-12, 10) } },
+            playTime: { limitMinutes: null, usedMinutes: 0, lastUsedDate: dayKey(0) },
+            progress: {
+              [id]: {
+                plays: winCount,
+                wins: winCount,
+                correct: winCount * 9,
+                wrong: winCount,
+                lastPlayedAt: at(0, 10),
+                recent: [],
+              },
+            },
+            activity: [{ day: dayKey(0), plays: winCount }],
+            insights: {
+              currentStreakDays: 1,
+              bestStreakDays: 1,
+              lastStreakDay: dayKey(0),
+              limitHitDays: 0,
+              lastLimitHitDay: dayKey(-30),
+            },
+          },
+        ],
+        settings: {},
+      };
+      try {
+        window.localStorage.setItem(key, JSON.stringify(payload));
+      } catch {
+        // An opaque origin has no storage to seed; the app then boots its
+        // defaults, and the journey's first assertion fails loudly rather
+        // than here.
+      }
+    },
+    { key: STORAGE_KEY, id: gameId, winCount: wins },
+  );
+}
+
+/** The stored lifetime win count for one game, or null before any save. */
+export async function storedWins(page: Page, gameId: string): Promise<number | null> {
+  const stored = await readStoredV2(page);
+  const profiles = stored?.profiles;
+  if (!Array.isArray(profiles) || profiles.length === 0) return null;
+  const profile = profiles[0];
+  if (typeof profile !== "object" || profile === null) return null;
+  const progress = (profile as Record<string, unknown>).progress;
+  if (typeof progress !== "object" || progress === null) return null;
+  const game = (progress as Record<string, unknown>)[gameId];
+  if (typeof game !== "object" || game === null) return null;
+  const wins = (game as Record<string, unknown>).wins;
+  return typeof wins === "number" ? wins : null;
+}
+
+/**
+ * The share of the given game-space points whose screenshot pixel reads as
+ * the mastery frame's gold (`0xffc93c` over the page's cream ground).
+ *
+ * Tier treatment is deliberately wordless on the child-facing canvas, so the
+ * shelf ring and the celebration frame have no text or bridge signal to
+ * assert on — the pixels are the behaviour. A point counts as gold when it
+ * is warm and saturated (red well above blue), which is what antialiased
+ * gold over cream or pastel tiles compresses to; the journey polls a
+ * fraction rather than a single pixel because frames antialias and tiles
+ * breathe. The screenshot is decoded in the page, where the same canvas
+ * that rendered the game can read it back.
+ */
+export async function goldSampleFraction(page: Page, points: GamePoint[]): Promise<number> {
+  const shot = await page.screenshot();
+  const box = await canvasBox(page);
+  const pagePoints = points.map((point) => toPagePoint(box, point));
+  return page.evaluate(
+    async ({ image, samples }: { image: string; samples: GamePoint[] }) => {
+      const img = new Image();
+      img.src = image;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d");
+      if (!ctx || samples.length === 0) return 0;
+      ctx.drawImage(img, 0, 0);
+      let gold = 0;
+      for (const sample of samples) {
+        const x = Math.min(canvas.width - 1, Math.max(0, Math.round(sample.x)));
+        const y = Math.min(canvas.height - 1, Math.max(0, Math.round(sample.y)));
+        const [r, g, b] = ctx.getImageData(x, y, 1, 1).data;
+        if (r > 170 && g > 100 && b < 185 && r - b > 55) gold += 1;
+      }
+      return gold / samples.length;
+    },
+    { image: `data:image/png;base64,${shot.toString("base64")}`, samples: pagePoints },
+  );
 }
