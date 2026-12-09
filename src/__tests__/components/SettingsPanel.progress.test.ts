@@ -157,7 +157,7 @@ describe("SettingsPanel progress report", () => {
     triggerPointerdown(findTextByLabel(scene, "Progress") as MockGameObject);
     triggerPointerdown(findTextByLabel(scene, "›") as MockGameObject);
 
-    expect(findTextByLabel(scene, "1 plays · 75% · Today · band 0")).toBeDefined();
+    expect(findTextByLabel(scene, "1 plays · 75% · Today · band 0 · first win")).toBeDefined();
     expect(findTextByLabel(scene, "1 plays · — · Today · band 0")).toBeDefined();
     expect(findTextByLabel(scene, "Last 7 days · 2 plays")).toBeDefined();
   });

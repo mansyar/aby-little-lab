@@ -7,8 +7,9 @@ vi.mock("phaser", async () => {
   return createPhaserModuleMock().module;
 });
 
+import { MASTERY_TIER_TINTS } from "../../game/hub/stickerShelf";
 import { HubGrid, type HubGridDeps } from "../../game/hubGrid";
-import { earnSticker } from "../../utils/storage";
+import { earnSticker, recordGameResult } from "../../utils/storage";
 import { textureSizeFor } from "../../utils/textureTiers";
 
 /** Count rectangles of a given size in the mock registry. */
@@ -39,6 +40,18 @@ function fireSceneInput(scene: MockScene, event: string, pointer: { x: number; y
   for (const fn of scene.sceneInputHandlers[event] ?? []) {
     (fn as unknown as (p: { x: number; y: number }) => void)(pointer);
   }
+}
+
+/** Seeds `wins` completed sessions for a game through the real storage path. */
+function seedWins(gameId: Parameters<typeof recordGameResult>[0], wins: number): void {
+  for (let i = 0; i < wins; i += 1) recordGameResult(gameId, 1, 0);
+}
+
+/** Graphics objects that drew a tier frame (a stroked circle, not a dashed slot). */
+function tierFrameGraphics(): MockObject[] {
+  return mockRegistry.filter(
+    (obj) => obj.kind === "graphics" && (obj.strokeCircle as MockFn).mock.calls.length > 0,
+  );
 }
 
 function makeDeps(overrides: Partial<HubGridDeps> = {}): {
@@ -161,6 +174,78 @@ describe("HubGrid — classic wide 6-column/5-row board", () => {
     expect(grid.spotlightGraphics).toHaveLength(1);
     expect(grid.spotlightGraphics[0].strokeCircle).toHaveBeenCalledWith(0, 0, 16);
     expect(grid.spotlightGraphics[0].strokeCircle).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders the four mastery tiers textlessly: dashed slot, plain sticker, tinted ring, tinted ring with dots", () => {
+    seedWins("shape-sorter", 15);
+    seedWins("color-match", 5);
+    earnSticker("how-many");
+    const { deps } = makeDeps();
+    const grid = new HubGrid(deps);
+    grid.buildWideGrid();
+
+    const stickerFor = (key: string): MockObject => {
+      const sticker = mockRegistry.find((obj) => obj.kind === "image" && obj.args?.[2] === key);
+      if (!sticker) throw new Error(`${key} thumbnail not created`);
+      return sticker;
+    };
+    const tier3 = stickerFor("sticker_shape_sorter");
+    const tier2 = stickerFor("sticker_color_match");
+    const tier1 = stickerFor("sticker_how_many");
+    expect(tier3.setTint).toHaveBeenCalledWith(MASTERY_TIER_TINTS[3]);
+    expect(tier2.setTint).toHaveBeenCalledWith(MASTERY_TIER_TINTS[2]);
+    expect(tier1.setTint).not.toHaveBeenCalled();
+
+    // Two tier frames (tiers 2 and 3) around the 22px plaque: radius 11 + 2px padding.
+    const frames = tierFrameGraphics();
+    expect(frames).toHaveLength(2);
+    for (const frame of frames) {
+      expect(frame.strokeCircle).toHaveBeenCalledWith(0, 0, 13);
+    }
+    // Only the tier-3 frame carries the four corner dots.
+    const withDots = frames.filter((f) => (f.fillCircle as MockFn).mock.calls.length === 4);
+    const withoutDots = frames.filter((f) => (f.fillCircle as MockFn).mock.calls.length === 0);
+    expect(withDots).toHaveLength(1);
+    expect(withoutDots).toHaveLength(1);
+
+    // Tier 0 stays a dashed slot: 22 unearned games remain dashed.
+    const slotGraphics = mockRegistry.filter(
+      (obj) => obj.kind === "graphics" && (obj.arc as MockFn).mock.calls.length === 10,
+    );
+    expect(slotGraphics).toHaveLength(22);
+
+    // Textless: no shelf text names a tier or a win count.
+    for (const obj of mockRegistry.filter((o) => o.kind === "text")) {
+      const text = obj.args?.[2];
+      if (typeof text === "string") expect(text).not.toMatch(/tier|wins/i);
+    }
+  });
+
+  it("derives a tier-3 shelf sticker from wins alone, without a stored sticker", () => {
+    seedWins("shape-sorter", 15);
+    const { deps } = makeDeps();
+    const grid = new HubGrid(deps);
+    grid.buildWideGrid();
+
+    const sticker = mockRegistry.find(
+      (obj) => obj.kind === "image" && obj.args?.[2] === "sticker_shape_sorter",
+    );
+    expect(sticker).toBeDefined();
+    expect(sticker?.setTint).toHaveBeenCalledWith(MASTERY_TIER_TINTS[3]);
+    expect(tierFrameGraphics()).toHaveLength(1);
+  });
+
+  it("destroys tier frames with the shelf on rerender", () => {
+    seedWins("shape-sorter", 15);
+    const { deps } = makeDeps();
+    const grid = new HubGrid(deps);
+    grid.buildWideGrid();
+    const frames = tierFrameGraphics();
+    expect(frames).toHaveLength(1);
+
+    grid.rerenderStickerShelf();
+
+    expect(frames[0].destroy).toHaveBeenCalled();
   });
 
   it("keeps the earned sticker below the tile label and above the tile's bottom edge", () => {

@@ -287,11 +287,12 @@ export class ProgressOverlay {
         .setOrigin(0, 0.5);
       this.deps.overlayObjects.push(name);
 
+      const masteryWords = summary.masteryWords[row.gameId];
       const stats = scene.add
         .text(
           centerX - 158,
           y + 26,
-          `${game.plays} plays · ${formatAccuracyPercent(game)} · ${probesText(game)}${relativeLastPlayed(game.lastPlayedAt)}${bandLabel(shift)}`,
+          `${game.plays} plays · ${formatAccuracyPercent(game)} · ${probesText(game)}${relativeLastPlayed(game.lastPlayedAt)}${bandLabel(shift)}${masteryWords ? ` · ${masteryWords}` : ""}`,
           textStyle({
             color: PRIMARY_COLOR,
             fontSize: "26px",

@@ -1,6 +1,7 @@
 import type { GameId, Profile, ProfileInsights } from "../types";
 import { GAME_REGISTRY } from "./gameRegistry";
 import { normalizeInsights } from "./insightsLogic";
+import { MASTERY_TIER_THRESHOLDS, type MasteryTier, tierOf } from "./masteryTiers";
 import { normalizePlayTime, todayKey } from "./playTimeLogic";
 import { ACTIVITY_DAYS, normalizeProgressMap, pruneActivity } from "./progressLogic";
 
@@ -25,6 +26,25 @@ import { ACTIVITY_DAYS, normalizeProgressMap, pruneActivity } from "./progressLo
  * ranking, few enough that a preschooler reaches it within a session or two.
  */
 export const MIN_SUMMARY_TAPS = 10;
+
+/**
+ * Parent-facing words for each mastery tier, in the grown-up register the
+ * Progress overlay speaks. Tier 0 has no words (null): a game with no win
+ * yet gets no mastery claim at all. The win counts in the tier-2/3 phrases
+ * are the tier thresholds themselves, so the words can never drift from the
+ * tiers the shelf and celebration celebrate.
+ */
+export const MASTERY_TIER_WORDS: Readonly<Record<MasteryTier, string | null>> = {
+  0: null,
+  1: "first win",
+  2: `${MASTERY_TIER_THRESHOLDS[1]} wins: getting steady`,
+  3: `${MASTERY_TIER_THRESHOLDS[2]} wins: a true master of this game`,
+};
+
+/** The parent-facing mastery words for a lifetime win count, or null at tier 0. */
+export function masteryWordsForWins(wins: number): string | null {
+  return MASTERY_TIER_WORDS[tierOf(wins)];
+}
 
 /** One game's standing in the accuracy comparison. */
 export interface GameSummary {
@@ -60,6 +80,12 @@ export interface InsightsSummary {
     limitHitDays: number;
     hasLimit: boolean;
   };
+  /**
+   * Parent-facing mastery words per game, keyed by game id. Only games at
+   * tier 1 or above appear; a game with no win yet is absent rather than
+   * carrying empty words.
+   */
+  masteryWords: Readonly<Partial<Record<GameId, string>>>;
 }
 
 /**
@@ -186,10 +212,15 @@ export function summariseInsights(profile: Profile, now: Date = new Date()): Ins
   let plays = 0;
   let correct = 0;
   let wrong = 0;
+  const masteryWords: Partial<Record<GameId, string>> = {};
   const ranked: Array<{ summary: GameSummary; ratio: number }> = [];
 
   for (const { gameId } of GAME_REGISTRY) {
     const game = progress[gameId];
+    const words = masteryWordsForWins(game.wins);
+    if (words !== null) {
+      masteryWords[gameId] = words;
+    }
     completions += game.wins;
     plays += game.plays;
     correct += game.correct;
@@ -275,5 +306,6 @@ export function summariseInsights(profile: Profile, now: Date = new Date()): Ins
     activity,
     accuracy,
     routine,
+    masteryWords,
   };
 }

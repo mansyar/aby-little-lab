@@ -11,6 +11,8 @@ import type { SpeakerButton } from "../components/SpeakerButton";
 import { preloadArtGroups } from "../game/art/registry";
 import type { ArtGroup } from "../game/art/types";
 import { GAME_REGISTRY, stickerKeyForGame } from "../game/gameRegistry";
+import { drawTierFrameOnGraphics, MASTERY_TIER_TINTS } from "../game/hub/stickerShelf";
+import { crossedTier, type MasteryTier } from "../game/masteryTiers";
 import type { Rng } from "../game/random";
 import type { GameId } from "../types";
 import { createWinCelebration } from "../utils/completionEffect";
@@ -20,6 +22,7 @@ import { transitionToScene } from "../utils/sceneTransitions";
 import { speakSentence } from "../utils/speech";
 import {
   earnSticker,
+  getProgress,
   getSettings,
   hasSticker,
   recordGameResult,
@@ -257,10 +260,21 @@ export function reactMiss(
   });
 }
 
+/**
+ * Extra plaque radius (px) the celebration tier frame leaves around the
+ * displayed sticker, so the ring clears the sticker art at celebration size.
+ */
+const TIER_CELEBRATION_FRAME_GAP = 12;
+
 /** Handles game completion: celebration, sticker and the auto-return to Hub. */
 export function completeGame(v: GameSceneViewState, gameId: GameId): void {
   v.inputLocked = true;
+  // The tier crossing is read off the wins around this recorded session: the
+  // first completion keeps today's earn path, while a win that crosses into
+  // tier 2 or 3 replays the sticker celebration with that tier's treatment.
+  const winsBefore = getProgress()[gameId]?.wins ?? 0;
   recordGameResult(gameId, v.sessionCorrect, v.sessionWrong, v.sessionProbes);
+  const crossed = crossedTier(winsBefore, getProgress()[gameId]?.wins ?? winsBefore);
   v.sessionCorrect = 0;
   v.sessionWrong = 0;
   v.sessionProbes = 0;
@@ -276,7 +290,12 @@ export function completeGame(v: GameSceneViewState, gameId: GameId): void {
   if (earnedNow) {
     earnSticker(gameId);
     v.audioManager.playSticker();
-    createStickerAnimation(v, stickerKeyForGame(gameId));
+    createStickerAnimation(v, stickerKeyForGame(gameId), crossed ?? undefined);
+  } else if (crossed !== null && crossed >= 2) {
+    // A tier-up replay, not a first earn: the sticker celebration runs again
+    // with the new tier's treatment, but the Hub gets no justEarned burst.
+    v.audioManager.playSticker();
+    createStickerAnimation(v, stickerKeyForGame(gameId), crossed);
   }
 
   v.time.delayedCall(v.AUTO_RETURN_DELAY, () => {
@@ -288,11 +307,28 @@ export function completeGame(v: GameSceneViewState, gameId: GameId): void {
   });
 }
 
-/** Shows a sticker unlock animation at the center of the screen. */
-export function createStickerAnimation(v: GameSceneViewState, stickerKey: string): void {
+/**
+ * Shows a sticker unlock animation at the center of the screen. A tier of 2
+ * or 3 dresses the sticker in that tier's shelf treatment — gold tint and
+ * frame ring, plus the four side dots at tier 3; tier 1 and below leave the
+ * sticker exactly as of the first-completion reveal.
+ */
+export function createStickerAnimation(
+  v: GameSceneViewState,
+  stickerKey: string,
+  tier?: MasteryTier,
+): void {
   const stickerImage = v.add
     .image(v.cameras.main.centerX, v.cameras.main.centerY, stickerKey)
     .setScale(0);
+
+  if (tier !== undefined && tier >= 2) {
+    stickerImage.setTint(MASTERY_TIER_TINTS[tier]);
+    const frameSize = v.STICKER_DISPLAY_SIZE + TIER_CELEBRATION_FRAME_GAP * 2;
+    const frame = v.add.graphics();
+    drawTierFrameOnGraphics(frame, frameSize, tier);
+    frame.setPosition(v.cameras.main.centerX, v.cameras.main.centerY);
+  }
 
   v.tweens.add({
     targets: stickerImage,

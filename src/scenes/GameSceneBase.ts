@@ -9,6 +9,7 @@ import type { SpeakerButton } from "../components/SpeakerButton";
 import type { ArtGroup } from "../game/art/types";
 import type { E2ERoundGeometry } from "../game/e2eBridge";
 import { stickerKeyForGame } from "../game/gameRegistry";
+import type { MasteryTier } from "../game/masteryTiers";
 import type { Rng } from "../game/random";
 import type { GameId } from "../types";
 import {
@@ -223,8 +224,8 @@ export abstract class GameSceneBase extends Phaser.Scene {
     completeGameView(this.sceneView, gameId);
   }
 
-  protected createStickerAnimation(stickerKey: string): void {
-    createStickerAnimationView(this.sceneView, stickerKey);
+  protected createStickerAnimation(stickerKey: string, tier?: MasteryTier): void {
+    createStickerAnimationView(this.sceneView, stickerKey, tier);
   }
 
   protected registerShutdownCleanup(): void {

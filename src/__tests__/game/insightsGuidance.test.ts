@@ -8,6 +8,8 @@ import {
   GUIDANCE_RARELY_FINISHED_MIN_PLAYS,
   GUIDANCE_STALE_AFTER_DAYS,
 } from "../../game/insightsGuidance";
+import { MASTERY_TIER_WORDS, masteryWordsForWins } from "../../game/insightsSummary";
+import { MASTERY_TIER_THRESHOLDS } from "../../game/masteryTiers";
 import { createDefaultProgressMap } from "../../game/progressLogic";
 import type { GameId, GameProgress } from "../../types";
 import { GAME_IDS } from "../../types";
@@ -847,5 +849,23 @@ describe("deriveInsightsGuidance — malformed records, purity, and totality (AC
     ];
 
     for (const line of lines) expect(line).not.toMatch(/avoided|weak|behind|failing/i);
+  });
+});
+
+describe("mastery words for parents", () => {
+  it("labels each tier in grown-up words, with no claim below the first win", () => {
+    expect(masteryWordsForWins(0)).toBeNull();
+    expect(masteryWordsForWins(1)).toBe("first win");
+    expect(masteryWordsForWins(4)).toBe("first win");
+    expect(masteryWordsForWins(5)).toBe("5 wins: getting steady");
+    expect(masteryWordsForWins(14)).toBe("5 wins: getting steady");
+    expect(masteryWordsForWins(15)).toBe("15 wins: a true master of this game");
+    expect(masteryWordsForWins(99)).toBe("15 wins: a true master of this game");
+  });
+
+  it("names the tier thresholds themselves, so the words cannot drift from the tiers", () => {
+    expect(MASTERY_TIER_WORDS[2]).toContain(`${MASTERY_TIER_THRESHOLDS[1]} wins`);
+    expect(MASTERY_TIER_WORDS[3]).toContain(`${MASTERY_TIER_THRESHOLDS[2]} wins`);
+    expect(MASTERY_TIER_WORDS[0]).toBeNull();
   });
 });

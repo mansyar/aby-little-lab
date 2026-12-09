@@ -567,6 +567,35 @@ describe("ProgressOverlay", () => {
     expect(lines.every((text) => text.includes("band 0"))).toBe(true);
   });
 
+  it("labels mastery tiers in words on the per-game stats lines", () => {
+    // Lifetime wins seed the tiers: shape-sorter reaches tier 3, animal-trace
+    // tier 2, color-match tier 1; every other game stays untried at tier 0.
+    for (let i = 0; i < 15; i++) {
+      recordGameResult("shape-sorter", 1, 0);
+    }
+    for (let i = 0; i < 5; i++) {
+      recordGameResult("animal-trace", 1, 0);
+    }
+    recordGameResult("color-match", 1, 0);
+
+    const scene = new MockScene();
+    const overlay = new ProgressOverlay({
+      scene: scene as never,
+      overlayObjects: [] as never,
+    });
+    overlay.open();
+
+    const lines = collectStatsLines();
+    expect(
+      lines.filter((text) => text.includes("15 wins: a true master of this game")),
+    ).toHaveLength(1);
+    expect(lines.filter((text) => text.includes("5 wins: getting steady"))).toHaveLength(1);
+    expect(lines.filter((text) => text.includes("· first win"))).toHaveLength(1);
+    // Only the tier-2 and tier-3 phrases carry a "wins:" count; untried
+    // games carry no mastery words at all.
+    expect(lines.filter((text) => text.includes("wins:"))).toHaveLength(2);
+  });
+
   it("derives the band from the viewed profile, not the active one", () => {
     // p1 (active initially): shape-sorter would read +1.
     recordGameResult("shape-sorter", 10, 0);

@@ -18,6 +18,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-17 | Add tiered mastery goals beyond the first-completion sticker | feature | medium | — | 20261209-tiered-mastery-goals | user |
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
@@ -28,7 +29,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-17 | Add tiered mastery goals beyond the first-completion sticker | feature | medium | — | — | user |
 | RM-18 | Generate counting, comparison, and pattern pools procedurally within the texture budget | feature | medium | — | — | user |
 | RM-19 | Add a 'Today's picks' session ritual to the Hub | feature | low | — | — | user |
 

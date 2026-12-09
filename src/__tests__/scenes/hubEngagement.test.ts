@@ -89,11 +89,12 @@ vi.mock("../../scenes/sceneRegistry", async () => {
   };
 });
 
+import { MASTERY_TIER_TINTS } from "../../game/hub/stickerShelf";
 import { GAME_TILES } from "../../game/hubTiles";
 import { HubScene } from "../../scenes/HubScene";
 import { MusicalMemoryScene } from "../../scenes/MusicalMemoryScene";
 import type { GameId } from "../../types";
-import { earnSticker, resetProgress } from "../../utils/storage";
+import { earnSticker, recordGameResult, resetProgress } from "../../utils/storage";
 
 /** Read-only probe for the scene's in-memory visit state (Phase 2). */
 interface ReplayProbe {
@@ -435,6 +436,36 @@ describe("Hub engagement sticker shelf", () => {
     for (const slot of slots) {
       expect(getMockFn(slot.setInteractive)).not.toHaveBeenCalled();
       expect(getMockFn(slot.arc).mock.calls.length).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it("renders four mastery states across games: dashed, plain, gold-ringed, gold-ringed with dots (textless)", () => {
+    const seedWins = (gameId: GameId, wins: number): void => {
+      for (let i = 0; i < wins; i += 1) recordGameResult(gameId, 1, 0);
+    };
+    seedWins("shape-sorter", 15);
+    seedWins("color-match", 5);
+    earnSticker("how-many");
+
+    const scene = new HubScene();
+    scene.create();
+
+    const byKey = new Map(getStickerImages(scene).map((s) => [s.key, s.obj]));
+    expect(byKey.size).toBe(3);
+    expect(getMockFn(byKey.get("sticker_shape_sorter")?.setTint)).toHaveBeenCalledWith(
+      MASTERY_TIER_TINTS[3],
+    );
+    expect(getMockFn(byKey.get("sticker_color_match")?.setTint)).toHaveBeenCalledWith(
+      MASTERY_TIER_TINTS[2],
+    );
+    expect(getMockFn(byKey.get("sticker_how_many")?.setTint)).not.toHaveBeenCalled();
+    // The other 22 games keep dashed empty slots.
+    expect(getEmptySlots(scene)).toHaveLength(22);
+
+    // No child-facing tier numbers or words anywhere on the Hub.
+    for (const call of getMockFn(scene.add.text).mock.calls) {
+      const text = call[2];
+      if (typeof text === "string") expect(text).not.toMatch(/tier|wins/i);
     }
   });
 
