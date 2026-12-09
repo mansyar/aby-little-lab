@@ -66,3 +66,23 @@ remaining configured `smoke` layer was executed fresh in this step.
 Whole-track diff: 43 files (8 new SVGs; 7 logic modules; 2 scene files; art
 registration/hub tables; 14 test files; docs + texture-guard script;
 Conductor track files). No `package.json`, storage, schema, or adaptive files.
+
+## Post-Review Update (2026-12-10)
+
+Review round 1 verdict `BLOCK` (F1 High, F2 Low); round-1 fix `7a50acfa` and
+round-2 fix `a4db20a4` changed code after commit `40adcb25`, so freshness
+reuse no longer applies to the changed files. Affected layers re-run and
+recorded in `verification/phase-R1.md` / `phase-R2.md`:
+
+- `pnpm vitest run src/__tests__/game/fixItMachineLogic.test.ts` — exit 0
+  (16/16, including new length/membership assertions).
+- `pnpm verify` — exit 0 (biome, typecheck, 3,833 tests, coverage above
+  thresholds, build + bundle/module-size/texture/PWA/docs validators).
+- `node scripts/validate-docs.js` — exit 0 (5/5) after the F3 count fix.
+
+Boot smoke is reused, not re-run: the non-`conductor/` diff since `40adcb25`
+is `src/game/fixItMachineLogic.ts`, its test, and `docs/TDD.md` only — no
+boot, preload, asset, shell, or PWA file changed, so the fresh median above
+(0.73s) still describes the boot surface. The carried TDD §3.6 chunk-clause
+item is closed by F2 (twelve chunks, 3.1–19.6 kB; 58 chunks / 517 modules /
+25 game scenes after F3). Final review verdict: `PASS` (`review.md`).
