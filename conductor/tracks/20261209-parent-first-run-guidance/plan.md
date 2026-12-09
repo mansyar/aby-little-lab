@@ -40,19 +40,19 @@ The primary appends after acceptance:
 - **Status:** pending
 
 - [ ] **P2.T1: `ParentGuideCard` component** — covers: FR-2, FR-5
-  - [ ] **P2.T1.1: Phaser card — 3-second-hold instruction, "Open parent guide" button, dismiss button, no-voice notice slot bound to voice state**
-  - [ ] **P2.T1.2: Labelled, dismissible controls matching existing overlay accessibility patterns (NFR-3)**
+  - [x] **P2.T1.1: Phaser card — 3-second-hold instruction, "Open parent guide" button, dismiss button, no-voice notice slot bound to voice state**
+  - [x] **P2.T1.2: Labelled, dismissible controls matching existing overlay accessibility patterns (NFR-3)**
 - [ ] **P2.T2: HelpOverlay topic deep-link** — covers: FR-2
-  - [ ] **P2.T2.1: `open(topicId?)` — optional initial topic, default behaviour unchanged**
+  - [x] **P2.T2.1: `open(topicId?)` — optional initial topic, default behaviour unchanged**
 - [ ] **P2.T3: HubScene wiring + e2e** — covers: FR-1, FR-3 (dismiss)
-  - [ ] **P2.T3.1: Show card on Hub create when flag unset; dismiss → `markParentGuideSeen` + destroy**
-  - [ ] **P2.T3.2: Guide button opens Settings → Help at `parental-lock` (AC-6)**
-  - [ ] **P2.T3.3: e2e — AC-1 fresh profile, AC-2 legacy save, AC-3 dismiss persists, AC-7 card notice + tile still launches under stubbed no-voice**
+  - [x] **P2.T3.1: Show card on Hub create when flag unset; dismiss → `markParentGuideSeen` + destroy**
+  - [x] **P2.T3.2: Guide button opens Settings → Help at `parental-lock` (AC-6)**
+  - [x] **P2.T3.3: e2e — AC-1 fresh profile, AC-2 legacy save, AC-3 dismiss persists, AC-7 card notice + tile still launches under stubbed no-voice**
 
 <!--
 The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** 07d3bbb6
 **Evidence:** conductor/tracks/20261209-parent-first-run-guidance/verification/phase-2.md
 -->
 
