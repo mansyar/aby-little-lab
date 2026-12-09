@@ -92,7 +92,7 @@ The primary appends after acceptance:
 - **Covers:** FR-4, NFR-1, NFR-2, NFR-3, NFR-4, AC-4
 - **Touches:** `docs/TDD.md`, `docs/PRD.md`
 - **Verification:** `pnpm verify`
-- **Status:** verified (checkpoint cc8b9946)
+- **Status:** verified (checkpoint 637b64a9)
 
 - [x] **P4.T1: Texture-key audit** — covers: FR-4, AC-4, NFR-3
   - [x] **P4.T1.1: Audit generator texture keys against existing registry; additions only if `validate-textures` passes at current thresholds (default none)**
