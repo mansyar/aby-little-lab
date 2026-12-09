@@ -82,3 +82,10 @@ stats-line expectation, see Deviations).
 - `6dff38f9` feat(insights): speak each game's mastery tier in parent words
 - chore/test/docs commits for Biome formatting, the stats-line expectation,
   and this evidence file.
+
+## Primary verification
+
+- Guard: phase_guard.py ok=true (base ea998bd4), no state/secret violations; recorded deviations: stickerShelf.ts (shelf impl lives there), SettingsPanel.progress.test.ts (tier-1 words expectation).
+- Exact verification re-run by primary: exit 0, 181 files / 3772 tests passed.
+- Full gate: subagent ran \pnpm verify\ — only failure is the known validate-docs living-docs suite counts, refreshed in doc-sync. Note: Phase 2 was interrupted by a T3 server restart; resumed subagent completed it and the original session's identical commits were already present (shared worktree, no duplication).
+

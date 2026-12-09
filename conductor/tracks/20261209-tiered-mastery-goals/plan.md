@@ -35,17 +35,17 @@
 - **Covers:** FR-2, FR-3, FR-4, NFR-2, NFR-3, AC-2, AC-3, AC-4
 - **Touches:** `src/game/hub/gridShelf.ts`, `src/scenes/gameSceneView.ts`, `src/scenes/GameSceneBase.ts`, `src/game/insightsSummary.ts`, `src/components/settings/ProgressOverlay.ts`, `src/__tests__/scenes/hubEngagement.test.ts`, `src/__tests__/game/hubGrid.test.ts`, `src/__tests__/scenes/gameSceneBase.test.ts`, `src/__tests__/game/insightsGuidance.test.ts`, `src/__tests__/components/settings/ProgressOverlay.test.ts`
 - **Verification:** `pnpm test -- --run src/__tests__/scenes/hubEngagement.test.ts src/__tests__/game/hubGrid.test.ts src/__tests__/scenes/gameSceneBase.test.ts src/__tests__/game/insightsGuidance.test.ts src/__tests__/components/settings/ProgressOverlay.test.ts`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Shelf tier treatments** — covers: FR-2
-  - [ ] **P2.T1.1: Render per-tier treatment variants in the sticker shelf from existing textures only (plainest distinguishable fallback recorded as deviation if composition is infeasible)**
-  - [ ] **P2.T1.2: Four-state shelf tests across games, textless**
-- [ ] **P2.T2: Tier-up celebration replay** — covers: FR-3
-  - [ ] **P2.T2.1: Award celebration accepts the reached tier treatment and reuses the sticker sound; tier 3 richest**
-  - [ ] **P2.T2.2: Tests — crossing celebrates with new treatment, tier 1 matches today's first-completion moment, non-crossing win unchanged**
-- [ ] **P2.T3: Parent insights tier words** — covers: FR-4
-  - [ ] **P2.T3.1: Per-game tier labels in the insights summary/overlay from the shared derivation**
-  - [ ] **P2.T3.2: Unit tests at each seeded tier**
+- [x] **P2.T1: Shelf tier treatments** — covers: FR-2
+  - [x] **P2.T1.1: Render per-tier treatment variants in the sticker shelf from existing textures only (plainest distinguishable fallback recorded as deviation if composition is infeasible)**
+  - [x] **P2.T1.2: Four-state shelf tests across games, textless**
+- [x] **P2.T2: Tier-up celebration replay** — covers: FR-3
+  - [x] **P2.T2.1: Award celebration accepts the reached tier treatment and reuses the sticker sound; tier 3 richest**
+  - [x] **P2.T2.2: Tests — crossing celebrates with new treatment, tier 1 matches today's first-completion moment, non-crossing win unchanged**
+- [x] **P2.T3: Parent insights tier words** — covers: FR-4
+  - [x] **P2.T3.1: Per-game tier labels in the insights summary/overlay from the shared derivation**
+  - [x] **P2.T3.2: Unit tests at each seeded tier**
 
 ## Phase 3: Seeded-Wins Journey, Docs, Full Gate
 
