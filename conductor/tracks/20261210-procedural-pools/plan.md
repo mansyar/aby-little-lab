@@ -68,15 +68,15 @@ The primary appends after acceptance:
 - **Verification:** `pnpm vitest run src/__tests__/game/patternBuilderLogic.test.ts && pnpm typecheck`
 - **Status:** pending
 
-- [ ] **P3.T1: Runtime pattern generator** — covers: FR-3, FR-6
-  - [ ] **P3.T1.1: Seeded generation following existing per-band pattern rules**
-  - [ ] **P3.T1.2: Determinism under the existing `Rng` interface**
-- [ ] **P3.T2: Completability guarantee and curated fallback** — covers: FR-3, FR-5
-  - [ ] **P3.T2.1: Every generated pattern is completable under today's rules**
-  - [ ] **P3.T2.2: Unsatisfiable constraints fall back deterministically; never throws**
-- [ ] **P3.T3: Seeded unit proofs** — covers: AC-3, AC-5, AC-6
-  - [ ] **P3.T3.1: Rule conformance, completability, and coverage across seeds**
-  - [ ] **P3.T3.2: Fallback and determinism cases**
+- [x] **P3.T1: Runtime pattern generator** — covers: FR-3, FR-6
+  - [x] **P3.T1.1: Seeded generation following existing per-band pattern rules**
+  - [x] **P3.T1.2: Determinism under the existing `Rng` interface**
+- [x] **P3.T2: Completability guarantee and curated fallback** — covers: FR-3, FR-5
+  - [x] **P3.T2.1: Every generated pattern is completable under today's rules**
+  - [x] **P3.T2.2: Unsatisfiable constraints fall back deterministically; never throws**
+- [x] **P3.T3: Seeded unit proofs** — covers: AC-3, AC-5, AC-6
+  - [x] **P3.T3.1: Rule conformance, completability, and coverage across seeds**
+  - [x] **P3.T3.2: Fallback and determinism cases**
 
 <!--
 The primary appends after acceptance:
