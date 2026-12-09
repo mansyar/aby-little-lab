@@ -19,7 +19,7 @@ import {
  * slots and the Go button as the game is drawing them, never a copied layout.
  */
 
-/** How long a run of up to six commands may take, plus the shared advance. */
+/** How long a run of up to eight commands may take, plus the shared advance. */
 const RUN_TIMEOUT = 25_000;
 
 test("Robot Path programs, repairs a stopped run and solves three rounds", async ({ page }) => {
@@ -32,7 +32,7 @@ test("Robot Path programs, repairs a stopped run and solves three rounds", async
 
   const opening = await waitForRobotPathRound(page, 0);
   expect(opening.commands, "a fresh round starts with an empty strip").toEqual([]);
-  expect(opening.slots, "the strip holds six slots").toHaveLength(6);
+  expect(opening.slots, "the strip holds eight slots").toHaveLength(8);
   expect(
     opening.palette.map((arrow) => arrow.dir),
     "the palette is the four absolute directions, in draw order",
