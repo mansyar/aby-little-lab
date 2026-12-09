@@ -118,3 +118,4 @@ in-scope. FR-2 is defective per F1 and FR-8 partially incomplete per F2.
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | BLOCK | 0 | 1 | 0 | 1 | 2 |
+| 2 | PASS | 0 | 0 | 0 | 1 | 1 |

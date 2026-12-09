@@ -31,9 +31,13 @@ Measured from the current build (`pnpm build`, `dist/assets` listing,
   19,555 B, decimal kB; all twelve §3.5 groups emit: animals, cutouts, faces,
   food, glyphs, items, letters, music, numerals, shadows, shapes, toys).
 - `docs/TDD.md` §3.6 prose: 54 chunks / 496 modules / 24 scenes / nine
-  art-group chunks → **58 chunks / 517 modules / 26 scenes / twelve
-  art-group chunks** (58 = `dist/assets/*.js` count; 517 = Vite
-  "modules transformed"; 26 = `*Scene-*.js` chunks).
+  art-group chunks → **58 chunks / 517 modules / twelve art-group chunks**
+  (58 = `dist/assets/*.js` count; 517 = Vite "modules transformed"). The
+  scene count in that sentence was transcribed as 26 here and in the TDD;
+  corrected to **25 game scenes** in round 2 (F3 — `src/scenes/sceneRegistry.ts`
+  lists 25 loaders; the 27 `*-Scene-*` chunks include the `ChoiceRoundScene`
+  and `GroupMathScene` shared bases counted separately in the same sentence).
+  See `phase-R2.md`.
 
 ## Verification
 
