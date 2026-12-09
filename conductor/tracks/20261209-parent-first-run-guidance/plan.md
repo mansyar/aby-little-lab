@@ -17,11 +17,11 @@
 - **Status:** pending
 
 - [ ] **P1.T1: Seen-flag in the settings store** — covers: FR-3
-  - [ ] **P1.T1.1: Add `parentGuideSeen` (default `false`) + `hasSeenParentGuide`/`markParentGuideSeen`/`clearParentGuideSeen`, re-exported via the façade; missing field in older saves reads `false`**
-  - [ ] **P1.T1.2: Unit tests — default false, mark persists across reload, clear resets, legacy-save migration**
+  - [x] **P1.T1.1: Add `parentGuideSeen` (default `false`) + `hasSeenParentGuide`/`markParentGuideSeen`/`clearParentGuideSeen`, re-exported via the façade; missing field in older saves reads `false`**
+  - [x] **P1.T1.2: Unit tests — default false, mark persists across reload, clear resets, legacy-save migration**
 - [ ] **P1.T2: Voice-availability module** — covers: FR-4, NFR-1
-  - [ ] **P1.T2.1: `src/audio/voiceAvailability.ts` with `RoundNarrator`-matching settled semantics: `pending` until voices settle, `available`/`unavailable` after; absent synthesis or missing/throwing `getVoices` → `unavailable`; subscribe API for live updates**
-  - [ ] **P1.T2.2: Unit tests with stubbed `speechSynthesis` — pending→available, voiceschanged-empty→unavailable with no premature notice (AC-9)**
+  - [x] **P1.T2.1: `src/audio/voiceAvailability.ts` with `RoundNarrator`-matching settled semantics: `pending` until voices settle, `available`/`unavailable` after; absent synthesis or missing/throwing `getVoices` → `unavailable`; subscribe API for live updates**
+  - [x] **P1.T2.2: Unit tests with stubbed `speechSynthesis` — pending→available, voiceschanged-empty→unavailable with no premature notice (AC-9)**
 
 <!--
 The primary appends after acceptance:
