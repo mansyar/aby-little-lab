@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 13 -->
+<!-- next-rm-id: 14 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -24,7 +24,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| — | No unstarted committed work: the hub grid overflow (RM-11) and chip-band overlap (RM-12) are both fixed on this track. | — | — | — | — | — |
+| RM-13 | Add first-run parent guidance teaching the hold-to-open Settings gesture and checking the TTS voice | feature | high | — | — | user |
 
 ## Later
 
