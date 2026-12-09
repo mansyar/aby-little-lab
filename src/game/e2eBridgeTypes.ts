@@ -183,6 +183,18 @@ export interface E2ESettingsState extends E2EBackupState {
    * is closed and in any scene that publishes no panel.
    */
   degraded: boolean;
+  /**
+   * The Settings voice-status line as drawn (card line while the first-run
+   * card is up, else the standalone line); null when the panel is closed.
+   */
+  voiceLine: string | null;
+  /**
+   * Canvas centre of the "Reset Progress" row while page one is up, so a
+   * journey taps the row's own layout. Null on page two and when closed.
+   */
+  resetRow: GamePoint | null;
+  /** Canvas centre of the reset modal's confirm button while it is up. */
+  resetConfirm: GamePoint | null;
 }
 
 /** One group chip the hub is drawing, with the centre its hit zone answers to. */

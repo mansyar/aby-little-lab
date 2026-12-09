@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { resetProgress } from "../../utils/storage";
+import { clearParentGuideSeen, resetProgress } from "../../utils/storage";
 import { textStyle } from "../../utils/typography";
 import {
   BACKDROP_COLOR,
@@ -30,9 +30,17 @@ export interface ResetModalDeps {
  * The parental "Reset Progress" row plus its two-step "Reset all stickers?"
  * confirmation modal. The reset only happens after an explicit confirm.
  */
+/** Modal button offsets from the canvas centre, shared by draw and publish. */
+const CANCEL_OFFSET = 45;
+const CONFIRM_OFFSET = 125;
+
 export class ResetModal {
   private readonly deps: ResetModalDeps;
   private resetRowText: Phaser.GameObjects.Text | null = null;
+  /** Canvas centre of the Reset Progress row, captured at layout time. */
+  private rowPoint: { x: number; y: number } | null = null;
+  /** Canvas centre of the modal Reset button while the modal is up. */
+  private confirmPoint: { x: number; y: number } | null = null;
 
   constructor(deps: ResetModalDeps) {
     this.deps = deps;
@@ -40,6 +48,7 @@ export class ResetModal {
 
   /** Adds the parental "Reset Progress" row that clears all stickers. */
   createRow(x: number, y: number): void {
+    this.rowPoint = { x, y };
     this.resetRowText = createRow(
       this.deps.scene,
       x,
@@ -97,18 +106,19 @@ export class ResetModal {
       createModalButton(
         this.deps.scene,
         centerX,
-        centerY + 45,
+        centerY + CANCEL_OFFSET,
         this.deps.overlayObjects,
         "Cancel",
         PRIMARY_COLOR,
         () => this.close(),
       ),
     );
+    this.confirmPoint = { x: centerX, y: centerY + CONFIRM_OFFSET };
     this.deps.overlayObjects.push(
       createModalButton(
         this.deps.scene,
         centerX,
-        centerY + 125,
+        centerY + CONFIRM_OFFSET,
         this.deps.overlayObjects,
         "Reset",
         DANGER_COLOR,
@@ -120,13 +130,28 @@ export class ResetModal {
 
   /** Closes the reset confirmation modal without changing any data. */
   close(): void {
+    this.confirmPoint = null;
     for (const object of this.deps.overlayObjects) object.destroy();
     this.deps.overlayObjects.length = 0;
+  }
+
+  /** The Reset Progress row's centre, or null before it is built. */
+  resetRowPoint(): { x: number; y: number } | null {
+    return this.rowPoint === null ? null : { ...this.rowPoint };
+  }
+
+  /** The modal Reset button's centre while the modal is up, else null. */
+  resetConfirmPoint(): { x: number; y: number } | null {
+    return this.confirmPoint === null ? null : { ...this.confirmPoint };
   }
 
   /** Clears the sticker collection and shows inline confirmation. */
   private confirm(): void {
     resetProgress();
+    // After resetProgress(): it persists settings untouched, so clearing the
+    // seen flag here is a second, later write — first-run guidance returns on
+    // the next Hub launch (FR-3/AC-5).
+    clearParentGuideSeen();
     this.close();
     this.resetRowText?.setText("Progress cleared");
     this.resetRowText?.setColor(DISABLED_COLOR);

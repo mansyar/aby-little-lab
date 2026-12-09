@@ -39,8 +39,11 @@ export interface ParentGuideCardOptions {
   onDismiss: () => void;
 }
 
-/** The voice line for a given availability, in plain parent language. */
-function voiceLineFor(status: VoiceAvailability, selectedVoiceLabel?: string): string {
+/**
+ * The voice line for a given availability, in plain parent language. Exported
+ * so the Settings status line (FR-6) draws the same copy as the card notice.
+ */
+export function voiceLineFor(status: VoiceAvailability, selectedVoiceLabel?: string): string {
   switch (status) {
     case "available":
       return selectedVoiceLabel

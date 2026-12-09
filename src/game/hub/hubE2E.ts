@@ -90,6 +90,11 @@ export function settings(v: HubE2EState): E2ESettingsState {
     // The notice is the panel's own open-time snapshot, so the journey reads
     // the same value that decided what the parent sees.
     degraded: open && panel ? panel.e2eDegraded() : false,
+    // The voice line and reset points are the panel's own live reads, gated
+    // the same way: a closed panel publishes no line and no tappable row.
+    voiceLine: open && panel ? panel.e2eVoiceLine() : null,
+    resetRow: open && panel ? panel.e2eResetRow() : null,
+    resetConfirm: open && panel ? panel.e2eResetConfirm() : null,
     // The second page is only tappable while the panel is up, so a closed
     // panel publishes the empty page rather than the last one it drew.
     ...(open && panel

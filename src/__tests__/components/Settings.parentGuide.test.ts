@@ -212,6 +212,13 @@ function pressFirst(object: MockGameObject): void {
 }
 
 const GESTURE_LINE = "Hold Settings for three seconds to open parent settings.";
+const UNAVAILABLE_LINE = "No voice is available yet, so stories can't be read aloud.";
+
+/** Pushes a new availability through every live listener, as voiceschanged would. */
+function fireVoice(status: "pending" | "available" | "unavailable"): void {
+  hoisted.voiceState.status = status;
+  for (const listener of [...hoisted.voiceState.listeners]) listener(status);
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -265,6 +272,59 @@ describe("Settings parent guide card", () => {
 
     expect(drawnTexts(scene)).not.toContain(GESTURE_LINE);
     expect(hoisted.markParentGuideSeen).not.toHaveBeenCalled();
+  });
+
+  it("shows a neutral pending voice line without the card when already seen", () => {
+    hoisted.guideState.seen = true;
+    const scene = createScene();
+    const panel = new SettingsPanel(scene as never);
+
+    // Pending is neutral (FR-6/NFR-1): never the unavailable warning.
+    expect(drawnTexts(scene)).not.toContain(GESTURE_LINE);
+    expect(drawnTexts(scene)).toContain("Checking for a voice…");
+    expect(drawnTexts(scene)).not.toContain(UNAVAILABLE_LINE);
+    expect(panel.e2eVoiceLine()).toBe("Checking for a voice…");
+  });
+
+  it("shows the unavailable line when seen, then clears it live when a voice arrives", () => {
+    hoisted.guideState.seen = true;
+    hoisted.voiceState.status = "unavailable";
+    const scene = createScene();
+    const panel = new SettingsPanel(scene as never);
+
+    expect(panel.e2eVoiceLine()).toBe(UNAVAILABLE_LINE);
+    const line = findTextByLabel(scene, UNAVAILABLE_LINE);
+    if (!line) throw new Error("the unavailable voice line was not drawn");
+
+    // Voices arrive after an empty read: the line clears without a reopen (AC-8).
+    fireVoice("available");
+
+    expect(line.setText).toHaveBeenCalledWith("Voice: Default (device)");
+    expect(panel.e2eVoiceLine()).toBe("Voice: Default (device)");
+  });
+
+  it("keeps a live voice line after the card is dismissed in Settings", () => {
+    const scene = createScene();
+    const panel = new SettingsPanel(scene as never);
+    const dismiss = findTextByLabel(scene, "Got it");
+    if (!dismiss) throw new Error("dismiss control was not created");
+
+    pressFirst(dismiss);
+    fireVoice("unavailable");
+
+    expect(panel.e2eVoiceLine()).toBe(UNAVAILABLE_LINE);
+    expect(hoisted.voiceState.listeners.size).toBe(1);
+  });
+
+  it("publishes no voice line once the panel is closed", () => {
+    hoisted.guideState.seen = true;
+    const scene = createScene();
+    const panel = new SettingsPanel(scene as never);
+
+    panel.destroy();
+
+    expect(panel.e2eVoiceLine()).toBeNull();
+    expect(hoisted.voiceState.listeners.size).toBe(0);
   });
 
   it("reflects the selected voice in the voice line", () => {
