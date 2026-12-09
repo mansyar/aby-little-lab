@@ -104,6 +104,37 @@ describe("AnimalTraceScene session state", () => {
     handler({ x, y });
   }
 
+  /** Fires the pointerup handler at the given coordinates (scene-level input). */
+  function firePointerUpAt(scene: unknown, x: number, y: number): void {
+    const input = (scene as { input: Record<string, unknown> }).input;
+    const onMock = getMockFn(input.on);
+    const pointerupCalls = onMock.mock.calls.filter((call) => call[0] === "pointerup");
+    const handler = pointerupCalls.at(-1)?.[1] as (pointer: { x: number; y: number }) => void;
+    expect(handler).toBeTypeOf("function");
+    handler({ x, y });
+  }
+
+  /** A tap: a short press (down + up) with no movement, at the given point. */
+  function fireTapAt(scene: unknown, x: number, y: number): void {
+    firePointerAt(scene, x, y);
+    firePointerUpAt(scene, x, y);
+  }
+
+  /** Current waypoint index of the active pair. */
+  function progressOf(scene: unknown): number {
+    return (scene as unknown as { currentPair: { progress: { currentPoint: number } } }).currentPair
+      .progress.currentPoint;
+  }
+
+  /** Taps every ring of the full current path in order (tap-only completion). */
+  function tapFullPath(scene: unknown): void {
+    const s = scene as { currentPair: { pathPoints: Array<{ x: number; y: number }> } };
+    const points = s.currentPair.pathPoints;
+    for (let i = 1; i < points.length; i++) {
+      fireTapAt(scene, points[i].x, points[i].y);
+    }
+  }
+
   /** Traces the full current path by hitting every waypoint past the start. */
   function traceFullPath(scene: unknown): void {
     const s = scene as { currentPair: { pathPoints: Array<{ x: number; y: number }> } };
@@ -331,6 +362,102 @@ describe("AnimalTraceScene session state", () => {
     };
     (pulse[0] as { onUpdate: () => void }).onUpdate();
     expect(graphics.clear).toHaveBeenCalled();
+  });
+
+  describe("tap-to-place input", () => {
+    it("advances exactly one waypoint on a tap of the next ring", () => {
+      const scene = new AnimalTraceScene(mulberry32(1234));
+      scene.create();
+      const points = (
+        scene as unknown as { currentPair: { pathPoints: Array<{ x: number; y: number }> } }
+      ).currentPair.pathPoints;
+
+      fireTapAt(scene, points[1].x, points[1].y);
+      // One tap = one waypoint: the release must not double-advance.
+      expect(progressOf(scene)).toBe(1);
+      expect(getMockFn(mockAudio.playCorrect)).not.toHaveBeenCalled();
+    });
+
+    it("ignores off-ring taps without penalty, then accepts the next ring", () => {
+      const scene = new AnimalTraceScene(mulberry32(1234));
+      scene.create();
+      const points = (
+        scene as unknown as { currentPair: { pathPoints: Array<{ x: number; y: number }> } }
+      ).currentPair.pathPoints;
+
+      fireTapAt(scene, 500, 100);
+      expect(progressOf(scene)).toBe(0);
+      expect((scene as unknown as { completedPaths: number }).completedPaths).toBe(0);
+      expect(getMockFn(mockAudio.playCorrect)).not.toHaveBeenCalled();
+      expect(getMockFn(mockAudio.playIncorrect)).not.toHaveBeenCalled();
+
+      // No penalty state: the next real ring tap still advances.
+      fireTapAt(scene, points[1].x, points[1].y);
+      expect(progressOf(scene)).toBe(1);
+    });
+
+    it("ignores taps on visited and future rings", () => {
+      const scene = new AnimalTraceScene(mulberry32(1234));
+      scene.create();
+      const points = (
+        scene as unknown as { currentPair: { pathPoints: Array<{ x: number; y: number }> } }
+      ).currentPair.pathPoints;
+
+      fireTapAt(scene, points[1].x, points[1].y);
+      expect(progressOf(scene)).toBe(1);
+
+      // Visited ring (points[1]) and the start ring (points[0]): no change.
+      fireTapAt(scene, points[1].x, points[1].y);
+      fireTapAt(scene, points[0].x, points[0].y);
+      // Future ring beyond the next (points[2] is next, points[3] is not): no change.
+      fireTapAt(scene, points[3].x, points[3].y);
+      expect(progressOf(scene)).toBe(1);
+      expect(getMockFn(mockAudio.playIncorrect)).not.toHaveBeenCalled();
+
+      fireTapAt(scene, points[2].x, points[2].y);
+      expect(progressOf(scene)).toBe(2);
+    });
+
+    it("does not count a release far from the press as a tap advance", () => {
+      const scene = new AnimalTraceScene(mulberry32(1234));
+      scene.create();
+      const points = (
+        scene as unknown as { currentPair: { pathPoints: Array<{ x: number; y: number }> } }
+      ).currentPair.pathPoints;
+
+      // Press on the next ring (pointerdown advances once), release far away:
+      // the up must not apply a second tap advance at the release point.
+      firePointerAt(scene, points[1].x, points[1].y);
+      firePointerUpAt(scene, points[2].x, points[2].y);
+      expect(progressOf(scene)).toBe(1);
+    });
+
+    it("ignores a pointerup with no recorded press", () => {
+      const scene = new AnimalTraceScene(mulberry32(1234));
+      scene.create();
+      const points = (
+        scene as unknown as { currentPair: { pathPoints: Array<{ x: number; y: number }> } }
+      ).currentPair.pathPoints;
+
+      firePointerUpAt(scene, points[1].x, points[1].y);
+      expect(progressOf(scene)).toBe(0);
+    });
+
+    it("completes all 3 paths by taps only, matching pointer completion", () => {
+      const scene = new AnimalTraceScene(mulberry32(1234));
+      scene.create();
+
+      tapFullPath(scene);
+      fireNextPairDelay(scene);
+      tapFullPath(scene);
+      fireNextPairDelay(scene);
+      tapFullPath(scene);
+
+      expect((scene as unknown as { completedPaths: number }).completedPaths).toBe(3);
+      expect(getMockFn(mockAudio.playCorrect)).toHaveBeenCalledTimes(3);
+      expect(getMockFn(mockAudio.playWin)).toHaveBeenCalledTimes(1);
+      expect(hasSticker("animal-trace")).toBe(true);
+    });
   });
 
   describe("adaptive band wiring", () => {

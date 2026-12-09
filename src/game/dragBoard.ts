@@ -25,7 +25,9 @@ export {
  * Owns the scaffolding every board scene hand-rolled inline: slot/drop-zone
  * registration and hover detection, snap wiring over `snapToSlot`,
  * slot↔slot swap, tray↔slot displacement, tap-vs-drag discrimination with
- * tap-withdraw, and the two wrong-answer movement policies. Slots are single
+ * tap-withdraw and tap-select/tap-place (a forgiving tap alternative that
+ * resolves through the same drop path as a drag), and the two wrong-answer
+ * movement policies. Slots are single
  * or multi capacity; pieces may be Images or Containers — the shell is generic
  * over both. Validation itself belongs to the scene — the shell only reports
  * drop/withdraw events and fires the validation hook at the configured timing.
@@ -92,6 +94,21 @@ export class DragBoard<TPiece extends BoardPiece> {
   /** All registered slots in registration order. */
   getSlots(): readonly BoardSlot<TPiece>[] {
     return this.engine.getSlots();
+  }
+
+  /**
+   * The tap-selected piece, or null. Tapping a piece arms selection (a
+   * second tap on it, a tap on empty space, input lock, or shutdown
+   * clears it); tapping a slot then tap-places it through the drag-drop
+   * path. Querying while input is locked clears any armed selection.
+   */
+  selectedPiece(): TPiece | null {
+    return this.engine.selectedPiece();
+  }
+
+  /** Clears the tap selection, restoring the selected piece's base scale. */
+  clearSelection(): void {
+    this.engine.clearSelection();
   }
 
   /** Returns a placed piece to its source position, freeing its slot. */

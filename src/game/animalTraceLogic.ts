@@ -53,6 +53,48 @@ export function advancePath(progress: PathProgress): PathProgress {
   return { ...progress, currentPoint: progress.currentPoint + 1 };
 }
 
+/** Proximity tolerance (px) for reaching a waypoint — generous, per touch ergonomics.
+ *
+ *  Shared by held-pointer tracing and tap-on-ring input so both routes accept
+ *  a waypoint with the same hit area.
+ */
+export const TRACE_TOLERANCE = 60;
+
+/**
+ * Index of the next unvisited waypoint, or null when the final waypoint has
+ * been reached (there is no next ring left to trace or tap).
+ */
+export function nextWaypointIndex(progress: PathProgress): number | null {
+  const next = progress.currentPoint + 1;
+  return next < progress.totalPoints ? next : null;
+}
+
+/**
+ * Shared waypoint-advance check behind both tracing and tapping.
+ *
+ * When (x, y) lies within `tolerance` of the next unvisited waypoint, returns
+ * the progress advanced by one waypoint via {@link advancePath}. Otherwise —
+ * an off-ring point, a visited ring, or a future ring beyond the next — the
+ * input progress is returned unchanged (same reference), so the caller can
+ * detect "no advance" without a mutation or penalty side effect.
+ */
+export function tryAdvancePath(
+  progress: PathProgress,
+  pathPoints: Array<{ x: number; y: number }>,
+  x: number,
+  y: number,
+  tolerance: number = TRACE_TOLERANCE,
+): PathProgress {
+  const next = nextWaypointIndex(progress);
+  if (next === null) return progress;
+  const target = pathPoints[next];
+  if (!target) return progress;
+  if (Math.hypot(x - target.x, y - target.y) <= tolerance) {
+    return advancePath(progress);
+  }
+  return progress;
+}
+
 /** Checks whether the animal has reached the final point of the path. */
 export function isPathComplete(progress: PathProgress): boolean {
   return progress.currentPoint >= progress.totalPoints - 1;

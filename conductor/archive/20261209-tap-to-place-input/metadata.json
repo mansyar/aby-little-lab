@@ -1,0 +1,31 @@
+{
+  "id": "20261209-tap-to-place-input",
+  "title": "Add a tap-to-place alternative input for drag and trace games",
+  "type": "feature",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-09T17:13:01+11:00",
+  "updated_at": "2026-12-09T17:56:00+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "t3/tap-to-place-input",
+  "base_branch": "master",
+  "base_sha": "c90877c081252015d0ec17cee2033036e64091a5",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 17,
+    "tasks_done": 17
+  },
+  "last_checkpoint": "cdc058af",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "complete",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/117",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-09T06:52:31Z",
+  "archive_path": "conductor/archive/20261209-tap-to-place-input"
+}
