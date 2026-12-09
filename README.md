@@ -44,9 +44,15 @@ pnpm test
 
 # Run tests with coverage report
 pnpm test:coverage
+
+# Unified gate: check, typecheck, one coverage run, build and all validators
+pnpm verify
+
+# Inner loop: check, typecheck and tests related to changed files (needs a fetched origin/master)
+pnpm verify:quick
 ```
 
-Coverage thresholds are set to 95% lines, 88% functions, 85% branches, and 90% statements in `vite.config.ts`; CI and those thresholds are the source of truth, and the counts here are a snapshot. Current state: **3,717 tests across 171 files**, all green (verified 2026-11-28).
+Coverage thresholds are set to 95% lines, 88% functions, 85% branches, and 90% statements in `vite.config.ts`; `pnpm verify` runs that coverage suite once locally and CI Quality Gates run the same `pnpm test:coverage`, so the thresholds fail both — CI and those thresholds are the source of truth, and the counts here are a snapshot. Current state: **3,739 tests across 180 files**, all green (verified 2026-12-09).
 
 Above the unit layer sits the browser journey suite. `pnpm test:e2e` builds `dist` and drives the full Chromium roster: 29 cases across 21 specs, including boot, all 25 launches, the mechanic families, sticker and persistence flows, the parental gate, backup/restore, offline relaunch and storage-failure recovery. It sees real hit areas on a letterboxed canvas, real storage and service-worker behaviour, and frame timing that happy-dom cannot model. Chromium deliberately ignores `e2e/smoke/**`, so smoke-only checks cannot silently enlarge the full suite.
 
@@ -65,13 +71,14 @@ Run a project locally with:
 
 ```bash
 pnpm test:e2e                    # full Chromium suite
+pnpm test:e2e:run                # Chromium roster against an existing dist, no build
 pnpm test:e2e:webkit             # WebKit core smoke
 pnpm test:e2e:firefox            # Firefox core smoke
 pnpm test:e2e:mobile-chromium    # mobile Chromium touch smoke
 pnpm test:e2e:matrix             # all three matrix engines
 ```
 
-Every command builds `dist` and uses the preview on `127.0.0.1:4173`; run them sequentially because they share that port. Local retries are zero. One Chromium journey can be selected with `pnpm exec playwright test --project=chromium e2e/journeys/<name>.spec.ts`. These runs validate bundled engines and emulated touch, not iOS Safari, Android Chrome, Silk/Fire tablet or physical hardware; the real HTTPS install, landscape, offline, audio and first-tap checks remain the manual release gate in the [device checklist](docs/device-testing-checklist.md). Details and historical measurements: [TDD §10.5](docs/TDD.md#105-the-browser-journey-layer).
+Every `test:e2e*` command except `test:e2e:run` builds `dist`; managed runs auto-select a free preview port and never reuse a foreign server, so runs in separate worktrees do not collide on a fixed port. Local retries are zero. One Chromium journey can be selected with `pnpm exec playwright test --project=chromium e2e/journeys/<name>.spec.ts`. These runs validate bundled engines and emulated touch, not iOS Safari, Android Chrome, Silk/Fire tablet or physical hardware; the real HTTPS install, landscape, offline, audio and first-tap checks remain the manual release gate in the [device checklist](docs/device-testing-checklist.md). Details and historical measurements: [TDD §10.5](docs/TDD.md#105-the-browser-journey-layer).
 
 Phase 4 adds no dependency, lockfile, asset, runtime, save-schema, game-rule, content or network-behavior change; it documents the existing validation boundary. The earlier smoke-proven compatibility repairs were silent degradation when `AudioContext` is absent and shared texture ownership, not physical-device evidence.
 
@@ -228,9 +235,9 @@ Every response it serves also carries four security headers: a strict `Content-S
 
 ## CI/CD
 
-`.github/workflows/ci.yml` runs `Quality Gates` on every pull request and on `master`/tag pushes: check, typecheck, `CI=true pnpm test`, build, then `validate-bundle`, `validate-pwa`, `validate-docs`, `validate-boot` against a preview server, and `validate-headers` against the image built from the `Dockerfile`. For code changes, two `Browser Journeys` shard jobs then run the full Chromium roster as 13 cases per shard on separate four-vCPU runners with two workers each, while `e2e-matrix` runs WebKit, Firefox and mobile Chromium in parallel after Quality Gates. Each matrix job probes the exact bundled browser version and viewport/touch profile, runs only its eight-case smoke, and publishes first-attempt counts, retries and duration. `scripts/playwright-matrix-evidence.js` then rejects any retried, flaky, skipped, unexpected or wrong-project result, or missing/wrong version evidence; a green Playwright exit after a retry is still a red matrix job. JSON reports and failure artifacts are uploaded, and the track-PR CI run remains authoritative.
+`.github/workflows/ci.yml` runs `Quality Gates` on every pull request and on `master`/tag pushes: check, typecheck, `pnpm test:coverage`, build, then `validate-bundle`, `validate-module-size`, `validate-textures`, `validate-pwa`, `validate-docs`, `validate-boot` against a preview server, and `validate-headers` against the image built from the `Dockerfile` with Buildx's gha layer cache. For code changes, two `Browser Journeys` shard jobs and the three-engine `e2e-matrix` (WebKit, Firefox and mobile Chromium) start in parallel with Quality Gates instead of waiting for it — none of the e2e jobs needs Quality Gates — while the required `Browser Journeys` rollup still needs the gate and every e2e entry. The shard jobs run the full Chromium roster as 13 cases per shard on separate four-vCPU runners with two workers each, and Playwright browsers are cached in the e2e jobs by OS and lockfile hash (system dependencies still install on every run). Each matrix job probes the exact bundled browser version and viewport/touch profile, runs only its eight-case smoke, and publishes first-attempt counts, retries and duration. `scripts/playwright-matrix-evidence.js` then rejects any retried, flaky, skipped, unexpected or wrong-project result, or missing/wrong version evidence; a green Playwright exit after a retry is still a red matrix job. JSON reports and failure artifacts are uploaded, and the track-PR CI run remains authoritative.
 
-The required `Browser Journeys` rollup runs with `if: always()` and needs Quality Gates, both Chromium shards and the complete engine matrix. It fails if any dependency failed, was cancelled or did not start, so one red engine cannot hide behind green siblings. Every runner job classifies the PR against its base commit: a diff outside `conductor/`, `docs/`, `README.md` and `**/*.md` publishes `code`; anything else publishes `doc`. Documentation-only PRs still report all required checks, but install no browser, build no artifact and run no journey — Quality Gates still installs dependencies and runs `validate-docs`. The classifier falls back to `code` whenever it cannot tell, because a wasted run costs minutes while a merge waved through is not recoverable. Runner versions come from `packageManager` and `.node-version`, guarded by `src/__tests__/guard/toolchain.test.ts`. Deploy remains tag-gated: `Deploy to Coolify` runs only for a `v*.*.*` tag whose commit is on `master`.
+The required `Browser Journeys` rollup runs with `if: always()` and needs Quality Gates, both Chromium shards and the complete engine matrix. It fails if any dependency failed, was cancelled or did not start, so one red engine cannot hide behind green siblings. Every runner job runs the shared `classify-change` composite action (`.github/actions/classify-change`) to classify the PR against its base commit: a diff outside `conductor/`, `docs/`, `README.md` and `**/*.md` publishes `code`; anything else publishes `doc`. Documentation-only PRs still report all required checks, but install no browser, build no artifact and run no journey — Quality Gates still installs dependencies and runs `validate-docs`. The classifier falls back to `code` whenever it cannot tell, because a wasted run costs minutes while a merge waved through is not recoverable. Runner versions come from `packageManager` and `.node-version`, guarded by `src/__tests__/guard/toolchain.test.ts`. Deploy remains tag-gated: `Deploy to Coolify` runs only for a `v*.*.*` tag whose commit is on `master`.
 
 One-time setup: a Coolify API token with the `deploy` permission, the app's Deploy Webhook URL, the `COOLIFY_DEPLOY_WEBHOOK` and `COOLIFY_TOKEN` secrets, and branch protection requiring both `Quality Gates` and `Browser Journeys`. Intent: [PRD §8.2](docs/PRD.md#82-deploy-path); implementation and setup steps: [TDD §11.4](docs/TDD.md#114-github-actions), [TDD §11.5](docs/TDD.md#115-container-and-host).
 

@@ -19,33 +19,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # Tells the job whether the PR touches anything but documentation. It
-      # never fails: an unknown base, an empty diff or a fetch failure all fall
-      # through to `code`, because running the suite needlessly costs minutes
-      # while skipping it wrongly costs a merge.
+      # Tells the job whether the PR touches anything but documentation. The
+      # logic lives once in the classify-change composite action; see
+      # `.github/actions/classify-change/action.yml`.
       - name: Classify the change
         id: changes
-        shell: bash
-        run: |
-          set -uo pipefail
-          emit() { echo "tier=$1" >> "$GITHUB_OUTPUT"; echo "Change tier: $1"; }
-          if [ ! -f .node-version ]; then emit code; exit 0; fi
-          base="${{ github.event.pull_request.base.sha }}"
-          if [ -z "${base:-}" ]; then emit code; exit 0; fi
-          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            if ! git fetch --no-tags --depth=1 origin "$base"; then emit code; exit 0; fi
-          fi
-          files="$(git diff --name-only "$base" HEAD || true)"
-          if [ -z "$files" ]; then emit code; exit 0; fi
-          tier=doc
-          while IFS= read -r f; do
-            [ -z "$f" ] && continue
-            case "$f" in
-              conductor/*|docs/*|README.md|*.md) ;;
-              *) tier=code; break ;;
-            esac
-          done <<< "$files"
-          emit "$tier"
+        uses: ./.github/actions/classify-change
 
       - name: Setup pnpm (from packageManager)
         uses: pnpm/action-setup@v6
@@ -73,9 +52,9 @@ jobs:
         if: steps.changes.outputs.tier == 'code'
         run: pnpm run typecheck
 
-      - name: Tests
+      - name: Tests with coverage
         if: steps.changes.outputs.tier == 'code'
-        run: CI=true pnpm test
+        run: pnpm test:coverage
 
       - name: Production build
         if: steps.changes.outputs.tier == 'code'
@@ -84,6 +63,14 @@ jobs:
       - name: Bundle validation
         if: steps.changes.outputs.tier == 'code'
         run: node scripts/validate-bundle.js
+
+      - name: Module-size validation
+        if: steps.changes.outputs.tier == 'code'
+        run: node scripts/validate-module-size.js
+
+      - name: Textures validation
+        if: steps.changes.outputs.tier == 'code'
+        run: node scripts/validate-textures.js
 
       - name: PWA validation
         if: steps.changes.outputs.tier == 'code'
@@ -101,13 +88,20 @@ jobs:
       # actually sends, on every route class, from the image Coolify builds.
       # Docker missing is an error rather than a skip: a silently skipped check
       # would make "every code change is validated" mean nothing, which is the
-      # whole of AC-7. The image is built here, not reused, because a cache hit
-      # from another job could hide a snippet the Dockerfile no longer copies.
+      # whole of AC-7. The image is built here, not reused, because another
+      # job's finished image could hide a snippet the Dockerfile no longer
+      # copies. Layer reuse is by Buildx's gha cache instead, whose layers are
+      # keyed by the Dockerfile and build context, so a changed snippet still
+      # rebuilds the layer that copies it.
+      - name: Set up Docker Buildx
+        if: steps.changes.outputs.tier == 'code'
+        uses: docker/setup-buildx-action@v3
+
       - name: Security headers
         if: steps.changes.outputs.tier == 'code'
         run: |
           command -v docker >/dev/null 2>&1 || { echo "::error::Docker is required to validate the security headers"; exit 1; }
-          docker build -t aby-little-lab:headers .
+          docker buildx build --cache-from type=gha --cache-to type=gha,mode=max,ignore-error=true --tag aby-little-lab:headers --load .
           node scripts/validate-headers.js
 
   e2e-shard:
@@ -122,14 +116,15 @@ jobs:
     # `strategy` is not available in a job's name, so the total is written
     # here: it must match the number of entries in `matrix.shard` below.
     name: Browser Journeys (shard ${{ matrix.shard }} of 2)
-    # A separate job after the quality gates, not a step inside them, so a
-    # browser failure does not hide static/unit results and a hung browser
-    # cannot stall the gate. It still needs `dist`, which this job builds
-    # itself (`pnpm build` below), keeping the artifact local to the job that
-    # tests it. A documentation-only change runs no test here, but the job still
-    # runs and still reports: both required checks must report or the PR stays
-    # blocked.
-    needs: quality-gates
+    # A separate job that starts in parallel with the quality gates, not a
+    # step inside them, so a browser failure does not hide static/unit
+    # results and a hung browser cannot stall the gate. It still needs
+    # `dist`, which this job builds itself (`pnpm build` below), keeping the
+    # artifact local to the job that tests it. The aggregate `e2e` job still
+    # needs the gate and these halves, so the required check name and its
+    # meaning are unchanged. A documentation-only change runs no test here,
+    # but the job still runs and still reports: both required checks must
+    # report or the PR stays blocked.
     runs-on: ubuntu-latest
     # A hung browser should fail loudly instead of occupying a runner.
     timeout-minutes: 15
@@ -144,27 +139,7 @@ jobs:
 
       - name: Classify the change
         id: changes
-        shell: bash
-        run: |
-          set -uo pipefail
-          emit() { echo "tier=$1" >> "$GITHUB_OUTPUT"; echo "Change tier: $1"; }
-          if [ ! -f .node-version ]; then emit code; exit 0; fi
-          base="${{ github.event.pull_request.base.sha }}"
-          if [ -z "${base:-}" ]; then emit code; exit 0; fi
-          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            if ! git fetch --no-tags --depth=1 origin "$base"; then emit code; exit 0; fi
-          fi
-          files="$(git diff --name-only "$base" HEAD || true)"
-          if [ -z "$files" ]; then emit code; exit 0; fi
-          tier=doc
-          while IFS= read -r f; do
-            [ -z "$f" ] && continue
-            case "$f" in
-              conductor/*|docs/*|README.md|*.md) ;;
-              *) tier=code; break ;;
-            esac
-          done <<< "$files"
-          emit "$tier"
+        uses: ./.github/actions/classify-change
 
       - name: Setup pnpm (from packageManager)
         uses: pnpm/action-setup@v6
@@ -179,9 +154,28 @@ jobs:
         if: steps.changes.outputs.tier == 'code'
         run: pnpm install --frozen-lockfile
 
-      - name: Install Chromium
+      # Cache the browser binaries only; the system dependencies below are
+      # installed on every run, hit or miss. The key carries the OS and the
+      # lockfile hash, so a Playwright version bump invalidates it, and the
+      # `shard-chromium` segment keeps this cache apart from the matrix
+      # job's per-browser entries.
+      - name: Cache Playwright browsers
+        id: playwright-cache
         if: steps.changes.outputs.tier == 'code'
-        run: pnpm exec playwright install --with-deps chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-shard-chromium-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-shard-chromium-
+
+      - name: Install Chromium
+        if: steps.changes.outputs.tier == 'code' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium
+
+      - name: Install Chromium system dependencies
+        if: steps.changes.outputs.tier == 'code'
+        run: pnpm exec playwright install-deps chromium
 
       # `pnpm test:e2e` runs the whole suite in one process; a shard runs the
       # same build and passes the partition Playwright computed for it.
@@ -208,7 +202,9 @@ jobs:
     # Documentation-only PRs still set up the toolchain and report success, but
     # install no browser, build no artifact and execute no tests.
     name: Browser Journeys (engine ${{ matrix.engine }})
-    needs: quality-gates
+    # No `needs`: starts in parallel with Quality Gates. The aggregate `e2e`
+    # rollup still needs the gate and this matrix, so the required check
+    # name and its meaning are unchanged.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -226,32 +222,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # Keep this classification identical to the other required jobs. An
-      # unknown base, empty diff or failed lookup must run the code path, never
-      # turn a required check green by silently classifying it as docs.
+      # Keep this classification identical to the other required jobs by
+      # using the same composite action: an unknown base, empty diff or
+      # failed lookup must run the code path, never turn a required check
+      # green by silently classifying it as docs.
       - name: Classify the change
         id: changes
-        shell: bash
-        run: |
-          set -uo pipefail
-          emit() { echo "tier=$1" >> "$GITHUB_OUTPUT"; echo "Change tier: $1"; }
-          if [ ! -f .node-version ]; then emit code; exit 0; fi
-          base="${{ github.event.pull_request.base.sha }}"
-          if [ -z "${base:-}" ]; then emit code; exit 0; fi
-          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-            if ! git fetch --no-tags --depth=1 origin "$base"; then emit code; exit 0; fi
-          fi
-          files="$(git diff --name-only "$base" HEAD || true)"
-          if [ -z "$files" ]; then emit code; exit 0; fi
-          tier=doc
-          while IFS= read -r f; do
-            [ -z "$f" ] && continue
-            case "$f" in
-              conductor/*|docs/*|README.md|*.md) ;;
-              *) tier=code; break ;;
-            esac
-          done <<< "$files"
-          emit "$tier"
+        uses: ./.github/actions/classify-change
 
       - name: Setup pnpm (from packageManager)
         uses: pnpm/action-setup@v6
@@ -266,11 +243,30 @@ jobs:
         if: steps.changes.outputs.tier == 'code'
         run: pnpm install --frozen-lockfile
 
+      # Cache the browser binaries only; the system dependencies below are
+      # installed on every run, hit or miss. The key carries the OS, the
+      # matrix browser and the lockfile hash, so a Playwright version bump
+      # invalidates it and each engine keeps its own entry instead of
+      # evicting the others.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        if: steps.changes.outputs.tier == 'code'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-matrix-${{ matrix.browser }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-matrix-${{ matrix.browser }}-
+
       # mobile-chromium is a Playwright project name; its installed browser is
       # the bundled Chromium revision. Never substitute a system browser.
       - name: Install ${{ matrix.engine }} browser
+        if: steps.changes.outputs.tier == 'code' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install ${{ matrix.browser }}
+
+      - name: Install ${{ matrix.engine }} system dependencies
         if: steps.changes.outputs.tier == 'code'
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        run: pnpm exec playwright install-deps ${{ matrix.browser }}
 
       - name: Build the artifact
         if: steps.changes.outputs.tier == 'code'

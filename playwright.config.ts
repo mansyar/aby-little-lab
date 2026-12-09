@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { resolveE2ePlan } from "./scripts/e2ePort.mjs";
 
 /**
  * Browser journey suite configuration.
@@ -6,11 +7,11 @@ import { defineConfig } from "@playwright/test";
  * Chromium keeps the full journey roster. WebKit, Firefox and mobile Chromium
  * run only the focused core smoke, so engine coverage does not triple the work.
  *
- * The suite drives the production build through `vite preview` on the port
- * `scripts/validate-boot.js` already assumes, so what it exercises is the
- * artifact users download rather than the dev server.
+ * The suite drives the production build through `vite preview`, so what it
+ * exercises is the artifact users download rather than the dev server. The
+ * preview port is resolved per run (see `scripts/e2ePort.mjs`) so concurrent
+ * worktree runs never collide or silently reuse a foreign server.
  */
-const PREVIEW_URL = "http://127.0.0.1:4173";
 
 /** Landscape desktop proxy viewport shared by Chromium, WebKit and Firefox. */
 const LANDSCAPE_VIEWPORT = { width: 1280, height: 720 };
@@ -30,15 +31,27 @@ const CORE_SMOKE_TEST_MATCH = [
 ];
 
 /**
- * An already-running origin to drive the journeys against, e.g. the built image
- * behind nginx: `E2E_BASE_URL=http://127.0.0.1:8080 pnpm test:e2e`.
+ * Server plan resolved at config load (see `scripts/e2ePort.mjs`).
  *
- * `vite preview` sets no security headers, so pointing the suite at the
- * container is the only way to prove the app under the enforced policy rather
- * than argue it. When the variable is set the suite owns no server and starts
- * nothing; when it is unset every value below is the preview default.
+ * External mode (`E2E_BASE_URL` set, e.g. the built image behind nginx:
+ * `E2E_BASE_URL=http://127.0.0.1:8080 pnpm test:e2e`) starts no managed
+ * server — `vite preview` sets no security headers, so the container is the
+ * only way to prove the app under the enforced policy. Managed mode
+ * auto-selects a free loopback port (or honors a valid `E2E_PORT`) and
+ * never reuses an existing server. Top-level await is required here:
+ * Playwright's loader does not await an async default export.
  */
-const EXTERNAL_BASE_URL = process.env.E2E_BASE_URL || undefined;
+const plan = await resolveE2ePlan(process.env);
+if (plan.webServer) {
+  // Workers re-evaluate this config in their own processes and would each
+  // probe a different port. Pinning the first probed port into the
+  // environment makes every evaluation agree on the one managed webServer;
+  // forked workers inherit it from this process.
+  if (!process.env.E2E_PORT?.trim()) {
+    process.env.E2E_PORT = String(plan.port);
+  }
+  console.log(`[e2e] managed preview server at ${plan.baseURL}`);
+}
 
 const isCI = Boolean(process.env.CI);
 
@@ -78,7 +91,7 @@ export default defineConfig({
   retries: isCI ? 2 : 0,
   reporter: isCI ? "github" : "list",
   use: {
-    baseURL: EXTERNAL_BASE_URL ?? PREVIEW_URL,
+    baseURL: plan.baseURL,
     // A 16:9 viewport so the letterboxing path is the one exercised: the game
     // renders 1024x768 with Scale.FIT, so the canvas is pillarboxed here.
     viewport: LANDSCAPE_VIEWPORT,
@@ -115,21 +128,8 @@ export default defineConfig({
       testMatch: CORE_SMOKE_TEST_MATCH,
     },
   ],
-  // No server to start when `E2E_BASE_URL` names an origin: nginx must already
-  // be listening. `vite preview` sends none of the headers under test, so the
-  // real policy can only be exercised by pointing the suite at the container.
-  webServer: EXTERNAL_BASE_URL
-    ? undefined
-    : {
-        // `--host 127.0.0.1` is not decoration: on Windows `localhost` resolves to
-        // `::1` first, so vite binds the IPv6 loopback only and a probe of
-        // `http://127.0.0.1:4173` is refused. Pinning both sides to the literal v4
-        // address keeps local and CI identical.
-        command:
-          "node node_modules/vite/bin/vite.js preview --port 4173 --strictPort --host 127.0.0.1",
-        url: PREVIEW_URL,
-        reuseExistingServer: !isCI,
-        // A cold preview start on a loaded CI host takes seconds, not milliseconds.
-        timeout: 120_000,
-      },
+  // Undefined in external `E2E_BASE_URL` mode (nginx must already be
+  // listening); in managed mode `scripts/e2ePort.mjs` owns the command, the
+  // resolved `--strictPort` loopback port, and `reuseExistingServer: false`.
+  webServer: plan.webServer,
 });
