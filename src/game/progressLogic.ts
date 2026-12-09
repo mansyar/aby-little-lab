@@ -1,6 +1,8 @@
 import type { DayActivity, GameId, GameProgress } from "../types";
 import { GAME_IDS } from "../types";
 import { updateRecentWindow, WINDOW_SIZE } from "./adaptiveLogic";
+import type { MasteryTier } from "./masteryTiers";
+import { crossedTier } from "./masteryTiers";
 import { todayKey } from "./playTimeLogic";
 
 /**
@@ -96,6 +98,27 @@ export function recordResult(
     wrong: p.wrong + wrong,
     probes: p.probes + Math.max(0, result.probes ?? 0),
     recent: updateRecentWindow(p.recent, { correct, wrong }),
+  };
+}
+
+/**
+ * `recordResult` plus the mastery tier this session newly crossed, for the
+ * session-end celebration: the tier reached by this win, or null when the
+ * win stayed within the current tier. A result that is not a win (an
+ * abandoned session) never reports a crossing. Restore and reset jumps are
+ * not sessions — they derive through `tierOf` silently (see masteryTiers)
+ * and never pass through here, so a restored profile does not re-celebrate
+ * tiers it already holds.
+ */
+export function recordResultWithTierCrossing(
+  progress: Partial<GameProgress> | null | undefined,
+  result: { correct: number; wrong: number; win: boolean; probes?: number },
+): { progress: GameProgress; crossedTier: MasteryTier | null } {
+  const beforeWins = normalizeProgress(progress).wins;
+  const next = recordResult(progress, result);
+  return {
+    progress: next,
+    crossedTier: result.win ? crossedTier(beforeWins, next.wins) : null,
   };
 }
 

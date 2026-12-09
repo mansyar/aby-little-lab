@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WINDOW_SIZE } from "../../game/adaptiveLogic";
+import { crossedTier, tierOf } from "../../game/masteryTiers";
 import {
   addActivity,
   createDefaultProgress,
@@ -13,6 +14,7 @@ import {
   pruneActivity,
   recordPlay,
   recordResult,
+  recordResultWithTierCrossing,
   recordTaps,
   relativeLastPlayed,
 } from "../../game/progressLogic";
@@ -210,6 +212,84 @@ describe("progressLogic", () => {
     it("ignores negative counts when folding the window too", () => {
       const next = recordResult(gp({ recent: [true] }), { correct: -2, wrong: 1, win: true });
       expect(next.recent).toEqual([true, false]);
+    });
+  });
+
+  describe("recordResultWithTierCrossing", () => {
+    it("records exactly what recordResult records", () => {
+      const base = gp({ plays: 2, wins: 4, correct: 8, wrong: 2, recent: [true] });
+      const result = { correct: 6, wrong: 1, win: true, probes: 2 };
+      const { progress } = recordResultWithTierCrossing(base, result);
+      expect(progress).toEqual(recordResult(base, result));
+    });
+
+    it("reports tier 1 on the first completion (0 -> 1 win)", () => {
+      const { progress, crossedTier: crossed } = recordResultWithTierCrossing(gp(), {
+        correct: 3,
+        wrong: 1,
+        win: true,
+      });
+      expect(progress.wins).toBe(1);
+      expect(crossed).toBe(1);
+    });
+
+    it("reports tier 2 when the fifth win crosses the threshold (4 -> 5)", () => {
+      const { progress, crossedTier: crossed } = recordResultWithTierCrossing(gp({ wins: 4 }), {
+        correct: 3,
+        wrong: 1,
+        win: true,
+      });
+      expect(progress.wins).toBe(5);
+      expect(crossed).toBe(2);
+    });
+
+    it("reports tier 3 when the fifteenth win crosses the threshold (14 -> 15)", () => {
+      const { progress, crossedTier: crossed } = recordResultWithTierCrossing(gp({ wins: 14 }), {
+        correct: 3,
+        wrong: 1,
+        win: true,
+      });
+      expect(progress.wins).toBe(15);
+      expect(crossed).toBe(3);
+    });
+
+    it("reports null for a win that does not cross a threshold", () => {
+      const { crossedTier: crossed } = recordResultWithTierCrossing(gp({ wins: 1 }), {
+        correct: 3,
+        wrong: 1,
+        win: true,
+      });
+      expect(crossed).toBeNull();
+    });
+
+    it("never reports a crossing when the session was not a win (abandoned session)", () => {
+      const { progress, crossedTier: crossed } = recordResultWithTierCrossing(gp({ wins: 4 }), {
+        correct: 4,
+        wrong: 3,
+        win: false,
+      });
+      expect(progress.wins).toBe(4);
+      expect(crossed).toBeNull();
+    });
+
+    it("derives a restored profile silently: tier 3 at load, no crossing on the next win", () => {
+      // A backup restored with 20 lifetime wins derives tier 3 through
+      // tierOf alone (FR-5); the session-end helper must not re-report the
+      // jump as a crossing when play resumes.
+      const restored = normalizeProgress(gp({ wins: 20 }));
+      expect(tierOf(restored.wins)).toBe(3);
+      const { crossedTier: crossed } = recordResultWithTierCrossing(restored, {
+        correct: 2,
+        wrong: 0,
+        win: true,
+      });
+      expect(crossed).toBeNull();
+    });
+
+    it("derives a reset profile silently: tier 0 after reset, decrease reports no crossing", () => {
+      const reset = normalizeProgress(gp({ wins: 0 }));
+      expect(tierOf(reset.wins)).toBe(0);
+      expect(crossedTier(15, reset.wins)).toBeNull();
     });
   });
 
