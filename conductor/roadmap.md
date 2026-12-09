@@ -18,7 +18,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-17 | Add tiered mastery goals beyond the first-completion sticker | feature | medium | — | 20261209-tiered-mastery-goals | user |
+
 ## Next
 
 | id | title | type | priority | depends_on | track | origin |
