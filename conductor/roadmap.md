@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 14 -->
+<!-- next-rm-id: 15 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -18,7 +18,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| — | No unstarted committed work: Phase 4 depth tracks are landed, Phase 5 is cancelled, Phase 6 is continuous. | — | — | — | — | — |
+| RM-14 | Reconcile drag-board-shell drift flagged by doctor | chore | high | — | — | user |
 
 ## Next
 
