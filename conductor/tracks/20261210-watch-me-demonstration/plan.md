@@ -47,15 +47,15 @@
 - **Covers:** FR-3, FR-5, AC-2, AC-3, AC-4
 - **Touches:** `src/scenes/{ShadowMatch,BigSmall,Alphabet,WordMatch,HowMany,FirstSounds,MoreLess,OddOneOut,ColorMatch,AddItUp,TakeAway,FeelingsFaces}Scene.ts`, `src/__tests__/scenes/*`, `src/game/gameRegistry.ts` (only if a demo-wired marker proves necessary)
 - **Verification:** `pnpm vitest run src/__tests__/scenes/` (in-scope suites) and `pnpm typecheck`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Per-scene target hooks** — covers: FR-5
-  - [ ] **P3.T1.1: Expose current correct-element position** per scene (minimal hook, no behavior change)
-  - [ ] **P3.T1.2: Adopt trigger + glyph** in `shadow-match`, `big-small`, `alphabet-match`, `word-match`, `how-many`, `first-sounds`
-  - [ ] **P3.T1.3: Adopt trigger + glyph** in `more-less`, `odd-one-out`, `color-match`, `add-it-up`, `take-away`, `feelings-faces`
-- [ ] **P3.T2: Wiring and coverage-guard tests** — covers: AC-4
-  - [ ] **P3.T2.1: Per-scene tests** — silent autoplays first round; voiced does not; glyph replays
-  - [ ] **P3.T2.2: Coverage guard** — demo-wired id set equals the twelve enumerated ids
+- [x] **P3.T1: Per-scene target hooks** — covers: FR-5
+  - [x] **P3.T1.1: Expose current correct-element position** per scene (minimal hook, no behavior change)
+  - [x] **P3.T1.2: Adopt trigger + glyph** in `shadow-match`, `big-small`, `alphabet-match`, `word-match`, `how-many`, `first-sounds`
+  - [x] **P3.T1.3: Adopt trigger + glyph** in `more-less`, `odd-one-out`, `color-match`, `add-it-up`, `take-away`, `feelings-faces`
+- [x] **P3.T2: Wiring and coverage-guard tests** — covers: AC-4
+  - [x] **P3.T2.1: Per-scene tests** — silent autoplays first round; voiced does not; glyph replays
+  - [x] **P3.T2.2: Coverage guard** — demo-wired id set equals the twelve enumerated ids
 
 ## Phase 4: Docs sync and integrated verification
 
@@ -64,7 +64,7 @@
 - **Covers:** AC-6
 - **Touches:** `docs/PRD.md`, `docs/TDD.md`, `conductor/product.md`, `README.md` (only where behavior is described), `conductor/tracks/20261210-watch-me-demonstration/verification/`
 - **Verification:** `pnpm verify` and `node scripts/validate-docs.js`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P4.T1: Doc sync** — covers: AC-6
   - [ ] **P4.T1.1: PRD/TDD/product.md** — watch-me behavior, triggers, coverage set, component contract
