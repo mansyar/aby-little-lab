@@ -205,6 +205,12 @@ describe("PatternBuilderScene round flow", () => {
     const scene = createScene();
     expect(getPromptStrip(scene)?.isVisible).toBe(false);
 
+    const round = getInternals(scene).rounds[getInternals(scene).roundIndex];
+    const wrongIndex = (getCorrectIndex(scene) + 1) % round.choices.length;
+    tapCard(scene, wrongIndex);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+    expect(mockAudio.playCorrect).not.toHaveBeenCalled();
+
     tapCard(scene, getCorrectIndex(scene));
     const strip = getPromptStrip(scene);
     expect(strip?.isVisible).toBe(true);
