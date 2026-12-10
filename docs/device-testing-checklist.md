@@ -15,7 +15,7 @@ The required browser matrix uses Playwright 1.65.1 and its bundled Chromium 159.
 | Firefox | Core smoke: 8 cases / 6 specs | Desktop 1280×720 | 8/8 passed, 2.1 min, zero retries |
 | Mobile Chromium | Core smoke: 8 cases / 6 specs | 844×390, `isMobile: true`, `hasTouch: true` | 8/8 passed, 2.3 min, zero retries |
 
-The smoke covers boot, all 24 launches and returns, three speech rounds, three drag rounds, earned-sticker reload persistence and offline relaunch. Local retries are zero. CI configures two retries, but each engine job's `scripts/playwright-matrix-evidence.js` summary rejects any retried, flaky, skipped or unexpected test, wrong project, or missing/wrong bundled-version evidence. JSON reports and failure artifacts are uploaded, and the track-PR CI run remains authoritative.
+The smoke covers boot, all 25 launches and returns, three speech rounds, three drag rounds, earned-sticker reload persistence and offline relaunch. Local retries are zero. CI configures two retries, but each engine job's `scripts/playwright-matrix-evidence.js` summary rejects any retried, flaky, skipped or unexpected test, wrong project, or missing/wrong bundled-version evidence. JSON reports and failure artifacts are uploaded, and the track-PR CI run remains authoritative.
 
 **What this does not prove.** WebKit is a Safari-engine proxy, not iOS Safari. Mobile Chromium is emulated Chromium with touch, not Android Chrome or a Fire tablet/Silk device. Desktop Firefox is additional engine coverage. None of these runs proves real PWA installation, OS orientation locking, audio output, first-tap latency, touch accuracy or hardware performance.
 
@@ -360,16 +360,16 @@ pnpm exec serve dist -l 3000
 - [ ] No crashes or freezes during boot
 
 #### Hub Screen
-- [ ] All twenty-two game tiles are visible (6×4 grid) — each shows a distinct storybook icon above its label
+- [ ] All twenty-five game tiles are visible (7×4 grid) — each shows a distinct storybook icon above its label
 - [ ] Tiles, labels, icons, and stickers enter with a staggered wave (40ms apart), not all at once
 - [ ] Tiles gently breathe on an idle loop after entering (a 2.5% scale pulse)
-- [ ] Sticker shelf shows all 22 stickers — 22px on a wide-grid tile, 30px on a paged tile: earned at full color with shimmer, unearned slots show dashed empty-slot outlines
+- [ ] Sticker shelf shows all 25 stickers — 22px on a wide-grid tile, 30px on a paged tile: earned at full color with shimmer, unearned slots show dashed empty-slot outlines
 - [ ] Just-earned sticker bounces in larger with a sparkle burst after auto-return; replaying an earned game shows no highlight
 - [ ] Press and hold a game tile: it squishes and stays; release on the tile springs it back and starts the game; release off the tile does not navigate
 - [ ] After ~25s idle, two tiles wiggle (rotating pick) and a soft two-tone chime plays, repeating every ~10s; any touch resets the timer
 - [ ] Settings icon is accessible
 - [ ] Touch targets are adequate (64×64px minimum)
-- [ ] Protected controls (Settings, all twenty-two game Back buttons) plus the replay speaker glyph every game carries respond to taps near the visible control (96×96px hit areas — no precision tapping)
+- [ ] Protected controls (Settings, all twenty-five game Back buttons) plus the replay speaker glyph every game carries respond to taps near the visible control (96×96px hit areas — no precision tapping)
 - [ ] The first tap on a game shows a brief loading cue (Professor Hoot with three pulsing dots) while that game's art chunk arrives, then the game opens — the tap is never a silent pause
 - [ ] Professor Hoot mascot sits in the bottom-right corner: waves on load, cheers on a just-earned sticker, then bobs/blinks on the idle loop
 - [ ] Mascot is touch-inert — tapping where Hoot stands still reaches the tile/control underneath
@@ -377,14 +377,14 @@ pnpm exec serve dist -l 3000
 #### Hub Screen — Adaptive Paged Grid (narrow phones)
 > **2026-10-22:** the rows in this block were verified on 2026-10-18 with 20 games, when the Hub paged to 2 pages. The Hub now holds 22 games, so it pages to 3 pages of 10 + 10 + 2; the rows that depend on the page count are unchecked and must be re-run.
 
-- [ ] On narrow landscape phones the Hub pages to 3 pages of 10 tiles (10 + 10 + 2, the 22 games); effective tile touch targets stay ≥64px (after FIT scaling)
+- [ ] On narrow landscape phones the Hub pages to 3 pages of 10 tiles (10 + 10 + 5, the 25 games); effective tile touch targets stay ≥64px (after FIT scaling)
 - [x] Textless page dots under the grid show the active page; dots are tappable
 - [x] Horizontal swipe within the tile-grid region flips pages; touches outside the grid (mascot, settings hold-zone, profile chip, Back) never page
 - [x] Fixed furniture (mascot, settings hold-zone, profile chip, play-time arc) occupies identical positions on every page; the sticker shelf stays attached to its tile
 - [x] Idle attract wiggles only visible tiles; paging is kid-initiated
 - [x] Page resets to page 1 on scene re-entry
 - [x] Page-slide transition is reduced-motion-aware (instant/short under OS reduced motion)
-- [x] On tablets/wide screens the Hub remains the single 6×4 grid with no paging UI (byte-identical behavior)
+- [x] On tablets/wide screens the Hub remains the single 7×4 grid with no paging UI (byte-identical behavior)
 
 #### Game 1: Shape Sorter
 - [ ] Game loads correctly
@@ -572,7 +572,7 @@ pnpm exec serve dist -l 3000
 - [ ] "Reset Progress" row opens the "Reset all stickers?" confirm modal; Cancel closes it without changes
 - [ ] Reset clears every sticker (Hub shelf dims immediately), preserves BGM/SFX settings, and the row shows "Progress cleared"
 - [ ] Reset persists after app close/reopen (stickers stay cleared, settings stay unchanged)
-- [ ] Learning Progress lists all 22 games in four pages of 6 + 6 + 6 + 4, each row showing the game's own name and tile icon, its play count and its accuracy bar; the footer counts the pages (1 / 4 … 4 / 4) and the chevrons step one page at a time, dimming at the first and last page rather than wrapping
+- [ ] Learning Progress lists all 25 games in five pages of 6 + 6 + 6 + 6 + 1, each row showing the game's own name and tile icon, its play count and its accuracy bar; the footer counts the pages (1 / 5 … 5 / 5) and the chevrons step one page at a time, dimming at the first and last page rather than wrapping
 
 #### TTS Voice Selection (v1.12.0 candidate)
 - [ ] Voice row shows "Voice: Default (device)" on a fresh install (no stored preference)
@@ -595,9 +595,9 @@ pnpm exec serve dist -l 3000
 - [ ] No ring artifacts remain after a cancelled hold or after leaving the scene
 
 #### Mascot Companion
-- [ ] Hoot appears in the same bottom-right corner on the Hub and in all twenty-two games (consistent placement, behind gameplay z-order)
+- [ ] Hoot appears in the same bottom-right corner on the Hub and in all twenty-five games (consistent placement, behind gameplay z-order)
 - [ ] Hoot cheers on correct actions in every game (pose swap + bounce; bigger cheer + sparkle ring on win)
-- [ ] Hoot nods on incorrect actions (Shape Sorter, Pop & Freeze, Shadow Match, Musical Memory, Big & Small, Pattern Builder, Find the Letter, Find the Word, Build the Word, How Many?, First Sounds, More or Less, Odd One Out, Color Match, Add It Up, Take Away, Memory Match, Decode It, Number Order, Feelings Faces, Story Order — every game except Animal Trace, which has no incorrect path)
+- [ ] Hoot nods on incorrect actions (Shape Sorter, Pop & Freeze, Shadow Match, Musical Memory, Big & Small, Pattern Builder, Find the Letter, Find the Word, Build the Word, How Many?, First Sounds, More or Less, Odd One Out, Color Match, Add It Up, Take Away, Memory Match, Decode It, Number Order, Feelings Faces, Story Order, Robot Path, Fix-It Machine, Repeat Machine — every game except Animal Trace, which has no incorrect path)
 - [ ] Rapid correct taps: Hoot finishes gracefully — no stuck pose, no runaway bounce (in-flight cheer retired)
 - [ ] Hoot disappears when leaving a scene and never lingers into the next scene
 
@@ -680,8 +680,8 @@ pnpm exec serve dist -l 3000
 - [ ] Two different games sound different: the correct, incorrect and win cues each carry their own game's identity (pitch, timbre, tempo), so a parent can tell the games apart with their eyes shut — and the win cue stays inside 300–800 ms
 - [ ] The not-quite cue plays after the game's own reaction, not over it
 - [ ] Every navigation path (boot → hub, hub → game, game → hub) plays the crossfade transition
-- [ ] Each of the twenty-two games shows at most one short splash/ray for a success or completion action
-- [ ] All twenty-two games play the shared win celebration (rays + confetti) on completion, which cleans itself up; the first-time sticker reveal pops after the confetti (~400ms), not on top of it
+- [ ] Each of the twenty-five games shows at most one short splash/ray for a success or completion action
+- [ ] All twenty-five games play the shared win celebration (rays + confetti) on completion, which cleans itself up; the first-time sticker reveal pops after the confetti (~400ms), not on top of it
 - [ ] Back, Replay, Settings, and Hub tile controls squish on press and spring back on release
 - [ ] No completion effect remains on screen or obscures the next interaction
 - [ ] Reduced-motion mode disables or simplifies the splash/ray

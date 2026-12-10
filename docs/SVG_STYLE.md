@@ -127,10 +127,10 @@ Each `cutout_X` mirrors `shape_X` geometry in the same hue family:
 | `numbers/` | 10 | 0–9 |
 | `shadows/` | 12 | solid silhouettes paired with `items/` |
 | `shapes/` | 48 | 24 `shape_*` + 24 `cutout_*` (§6) |
-| `stickers/` | 22 | cream circle scenes |
+| `stickers/` | 25 | cream circle scenes |
 | `stories/` | 33 | Story Order panels (`story_*`) |
 | `toys/` | 7 | |
 | `ui/` | 12 | mascots, icons, `bubble`, `tile_feelings_faces` |
-| `ui/tiles/` | 21 | game tile faces |
+| `ui/tiles/` | 24 | game tile faces |
 
 Contact-sheet categories are `ui`, `animals`, `toys`, `items`, `letters`, `numbers`, `shadows`, `shapes`, `cutouts`, `stickers`, `stories`, `tiles` — 12 sheets (with `shapes` split in two). `feelings/` has no sheet of its own, and `ui/tile_feelings_faces.svg` appears on the `ui` sheet rather than `tiles`.
