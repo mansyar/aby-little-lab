@@ -32,13 +32,13 @@
 - **Covers:** FR-2, FR-3, AC-2, AC-3
 - **Touches:** `src/components/WatchMeDemo.ts` (trigger/glyph wiring), `src/__tests__/components/watchMeDemo.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/components/watchMeDemo.test.ts`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Silent trigger helper** — covers: FR-2
-  - [ ] **P2.T1.1: `isSpeechSilent()`** — `!getSettings().sfxEnabled || getVoiceAvailability() === "unavailable"`; `pending` is not silent
-  - [ ] **P2.T1.2: First-round gate** — autoplay at most once per scene entry, and only before the child's first answer; subscribe to voice flips so settling to `unavailable` mid-round can start it
-- [ ] **P2.T2: Watch-again glyph** — covers: FR-3
-  - [ ] **P2.T2.1: Textless glyph button** (≥44pt), always visible on wired scenes, replays demo for the current round's target; no-op while transitioning
+- [x] **P2.T1: Silent trigger helper** — covers: FR-2
+  - [x] **P2.T1.1: `isSpeechSilent()`** — `!getSettings().sfxEnabled || getVoiceAvailability() === "unavailable"`; `pending` is not silent
+  - [x] **P2.T1.2: First-round gate** — autoplay at most once per scene entry, and only before the child's first answer; subscribe to voice flips so settling to `unavailable` mid-round can start it
+- [x] **P2.T2: Watch-again glyph** — covers: FR-3
+  - [x] **P2.T2.1: Textless glyph button** (≥44pt), always visible on wired scenes, replays demo for the current round's target; no-op while transitioning
 
 ## Phase 3: Wire the twelve tap-choice scenes
 
@@ -47,7 +47,7 @@
 - **Covers:** FR-3, FR-5, AC-2, AC-3, AC-4
 - **Touches:** `src/scenes/{ShadowMatch,BigSmall,Alphabet,WordMatch,HowMany,FirstSounds,MoreLess,OddOneOut,ColorMatch,AddItUp,TakeAway,FeelingsFaces}Scene.ts`, `src/__tests__/scenes/*`, `src/game/gameRegistry.ts` (only if a demo-wired marker proves necessary)
 - **Verification:** `pnpm vitest run src/__tests__/scenes/` (in-scope suites) and `pnpm typecheck`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Per-scene target hooks** — covers: FR-5
   - [ ] **P3.T1.1: Expose current correct-element position** per scene (minimal hook, no behavior change)
