@@ -23,7 +23,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-22 | Fix parent Help truth drift and derive counts from the registry | bug | medium | — | 20261210-fix-help-truth-drift | user |
 | RM-24 | Watch-me demonstration for silent or first-round play | feature | medium | — | — | user |
 
 
