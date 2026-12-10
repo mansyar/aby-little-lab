@@ -89,7 +89,7 @@ export const ART_KEYS_BY_GAME: Readonly<Record<string, readonly ArtKeyEntry[]>> 
   "pop-freeze": artKeys("pop-freeze", [ANIMALS_KEYS, GLYPHS_KEYS]),
   "shadow-match": artKeys("shadow-match", [ITEMS_KEYS, SHADOWS_KEYS]),
   "musical-memory": artKeys("musical-memory", [MUSIC_KEYS]),
-  "big-small": artKeys("big-small", [TOYS_KEYS]),
+  "big-small": artKeys("big-small", [TOYS_KEYS, ITEMS_KEYS]),
   "pattern-builder": artKeys("pattern-builder", [SHAPES_KEYS]),
   "alphabet-match": artKeys("alphabet-match", [LETTERS_KEYS]),
   "word-match": artKeys("word-match", [

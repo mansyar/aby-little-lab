@@ -69,8 +69,12 @@ vi.mock("../../scenes/sceneRegistry", async () => {
   return { ensureSceneLoaded: mockEnsureSceneLoaded };
 });
 
+import { TOY_TEXTURES } from "../../game/bigSmallLogic";
 import { BigSmallScene } from "../../scenes/BigSmallScene";
 import { earnSticker, hasSticker } from "../../utils/storage";
+
+/** Texture keys the scene draws for toy instances (boxes use `toy_box`). */
+const TOY_TEXTURE_KEYS = new Set(Object.values(TOY_TEXTURES));
 
 beforeEach(() => {
   vi.stubGlobal("screen", {
@@ -95,7 +99,7 @@ describe("BigSmallScene round initialization", () => {
     const imageCalls = getMockFn(scene.add.image).mock.calls;
     const toyKeys = imageCalls
       .map((call) => call[2] as string)
-      .filter((key) => key.startsWith("toy_") && key !== "toy_box");
+      .filter((key) => TOY_TEXTURE_KEYS.has(key));
     expect(toyKeys).toHaveLength(6);
   });
 
@@ -129,7 +133,7 @@ describe("BigSmallScene round initialization", () => {
     const imageCalls = getMockFn(scene.add.image).mock.calls;
     const toyResults = imageResults.filter((_result, index) => {
       const key = imageCalls[index][2] as string;
-      return key.startsWith("toy_") && key !== "toy_box";
+      return TOY_TEXTURE_KEYS.has(key);
     });
 
     expect(toyResults).toHaveLength(6);
@@ -150,7 +154,7 @@ describe("BigSmallScene round initialization", () => {
     const toySizes: number[] = [];
     for (let i = 0; i < imageCalls.length; i++) {
       const key = imageCalls[i][2] as string;
-      if (key.startsWith("toy_") && key !== "toy_box") {
+      if (TOY_TEXTURE_KEYS.has(key)) {
         const obj = imageResults[i].value as Record<string, MockFn>;
         const displaySizeCalls = getMockFn(obj.setDisplaySize).mock.calls;
         toySizes.push(displaySizeCalls[0]?.[0] as number);
@@ -191,7 +195,7 @@ describe("BigSmallScene drag and drop", () => {
 
     for (let i = 0; i < imageMock.mock.calls.length; i++) {
       const key = imageMock.mock.calls[i][2] as string;
-      if (key.startsWith("toy_") && key !== "toy_box") {
+      if (TOY_TEXTURE_KEYS.has(key)) {
         const obj = imageMock.mock.results[i].value as Record<string, MockFn>;
         const displaySizeCalls = getMockFn(obj.setDisplaySize).mock.calls;
         const size = displaySizeCalls[0]?.[0] as number;
@@ -780,7 +784,7 @@ describe("BigSmallScene completion and sticker flow", () => {
 
     for (let i = 0; i < imageMock.mock.calls.length; i++) {
       const key = imageMock.mock.calls[i][2] as string;
-      if (key.startsWith("toy_") && key !== "toy_box") {
+      if (TOY_TEXTURE_KEYS.has(key)) {
         const obj = imageMock.mock.results[i].value as Record<string, MockFn>;
         const displaySizeCalls = getMockFn(obj.setDisplaySize).mock.calls;
         const size = displaySizeCalls[0]?.[0] as number;

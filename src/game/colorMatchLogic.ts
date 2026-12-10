@@ -26,6 +26,22 @@ export const COLOR_CARDS: readonly ColorCard[] = [
 ];
 
 /**
+ * Object textures available per color, original first. Red, blue, yellow and
+ * green each gained a second object in the `shapes` group whose SVG fill
+ * equals the color's swatch; orange and purple keep their single texture.
+ * Every variant's fill equals its color's swatch fill, so a dealt variant
+ * never changes the answer a child must match.
+ */
+export const COLOR_TEXTURES: Record<ColorId, readonly string[]> = {
+  red: ["shape_heart", "shape_balloon_red"],
+  blue: ["frog_blue", "shape_cloud_blue"],
+  yellow: ["shape_crescent", "shape_sun_yellow"],
+  green: ["shape_rectangle", "shape_leaf_green"],
+  orange: ["shape_circle"],
+  purple: ["shape_square"],
+};
+
+/**
  * Difficulty bands: easy rounds draw from 4 basic colors, hard rounds from
  * all 6. Difficulty is fixed across replays per the replay-variety principle.
  */
@@ -49,7 +65,8 @@ export interface ColorMatchRound {
 }
 
 /**
- * Builds one round by sampling 4 distinct colors from the pool.
+ * Builds one round by sampling 4 distinct colors from the pool and dealing
+ * each card one of its color's object textures (seeded variant).
  *
  * `rng` must return a number in [0, 1); tests pass a seeded generator so a
  * draw is reproducible.
@@ -62,7 +79,11 @@ export function buildRound(pool: readonly ColorId[], rng: Rng = Math.random): Co
       // Only reachable if a caller passes a color id outside COLOR_CARDS.
       throw new Error(`Unknown color ${colorId}`);
     }
-    return card;
+    // Deal one of the color's object textures (seeded); the fill and colorId
+    // are unchanged, so only the picture varies between sittings.
+    const textures = COLOR_TEXTURES[colorId];
+    const texture = textures[Math.floor(rng() * textures.length)] ?? card.texture;
+    return { ...card, texture };
   });
   const targetColorId = cards[Math.floor(rng() * cards.length)].colorId;
   return { cards, targetColorId };

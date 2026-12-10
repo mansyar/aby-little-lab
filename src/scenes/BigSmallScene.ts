@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { items } from "../game/art/items";
 import { toys } from "../game/art/toys";
 import {
   type BoxInstance,
@@ -8,6 +9,7 @@ import {
   type ScaleCategory,
   type ScaleFactors,
   scaleFactorsFor,
+  TOY_TEXTURES,
   type ToyInstance,
 } from "../game/bigSmallLogic";
 import { type BoardPiece, DragBoard } from "../game/dragBoard";
@@ -107,7 +109,7 @@ export class BigSmallScene extends GameSceneBase {
   }
 
   preload(): void {
-    this.preloadArt([toys]);
+    this.preloadArt([toys, items]);
   }
 
   create(): void {
@@ -199,7 +201,7 @@ export class BigSmallScene extends GameSceneBase {
       const toy = this.round.toys[i];
       const displaySize = TOY_BASE_SIZE * toy.scale;
       const obj = this.add
-        .image(x, TOY_Y, `toy_${toy.type}`)
+        .image(x, TOY_Y, TOY_TEXTURES[toy.type])
         .setDisplaySize(displaySize, displaySize)
         .setInteractive();
 

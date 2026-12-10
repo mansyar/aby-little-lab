@@ -56,11 +56,11 @@ describe("the six-round ladder", () => {
   it("serves six rounds over six toys", () => {
     expect(ROUND_COUNT).toBe(6);
     expect(ROUND_SPECS).toHaveLength(ROUND_COUNT);
-    expect(ROUND_SPECS.map((spec) => spec.toy)).toEqual(TOYS);
+    expect(TOYS).toHaveLength(ROUND_COUNT);
   });
 
   it("grows the tape 3, 3, 4, 4, 5, 5 and hardens the band in that order", () => {
-    expect(ROUND_SPECS.map((spec) => spec.program.length)).toEqual([3, 3, 4, 4, 5, 5]);
+    expect(ROUND_SPECS.map((spec) => spec.programLength)).toEqual([3, 3, 4, 4, 5, 5]);
     expect(ROUND_SPECS.map((spec) => spec.band)).toEqual([
       "different",
       "different",
@@ -70,42 +70,62 @@ describe("the six-round ladder", () => {
       "same-family",
     ]);
     for (const spec of ROUND_SPECS) {
-      expect(spec.program.length).toBeLessThanOrEqual(MAX_CARDS);
+      expect(spec.programLength).toBeLessThanOrEqual(MAX_CARDS);
     }
   });
 
   it("keeps every correct program distinct and every bug card present but not first", () => {
-    for (const spec of ROUND_SPECS) {
-      expect(new Set(spec.program).size, `${spec.toy} repeats a tool`).toBe(spec.program.length);
-      expect(spec.bugIndex, `${spec.toy} blames the first card`).toBeGreaterThanOrEqual(1);
-      expect(spec.bugIndex, `${spec.toy} blames a card that is not there`).toBeLessThan(
-        spec.program.length,
-      );
-      // The wrong tool must not also appear on the tape: two identical tools
-      // would make "which card is wrong" ambiguous.
-      expect(spec.program).not.toContain(spec.wrongAction);
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const round of buildPlaythrough(mulberry32(seed))) {
+        expect(round.program, `${round.toy} tape length`).toHaveLength(
+          ROUND_SPECS[round.round].programLength,
+        );
+        expect(
+          round.program.every((action) => ACTION_ICONS.includes(action)),
+          `${round.toy} program holds a non-tool`,
+        ).toBe(true);
+        expect(
+          round.tape.every((action) => ACTION_ICONS.includes(action)),
+          `${round.toy} tape holds a non-tool`,
+        ).toBe(true);
+        expect(new Set(round.program).size, `${round.toy} repeats a tool`).toBe(
+          round.program.length,
+        );
+        expect(round.bugIndex, `${round.toy} blames the first card`).toBeGreaterThanOrEqual(1);
+        expect(round.bugIndex, `${round.toy} blames a card that is not there`).toBeLessThan(
+          round.program.length,
+        );
+        // The wrong tool must not also appear on the tape: two identical tools
+        // would make "which card is wrong" ambiguous.
+        expect(round.program).not.toContain(round.wrongAction);
+      }
     }
   });
 
   it("draws each band's wrong tool by that band's rule", () => {
-    for (const spec of ROUND_SPECS) {
-      const right = spec.program[spec.bugIndex];
-      const families = familiesOf(spec.program);
-      if (spec.band === "different") {
-        expect(families.has(ACTION_FAMILY[spec.wrongAction]), `${spec.toy} is too close`).toBe(
-          false,
-        );
-      } else if (spec.band === "related") {
-        // A tool from a family the routine already uses, but not the sibling of
-        // the card that is wrong.
-        expect(families.has(ACTION_FAMILY[spec.wrongAction]), `${spec.toy} is too foreign`).toBe(
-          true,
-        );
-        expect(spec.wrongAction).not.toBe(familyPartner(right));
-      } else {
-        expect(spec.wrongAction, `${spec.toy} did not use the sibling`).toBe(familyPartner(right));
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const round of buildPlaythrough(mulberry32(seed))) {
+        const right = round.program[round.bugIndex];
+        const families = familiesOf(round.program);
+        if (round.band === "different") {
+          expect(families.has(ACTION_FAMILY[round.wrongAction]), `${round.toy} is too close`).toBe(
+            false,
+          );
+        } else if (round.band === "related") {
+          // A tool from a family the routine already uses, but not the sibling of
+          // the card that is wrong.
+          expect(
+            families.has(ACTION_FAMILY[round.wrongAction]),
+            `${round.toy} is too foreign`,
+          ).toBe(true);
+          expect(round.wrongAction).not.toBe(familyPartner(right));
+        } else {
+          expect(round.wrongAction, `${round.toy} did not use the sibling`).toBe(
+            familyPartner(right),
+          );
+        }
+        expect(round.wrongAction).not.toBe(right);
       }
-      expect(spec.wrongAction).not.toBe(right);
     }
   });
 });
@@ -153,8 +173,23 @@ describe("dealing a round", () => {
   it("deals a whole playthrough in ladder order, reproducibly", () => {
     const first = buildPlaythrough(mulberry32(1234));
     expect(first).toHaveLength(ROUND_COUNT);
-    expect(first.map((round) => round.toy)).toEqual(TOYS);
+    // Toys are dealt seeded, each exactly once.
+    expect([...first.map((round) => round.toy)].sort()).toEqual([...TOYS].sort());
     expect(buildPlaythrough(mulberry32(1234))).toEqual(first);
+  });
+
+  it("stays grammar-legal even when the generator is degenerate", () => {
+    for (const value of [0, 0.999999]) {
+      for (const round of buildPlaythrough(() => value)) {
+        expect(round.program).toHaveLength(ROUND_SPECS[round.round].programLength);
+        expect(round.program.every((action) => ACTION_ICONS.includes(action))).toBe(true);
+        expect(round.tape.every((action) => ACTION_ICONS.includes(action))).toBe(true);
+        expect(new Set(round.program).size).toBe(round.program.length);
+        expect(round.bugIndex).toBeGreaterThanOrEqual(1);
+        expect(round.program).not.toContain(round.wrongAction);
+        expect(round.candidates).toHaveLength(3);
+      }
+    }
   });
 });
 

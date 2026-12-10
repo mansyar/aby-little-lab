@@ -27,8 +27,8 @@ export interface GridPoint {
 /** The board is square; three tiles a side is what fits a 768-high canvas. */
 export const GRID_SIZE = 3;
 
-/** How many commands the strip holds — enough for the hardest round (six). */
-export const MAX_COMMANDS = 6;
+/** How many commands the strip holds — enough for the hardest round (eight). */
+export const MAX_COMMANDS = 8;
 
 /** Palette order: up, right, down, left, so the cluster reads like a compass. */
 export const DIRECTIONS: readonly Direction[] = ["up", "right", "down", "left"];
@@ -231,16 +231,16 @@ export interface RoundSpec {
 
 /**
  * The six rungs, easiest first: two straight runs, two with one corner, one
- * rock detour, one with two corners. Read by position — the scene's progress
- * dots and this table must agree, which the tests assert.
+ * rock detour, one longer route past two rocks. Read by position — the scene's
+ * progress dots and this table must agree, which the tests assert.
  */
 export const ROUND_SPECS: readonly RoundSpec[] = [
   { band: 1, minSteps: 2, maxSteps: 3, rocks: 0 },
   { band: 1, minSteps: 2, maxSteps: 3, rocks: 0 },
   { band: 2, minSteps: 3, maxSteps: 4, rocks: 0 },
   { band: 2, minSteps: 3, maxSteps: 4, rocks: 0 },
-  { band: 3, minSteps: 4, maxSteps: 5, rocks: 1 },
-  { band: 3, minSteps: 5, maxSteps: 6, rocks: 1 },
+  { band: 3, minSteps: 4, maxSteps: 6, rocks: 1 },
+  { band: 3, minSteps: 6, maxSteps: 8, rocks: 2 },
 ];
 
 /** Rounds in one playthrough, derived so the table stays the single source. */
@@ -266,23 +266,39 @@ function fallbackRng(): Rng {
   };
 }
 
+/** The direction opposite `direction`, for walking a step and back again. */
+const OPPOSITE: Readonly<Record<Direction, Direction>> = {
+  up: "down",
+  right: "left",
+  down: "up",
+  left: "right",
+};
+
 /**
- * Walks a route of exactly `steps` moves from `start`, never revisiting a tile.
+ * Walks a route of exactly `steps` moves from `start`.
  *
- * Distinct tiles keep the trail readable and make the rock placement easy: a
- * rock may sit on any tile the route does not use. Returns null when the walk
- * paints itself into a corner, and the caller retries.
+ * The route's own tiles are walked without revisiting, which keeps the trail
+ * readable and makes rock placement easy: a rock may sit on any tile the route
+ * does not use. Routes longer than six steps (rung 6's 7–8) cannot stay
+ * distinct — eight distinct tiles would leave only one free tile on a 3×3
+ * board, with no room for two rocks — so their extra steps are inserted as
+ * back-and-forth pairs along the distinct walk. A pair revisits only tiles
+ * already on the route, and because it is inserted before the final step, the
+ * star (the walk's last tile) is still touched only by the last command.
+ * Returns null when the distinct walk paints itself into a corner, and the
+ * caller retries.
  */
 function walkRoute(
   start: GridPoint,
   steps: number,
   rng: Rng,
 ): { visited: GridPoint[]; commands: Direction[] } | null {
+  const distinctSteps = steps <= 6 ? steps : steps % 2 === 0 ? 6 : 5;
   const visited: GridPoint[] = [start];
   const commands: Direction[] = [];
   let current = start;
 
-  while (commands.length < steps) {
+  while (commands.length < distinctSteps) {
     const options = DIRECTIONS.filter((direction) => {
       const next = step(current, direction);
       return isOnBoard(next) && !visited.some((tile) => samePoint(tile, next));
@@ -292,6 +308,25 @@ function walkRoute(
     commands.push(direction);
     current = step(current, direction);
     visited.push(current);
+  }
+
+  const padPairs = (steps - distinctSteps) / 2;
+  if (padPairs > 0) {
+    // Insert after step `at`, never after the last one: the star must stay
+    // untouched until the final command runs.
+    const at = Math.floor(rng() * (distinctSteps - 1));
+    const there = commands[at];
+    const backtrack: Direction[] = [];
+    for (let pair = 0; pair < padPairs; pair++) {
+      backtrack.push(OPPOSITE[there], there);
+    }
+    commands.splice(at + 1, 0, ...backtrack);
+    visited.length = 1;
+    current = start;
+    for (const direction of commands) {
+      current = step(current, direction);
+      visited.push(current);
+    }
   }
 
   return { visited, commands };

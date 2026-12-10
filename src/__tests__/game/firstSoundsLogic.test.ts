@@ -35,16 +35,17 @@ function expectValidRound(round: PhonicsRound): void {
 }
 
 describe("PHONICS_POOL", () => {
-  it("holds 12 curated words, all present in the existing word pool", () => {
-    expect(PHONICS_POOL).toHaveLength(12);
-    expect(new Set(PHONICS_POOL.map((entry) => entry.word)).size).toBe(12);
+  it("holds 20 curated words, all present in the existing word pool", () => {
+    expect(PHONICS_POOL.length).toBeGreaterThanOrEqual(18);
+    expect(PHONICS_POOL).toHaveLength(20);
+    expect(new Set(PHONICS_POOL.map((entry) => entry.word)).size).toBe(20);
     for (const entry of PHONICS_POOL) {
       expect(WORD_POOL.map((word) => word.word)).toContain(entry.word);
       expect(entry.promptTexture).toBe(getWord(entry.word)?.promptTexture);
     }
   });
 
-  it("covers exactly the 9 distinct initial letters of PHONICS_LETTERS", () => {
+  it("covers exactly the 13 distinct initial letters of PHONICS_LETTERS", () => {
     const letters = new Set(PHONICS_POOL.map((entry) => firstLetterOf(entry.word)));
     expect(letters).toEqual(new Set(PHONICS_LETTERS));
   });
@@ -57,9 +58,10 @@ describe("PHONICS_POOL", () => {
 });
 
 describe("PHONICS_LETTERS", () => {
-  it("contains 9 unique uppercase letters", () => {
-    expect(PHONICS_LETTERS).toHaveLength(9);
-    expect(new Set(PHONICS_LETTERS).size).toBe(9);
+  it("contains 13 unique uppercase letters", () => {
+    expect(PHONICS_LETTERS.length).toBeGreaterThanOrEqual(12);
+    expect(PHONICS_LETTERS).toHaveLength(13);
+    expect(new Set(PHONICS_LETTERS).size).toBe(13);
     for (const letter of PHONICS_LETTERS) {
       expect(letter).toMatch(/^[A-Z]$/);
     }
@@ -198,9 +200,9 @@ describe("generatePhonicsPlaythrough (adaptive shift)", () => {
     return rounds.map((round) => round.target);
   }
 
-  it("draws easy targets from the 7 letters excluding B and P at shift -1", () => {
+  it("draws easy targets from the 11 letters excluding B and P at shift -1", () => {
     const easyPool = PHONICS_LETTERS.filter((letter) => letter !== "B" && letter !== "P");
-    expect(easyPool).toHaveLength(7);
+    expect(easyPool).toHaveLength(11);
     for (let i = 0; i < VARIETY_SAMPLES; i++) {
       const targets = targetsOf(generatePhonicsPlaythrough(6, -1));
       expect(targets).toHaveLength(6);
@@ -222,7 +224,7 @@ describe("generatePhonicsPlaythrough (adaptive shift)", () => {
     }
   });
 
-  it("draws targets from all 9 letters at shift +1", () => {
+  it("draws targets from all 13 letters at shift +1", () => {
     const seen = new Set<Letter>();
     for (let i = 0; i < VARIETY_SAMPLES; i++) {
       const targets = targetsOf(generatePhonicsPlaythrough(6, 1));

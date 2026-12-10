@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Big round ears behind the head, pink inners like the rabbit's. -->
+  <circle cx="145" cy="148" r="68" fill="#CBD5E0" stroke="#2D3748" stroke-width="6"/>
+  <circle cx="367" cy="148" r="68" fill="#CBD5E0" stroke="#2D3748" stroke-width="6"/>
+  <circle cx="145" cy="148" r="38" fill="#F687B3" stroke="#2D3748" stroke-width="3"/>
+  <circle cx="367" cy="148" r="38" fill="#F687B3" stroke="#2D3748" stroke-width="3"/>
+
+  <!-- Head -->
+  <circle cx="256" cy="282" r="150" fill="#CBD5E0" stroke="#2D3748" stroke-width="6"/>
+
+  <!-- Cream muzzle with a pink oval nose -->
+  <ellipse cx="256" cy="348" rx="80" ry="55" fill="#FFF8E7" stroke="#2D3748" stroke-width="4"/>
+  <ellipse cx="256" cy="328" rx="15" ry="11" fill="#F687B3" stroke="#2D3748" stroke-width="3"/>
+  <path d="M 256 339 Q 256 360 234 360 Q 220 360 214 348" fill="none" stroke="#2D3748" stroke-width="5" stroke-linecap="round"/>
+  <path d="M 256 339 Q 256 360 278 360 Q 292 360 298 348" fill="none" stroke="#2D3748" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Eyes -->
+  <circle cx="200" cy="268" r="17" fill="#2D3748"/>
+  <circle cx="312" cy="268" r="17" fill="#2D3748"/>
+  <circle cx="206" cy="262" r="6" fill="#FFFFFF"/>
+  <circle cx="318" cy="262" r="6" fill="#FFFFFF"/>
+
+  <!-- Whiskers: three gently curved rows per side, spanning past the head. -->
+  <g stroke="#2D3748" stroke-width="3.5" stroke-linecap="round" fill="none">
+    <path d="M 190 344 Q 120 334 56 330"/>
+    <path d="M 188 360 Q 118 362 48 362"/>
+    <path d="M 192 376 Q 124 390 58 398"/>
+    <path d="M 322 344 Q 392 334 456 330"/>
+    <path d="M 324 360 Q 394 362 464 362"/>
+    <path d="M 320 376 Q 388 390 454 398"/>
+  </g>
+</svg>

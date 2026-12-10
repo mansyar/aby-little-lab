@@ -23,7 +23,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-23 | Procedural round two: programming games and thin pools | feature | high | — | — | user |
 | RM-22 | Fix parent Help truth drift and derive counts from the registry | bug | medium | — | — | user |
 | RM-24 | Watch-me demonstration for silent or first-round play | feature | medium | — | — | user |
 

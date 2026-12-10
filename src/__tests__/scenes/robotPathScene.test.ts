@@ -206,7 +206,7 @@ describe("RobotPathScene shell", () => {
     localStorage.clear();
   });
 
-  it("renders the back button, six dots, four arrows, six slots and Go", () => {
+  it("renders the back button, six dots, four arrows, eight slots and Go", () => {
     const scene = new RobotPathScene(mulberry32(1234));
     scene.create();
 
@@ -218,7 +218,7 @@ describe("RobotPathScene shell", () => {
     expect(internals(scene).rounds).toHaveLength(6);
     expect(internals(scene).paletteRects.size).toBe(4);
     expect(internals(scene).paletteArrows.size).toBe(4);
-    expect(internals(scene).slotRects).toHaveLength(6);
+    expect(internals(scene).slotRects).toHaveLength(8);
     expect(internals(scene).inputLocked).toBe(false);
   });
 
@@ -253,7 +253,7 @@ describe("RobotPathScene shell", () => {
 
     expect(internals(scene).roundIndex).toBe(0);
     expect(internals(scene).commands).toEqual([]);
-    expect(internals(scene).slotRects).toHaveLength(6);
+    expect(internals(scene).slotRects).toHaveLength(8);
   });
 });
 
@@ -465,7 +465,7 @@ describe("RobotPathScene bridge hook", () => {
     expect(state.palette.map((arrow) => arrow.dir)).toEqual(["up", "right", "down", "left"]);
     expect(state.palette.map((arrow) => arrow.x)).toEqual([332, 452, 572, 692]);
     expect(state.palette.every((arrow) => arrow.y === 560)).toBe(true);
-    expect(state.slots.map((slot) => slot.x)).toEqual([252, 356, 460, 564, 668, 772]);
+    expect(state.slots.map((slot) => slot.x)).toEqual([218, 302, 386, 470, 554, 638, 722, 806]);
     expect(state.slots.every((slot) => !slot.filled)).toBe(true);
     expect(state.go).toEqual({ x: 920, y: 676 });
     expect(state.star).toEqual({

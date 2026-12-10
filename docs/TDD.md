@@ -406,7 +406,7 @@ The font gate exists because the letter and numeral SVGs set `font-family="'Balo
 
 ### 3.3 PreloadScene and the boot asset table
 
-`src/scenes/PreloadScene.ts` exports `SHELL_ASSETS`, an array of **64** `{ key, svg }` entries — the shell set: 25 tile icons, 25 stickers, the two mascot poses, `icon_speaker`, the six avatar keys (`animal_cat`, `animal_dog`, `animal_pig`, `frog_red`, `sm_duck`, `toy_teddy_bear`) and the five `group_*` glyphs (`group_letters`, `group_numbers`, `group_thinking`, `group_play`, `group_stories`). The game half is not hand-listed: the scene builds it from `GAME_REGISTRY`, taking each game's `tileKey` and then each `stickerKey` in registry order, and resolves each key to SVG markup through three eager raw globs — `../assets/svg/ui/tile_*.svg`, `../assets/svg/ui/tiles/*.svg` and `../assets/svg/stickers/*.svg`, written `{ eager: true, query: "?raw" }`. The patterns are deliberately narrower than "everything under `ui/`": the `ui/` directory also holds the glyph SVGs that belong to the lazy `game/art/glyphs.ts` group, and globbing `ui/**` would inline them into the entry chunk for keys the table never reads. The `tile_`/`sticker_` stem filter stays as defence in depth. Two files sharing a key, two registry entries naming one key, or a registry key with no file, throws at module evaluation naming the key. Only the fourteen non-game rows stay literal, because they belong to the shell rather than to a game: the nine UI keys, then the five `group_*` glyphs, which are explicit rows because the shell glob keeps only `tile_`/`sticker_` stems — widening it to `ui/**` would inline the lazy glyphs group. The keys are the texture keys used everywhere else, e.g. `sticker_story_order`, `tile_story_order`, `mascot_idle`. Every other texture a game draws is loaded by that game ([§3.5](#35-in-chunk-art)), so this table is the whole boot payload: 209 texture keys in the app, 64 of them in the shell, over a corpus of 321 art files.
+`src/scenes/PreloadScene.ts` exports `SHELL_ASSETS`, an array of **64** `{ key, svg }` entries — the shell set: 25 tile icons, 25 stickers, the two mascot poses, `icon_speaker`, the six avatar keys (`animal_cat`, `animal_dog`, `animal_pig`, `frog_red`, `sm_duck`, `toy_teddy_bear`) and the five `group_*` glyphs (`group_letters`, `group_numbers`, `group_thinking`, `group_play`, `group_stories`). The game half is not hand-listed: the scene builds it from `GAME_REGISTRY`, taking each game's `tileKey` and then each `stickerKey` in registry order, and resolves each key to SVG markup through three eager raw globs — `../assets/svg/ui/tile_*.svg`, `../assets/svg/ui/tiles/*.svg` and `../assets/svg/stickers/*.svg`, written `{ eager: true, query: "?raw" }`. The patterns are deliberately narrower than "everything under `ui/`": the `ui/` directory also holds the glyph SVGs that belong to the lazy `game/art/glyphs.ts` group, and globbing `ui/**` would inline them into the entry chunk for keys the table never reads. The `tile_`/`sticker_` stem filter stays as defence in depth. Two files sharing a key, two registry entries naming one key, or a registry key with no file, throws at module evaluation naming the key. Only the fourteen non-game rows stay literal, because they belong to the shell rather than to a game: the nine UI keys, then the five `group_*` glyphs, which are explicit rows because the shell glob keeps only `tile_`/`sticker_` stems — widening it to `ui/**` would inline the lazy glyphs group. The keys are the texture keys used everywhere else, e.g. `sticker_story_order`, `tile_story_order`, `mascot_idle`. Every other texture a game draws is loaded by that game ([§3.5](#35-in-chunk-art)), so this table is the whole boot payload: 217 texture keys in the app, 64 of them in the shell, over a corpus of 329 art files.
 
 `preload()` draws a brand lockup (title at `centerY - 110`, tagline at `centerY - 70`, a 300×30 progress bar over a 320×50 box) and wires `load.on("progress")` and `load.on("complete")` to it. In development only, a `/* v8 ignore next */`-guarded block profiles per-file load time and logs `[preload] N files in Xms`; the block is statically removed from production builds.
 
@@ -422,7 +422,7 @@ where `size = textureSizeFor(asset.key)` ([§3.4](#34-texture-tiers)). `toDataUr
 
 ### 3.4 Texture tiers
 
-Historically every SVG was rasterised at 512×512, which reserved ~186.6 MB of GPU texture memory (the 178-key boot set of the time x 512 x 512 x 4 B, i.e. 178 MiB) while most consumers display far smaller. The corpus has grown since to 321 art files and 209 texture keys. `src/utils/textureTiers.ts` sizes each texture for its largest display context, and the rule applies per key wherever that key lives - shell, lazy art group or Story Order panel:
+Historically every SVG was rasterised at 512×512, which reserved ~186.6 MB of GPU texture memory (the 178-key boot set of the time x 512 x 512 x 4 B, i.e. 178 MiB) while most consumers display far smaller. The corpus has grown since to 329 art files and 217 texture keys. `src/utils/textureTiers.ts` sizes each texture for its largest display context, and the rule applies per key wherever that key lives - shell, lazy art group or Story Order panel:
 
 | Tier | Size | Applied to |
 | --- | --- | --- |
@@ -434,13 +434,13 @@ Historically every SVG was rasterised at 512×512, which reserved ~186.6 MB of G
 
 The file's header comment groups letters and numerals under `icon`, but the rule table has no letter or numeral entry, so `letter_*` and `numeral_*` resolve to `card` (256 px). The rule table is what runs.
 
-`scripts/validate-textures.js` turns this into a `verify_phase` gate: it walks `src/assets/svg/**/*.svg`, rejects duplicate basenames, reproduces the ordered tier rules by key prefix, and fails when typical tiered bytes exceed the re-baselined 80 MiB cap (real 76.42 MiB), full uniform 512² bytes exceed 322 MiB (real 321.00 MiB), or the tier ratio exceeds 0.5 (real 0.238). The ratio is the hard anti-bloat invariant; the absolute caps supersede the stale 39/178 MiB figures recorded in `docs/perf-baseline.md`, which keeps a dated 2026-11-21 re-baseline note and the untouched historical measurement.
+`scripts/validate-textures.js` turns this into a `verify_phase` gate: it walks `src/assets/svg/**/*.svg`, rejects duplicate basenames, reproduces the ordered tier rules by key prefix, and fails when typical tiered bytes exceed the re-baselined 80 MiB cap (real 78.42 MiB), full uniform 512² bytes exceed 331 MiB (real 329.00 MiB), or the tier ratio exceeds 0.5 (real 0.238). The ratio is the hard anti-bloat invariant; the absolute caps supersede the stale 39/178 MiB figures recorded in `docs/perf-baseline.md`, which keeps a dated 2026-11-21 re-baseline note and the untouched historical measurement.
 
 ### 3.5 In-chunk art
 
 Game art leaves the shell by two mechanisms, and both are ordinary static modules: Phaser's `preload` is synchronous, so art can never be dynamically imported into it.
 
-**The twelve groups.** `src/game/art/` holds one module per group, each a frozen `ArtGroup` table of `{ key, svg }` rows imported with `?raw`: `shapes` (24), `cutouts` (24), `letters` (26), `numerals` (10), `animals` (6), `food` (6), `items` (20), `shadows` (12), `toys` (7), `faces` (4), `music` (4) and `glyphs` (8) — 151 keys, of which the six avatars also stay in the shell, leaving 145 that only a game draws. A scene names the groups it draws in its own `preload()` and passes them to `preloadArtGroups(scene, groups)` in `src/game/art/registry.ts`, which registers each key the `TextureManager` does not already hold at that key's `textureSizeFor` tier ([§3.4](#34-texture-tiers)). The call is idempotent by design: an already-present texture is satisfied as-is — that is how `mascot_idle` works as a word prompt without a group — and a key still in flight is skipped, so two games sharing `shape_*`, `sm_*` or `frog_*` neither re-rasterize nor collide. Ownership is per scene: the registry listens for `filecomplete`, `loaderror` and the scene's `shutdown`, and a scene that shuts down mid-load releases exactly the keys it queued. Without that, a child who left a game while its art was still loading would leave those keys guarded for the rest of the session and every later visit would show missing textures.
+**The twelve groups.** `src/game/art/` holds one module per group, each a frozen `ArtGroup` table of `{ key, svg }` rows imported with `?raw`: `shapes` (28), `cutouts` (24), `letters` (26), `numerals` (10), `animals` (8), `food` (8), `items` (20), `shadows` (12), `toys` (7), `faces` (4), `music` (4) and `glyphs` (8) — 159 keys, of which the six avatars also stay in the shell, leaving 153 that only a game draws. A scene names the groups it draws in its own `preload()` and passes them to `preloadArtGroups(scene, groups)` in `src/game/art/registry.ts`, which registers each key the `TextureManager` does not already hold at that key's `textureSizeFor` tier ([§3.4](#34-texture-tiers)). The call is idempotent by design: an already-present texture is satisfied as-is — that is how `mascot_idle` works as a word prompt without a group — and a key still in flight is skipped, so two games sharing `shape_*`, `sm_*` or `frog_*` neither re-rasterize nor collide. Ownership is per scene: the registry listens for `filecomplete`, `loaderror` and the scene's `shutdown`, and a scene that shuts down mid-load releases exactly the keys it queued. Without that, a child who left a game while its art was still loading would leave those keys guarded for the rest of the session and every later visit would show missing textures.
 
 **Loading feedback and the missing-key path.** A scene shows the shared textless cue from `src/components/ArtLoadingCue.ts` (`createArtLoadingCue(scene)`) while its groups load and clears it when they land; the cue is opacity-only under reduced motion and never waits on the network. A key that is missing despite its declaration degrades to the neutral placeholder from `src/game/art/placeholder.ts`, logs one `console.warn` per key, and leaves the round completable (FR-6) — never an exception, never a blocked loader.
 
@@ -448,7 +448,7 @@ Game art leaves the shell by two mechanisms, and both are ordinary static module
 
 **Story Order** keeps its own table for the same reason: `src/game/storyOrderArt.ts` imports the 90 panels as `?raw`, exports `STORY_PANEL_ASSETS` in `STORY_POOL` solution order, and exposes `preloadStoryOrderArt(scene)`, which registers each panel at `textureSizeFor(key)` through `toDataUri`. `StoryOrderScene.preload()` calls it, so the 90 SVG strings land in the Story Order chunk.
 
-**The boundary is a test, not a convention.** `src/__tests__/game/art/shellOwnership.test.ts` reads `PreloadScene.ts` as text and fails if the scene imports an art-registry module (beyond a type-only `index`/`types` import), imports an SVG that backs a game-only key, or spells a game key out in the shell table. It pins the registered set against its own literal 64-key list — read from `SHELL_ASSETS` at runtime, not from the scene's source — so the derivation cannot quietly change the shell. It also asserts the counts — 151 group keys, 145 game-only, 90 story panels, six shared avatar files — so a scan that lost the registry cannot pass vacuously. `groupIntegrity.test.ts` fails on a key in two groups, `storyOrderArt.test.ts` keeps the single-module assertion, and `preloadScene.test.ts` checks each derived key against the SVG file named after it. Adding a game means adding an art group and a `preloadArtGroups()` call in its scene; `PreloadScene` never gains an import for it.
+**The boundary is a test, not a convention.** `src/__tests__/game/art/shellOwnership.test.ts` reads `PreloadScene.ts` as text and fails if the scene imports an art-registry module (beyond a type-only `index`/`types` import), imports an SVG that backs a game-only key, or spells a game key out in the shell table. It pins the registered set against its own literal 64-key list — read from `SHELL_ASSETS` at runtime, not from the scene's source — so the derivation cannot quietly change the shell. It also asserts the counts — 159 group keys, 153 game-only, 90 story panels, six shared avatar files — so a scan that lost the registry cannot pass vacuously. `groupIntegrity.test.ts` fails on a key in two groups, `storyOrderArt.test.ts` keeps the single-module assertion, and `preloadScene.test.ts` checks each derived key against the SVG file named after it. Adding a game means adding an art group and a `preloadArtGroups()` call in its scene; `PreloadScene` never gains an import for it.
 
 **Measured budgets.** The shell entry is 137.8 kB as `validate-bundle.js` reports it (141.15 kB as Vite prints it — the same size in binary and decimal units) against the 200 kB gate. Cold boot is gated at 3000 ms by `validate-boot.js`; the measured medians and the 4× CPU throttle figures live in `docs/perf-baseline.md`, which records the shell-diet track's run of 2026-10-20 (419.5 ms median, 1697.2 ms at 4× throttle). A cold first tap of a game adds **82 ms at worst** (Memory Match) and **48 ms for the widest art union** (Find the Word, 83 keys) against the 400 ms budget, with absolute totals of 224–334 ms, measured on that same 2026-10-20 run. That is an increment, not a standalone latency: the criterion is "adds <= 400 ms versus the same tap". `scripts/measure-first-tap.mjs` opens a fresh browser context per game so the game chunk is not cached, taps one tile and records the tap-to-first-frame total; it fails when the worst game's total exceeds the 400 ms budget rather than when the cross-game median does. It is not wired into CI, so it is evidence rather than a gate. `docs/perf-baseline.md` carries the before/after tables.
 
@@ -457,7 +457,7 @@ Game art leaves the shell by two mechanisms, and both are ordinary static module
 | Measurement | Value | Source |
 | --- | --- | --- |
 | Boot textures | 59 (25 tiles, 25 stickers, 2 mascot poses, `icon_speaker`, 6 avatars) | `SHELL_ASSETS` in `src/scenes/PreloadScene.ts` |
-| Game art | 12 groups, 151 keys; nine emit chunks of 3.1–19.4 kB and `cutouts`, `shadows`, `faces` inline into their only consumer | build output |
+| Game art | 12 groups, 159 keys; twelve emit chunks of 3.1–19.6 kB | build output |
 | Shell entry | 186.5 kB as `validate-bundle.js` reports it (`index-BXMw_AwN.js`, 190.97 kB as Vite prints it, 48.43 kB gzip), gated at 200 kB | `node scripts/validate-bundle.js` |
 | Parent Help chunk | `parent-help-CO1457oM.js`, 19.38 kB / 7.35 kB gzip; the named `parent-help` group keeps Help copy out of the shell | build output |
 | Phaser vendor chunk | 1335.0 kB as the validator reports it (the same bytes, binary versus decimal units) | `node scripts/validate-bundle.js` |
@@ -466,7 +466,7 @@ Game art leaves the shell by two mechanisms, and both are ordinary static module
 
 The shell carries the four eagerly registered scenes, the components the Hub and its settings overlays use, the utilities they import and the 64 shell textures as strings. The build hoists whatever the lazy scenes share into its own chunk instead, so the shared bases do not ride the shell (the per-chunk figures below are also listed in [PRD §7.2](./PRD.md#72-shell-and-game-chunks), which owns them): `GameSceneBase` 11.85 kB, `ChoiceRoundScene` 2.08 kB, `GroupMathScene` 2.03 kB, `dragJuice` 1.03 kB, `dragBoard` 5.87 kB, and shared game logic such as `wordLogic` 1.95 kB, `countLogic` 0.81 kB and `shapeSorterLogic` 0.68 kB. Game scenes and art groups are separate chunks; Phaser is isolated so an app update downloads only the shell delta.
 
-The current build emits 54 JavaScript chunks from 496 modules: 24 game scenes, nine art-group chunks (the other three groups inline into their only consumer), the three shared bases, the two drag shells, the shared game-logic chunks, the Phaser vendor chunk, the workbox helper, the shell entry and the `parent-help` Help chunk. The structural acceptance is an inspection of `dist/assets`: the entry chunk carries zero game-scene constructor registrations, so every `super({ key: ... })` it holds belongs to Boot, Preload, Hub or Recover.
+The current build emits 58 JavaScript chunks from 517 modules: 25 game scenes, twelve art-group chunks, the three shared bases, the two drag shells, the shared game-logic chunks, the Phaser vendor chunk, the workbox helper, the shell entry and the `parent-help` Help chunk. The structural acceptance is an inspection of `dist/assets`: the entry chunk carries zero game-scene constructor registrations, so every `super({ key: ... })` it holds belongs to Boot, Preload, Hub or Recover.
 
 ---
 
@@ -654,6 +654,9 @@ so a command means the same thing wherever the robot stands; the board is 3×3
 (`GRID_SIZE = 3`) and every round starts on the bottom row. A round carries its
 start, its star, its rocks and its `solution`, and `buildPlaythrough` builds the
 six rounds once per visit from an injected `Rng`, so a test can pin a playthrough.
+`ROUND_SPECS` fixes the ladder by position — bands 1, 1, 2, 2, 3, 3 with step
+ranges 2–3, 2–3, 3–4, 3–4, 4–6 (one rock) and 6–8 (two rocks) — and
+`MAX_COMMANDS = 8` sizes the strip to the hardest route.
 
 Commands are judged at placement, not at run time. `canPlace` walks the current
 prefix from the start tile and refuses a step that leaves the board, enters a rock
@@ -667,8 +670,9 @@ prefix, and tapping a filled slot drops that command and everything after it
 `src/scenes/RobotPathScene.ts` extends `ChoiceRoundScene` for whole-round
 resolution but drives the round itself. Nine 112 px tiles at a 124 px pitch fill
 the frame; four 112×112 palette arrows sit at `y = 560` (centres 332, 452, 572
-and 692), six 96×96 slots at `y = 676` (252 through 772) and the 112×112 Go
-button at (920, 676) — every target at or above the 64 px floor and no two
+and 692), eight 80×80 slots at `y = 676` (centres 218 through 806 at an 84 px
+step, the last slot's right edge at 846 px, clear of the Go button) and the
+112×112 Go button at (920, 676) — every target at or above the 64 px floor and no two
 overlapping. `preload()` rasterizes the six drawings of `ROBOT_PATH_ASSETS` into
 the game's own chunk; tiles, arrows and the ghost trail are `Graphics`, drawn
 from the same constants that place their hit rects, so a tap cannot disagree with
@@ -714,14 +718,19 @@ shown a program that is already written, and the wrong step is the puzzle.
 `spray`/`pour` (liquid), `paint`/`polish` (coat), `lift`/`stack` (move) — carry the
 action, and `familyPartner` names the sibling an icon shares a family with.
 
-Rounds are authored rather than derived. `ROUND_SPECS` fixes each of the six
-rounds as a real repair job: its toy, its program (3, 3, 4, 4, 5 and 5 cards), the
-one card that is a substitution, the tool that belongs there and the three tools
-the tray offers. `buildRound` reads a spec and fills in the display data, so a
-round cannot be "generated" into something a machine would not actually do. The
-wrong card is never card 0, and its tool never appears elsewhere on the tape,
-which is what makes the diagnosis decidable for a four-year-old: the wrong step
-always follows a correct one and never looks like a second occurrence of itself.
+Rounds are generated, not authored. `ROUND_SPECS` fixes only the positional
+grammar of each rung — program length 3, 3, 4, 4, 5, 5 and band different,
+different, related, related, same-family, same-family — and `buildRound`
+samples the job constructively to fit it: a distinct-tool program, a bug card
+past the first (`bugIndex ≥ 1`), and a wrong tool in the rung's band built
+outside the program, so any generator yields a legal round in one pass with no
+retries. `buildPlaythrough` deals the six toys seeded, each exactly once (a
+standalone `buildRound` serves its rung's toy in `TOYS` order); the tray offers
+the right tool plus two others, never the tool already proved wrong and never
+the right tool twice. The wrong card is never card 0, and its tool never
+appears elsewhere on the tape, which is what makes the diagnosis decidable for
+a four-year-old: the wrong step always follows a correct one and never looks
+like a second occurrence of itself.
 `isWrongCard`, `correctAction`, `applyRepair` and `isSolved` are the whole
 interface the scene needs, and `hintLevelFor` turns missed taps into the three
 hint levels (2, 4 and 6 taps).
@@ -729,8 +738,9 @@ hint levels (2, 4 and 6 taps).
 The ladder is how close the wrong tool sits, not how many cards there are:
 `SimilarityBand` is `different` (a family the routine never uses), `related` (a
 family it does use) or `same-family` (the sibling of the right action), and
-`fixItMachineLogic.test.ts` asserts each round's authored substitution holds the
-band its spec claims.
+`fixItMachineLogic.test.ts` sweeps seeds asserting each generated substitution
+holds the band its spec claims, with the bug past the first card and the wrong
+tool outside the program.
 
 The game speaks one line — "Find the wrong card and fix it." — through the shared
 narrator and speaker glyph, so a pre-reader knows the ask without reading it.
@@ -1086,16 +1096,16 @@ An entry is `{ at, kind, message, stack }`. `kind` is `error` or `rejection`, so
 | `adaptiveLogic.ts` | band window, shift calculation, ladder shifting |
 | `addItUpLogic.ts` | Add It Up rounds and answer checking |
 | `alphabetLogic.ts` | Find the Letter rounds, `isConfusableWith` |
-| `animalTraceLogic.ts` | trace-path point sets, completion test and the `tryAdvancePath` next-ring advance shared by tracing and tapping |
+| `animalTraceLogic.ts` | the eight animal-food pairs, generated trace-path point sets, completion test and the `tryAdvancePath` next-ring advance shared by tracing and tapping |
 | `audioIdentity.ts` | the per-game audio identities - pitch offset, waveform, tempo and the correct/incorrect/win contours - and `identityForGameId` ([§8.7](#87-the-per-game-audio-identity)) |
-| `bigSmallLogic.ts` | Big & Small pair generation and classification |
-| `colorMatchLogic.ts` | colour round generation |
+| `bigSmallLogic.ts` | Big & Small pair generation and classification over eleven toy types (six `toy_*` keys from `toys`, five added types reusing `sm_*` keys from `items`) |
+| `colorMatchLogic.ts` | colour round generation; `COLOR_TEXTURES` deals a second seeded texture variant for red, blue, yellow and green (orange and purple keep one), with the swatch fill unchanged |
 | `contentVariants.ts` | the frozen signature-variant id arrays for words, stories, shapes and scenarios, and the pure `pickVariantId(ids, rng)` selector that draws one id per playthrough |
 | `countLogic.ts` | How Many? bands and group cards |
 | `decodeLogic.ts` | Decode It word/letter mapping |
 | `dragBoard.ts` | the shared drag shell: slots (single or multi capacity), pieces, drop validation, wrong-answer behaviour, tap-select/tap-place and tap-to-withdraw ([§9.3](#93-press-drag-and-completion-feedback)) |
 | `feelingsFacesLogic.ts` | contrast ladder of faces and prompts; `drawScenarios(rng, variant?)` draws one scenario per emotion from the chosen slide |
-| `firstSoundsLogic.ts` | phonics rounds from a 12-word subset |
+| `firstSoundsLogic.ts` | phonics rounds from a 20-word subset of `WORD_POOL` (13 initial letters; distractors exclude sound-confusables b/p and d/t except at the hardest band) |
 | `gameRegistry.ts` | the one declaration of the 25 games — `gameId`, `group`, `sceneKey`, `label`, `tileKey`, `stickerKey` and the icon overrides — plus `stickerKeyForGame`; `GameId` coverage is enforced by the type checker |
 | `hubGrid.ts` | the Hub grid orchestrator: it holds the group selection and delegates to `hub/gridBuilder` (tiles, the filtered board and page dots), `hub/groupChips` (the chip row), `hub/pageBoard` (paging, page dots and the swipe gesture), `hub/stickerShelf` (earned stickers) and `hub/timeUpDim` (the play-time dim) |
 | `hubGroups.ts` | the five learning-domain groups: chip id, word, spoken name, glyph key, and `visibleTileIndexes(selection)` over the registry; `HubGroupId` is declared type-only in `src/types/index.ts` |
@@ -1112,13 +1122,13 @@ An entry is `{ at, kind, message, stack }`. `kind` is `error` or `rejection`, so
 | `profileLogic.ts` | profile CRUD, avatar map, `migrateV1`, `normalizeV2` |
 | `progressLogic.ts` | per-game stats, mastery, accuracy, 7-day activity |
 | `masteryTiers.ts` | pure tier derivation from lifetime wins: thresholds `[1, 5, 15]`, `tierOf`, and the session-end `crossedTier` test |
-| `repeatMachineLogic.ts` | the Repeat Machine model: four mascot moves, authored count-2 → count-3 → count-4 rounds, `buildPlaythrough` with band-shifted targets, `programIssue` for a wrong-length or empty program, and `runProgram`/`nextAttempt` for the wrong-count replay and retry |
+| `repeatMachineLogic.ts` | the Repeat Machine model: four mascot moves, the count-2 → count-3 → count-4 target ladder (2, 2, 3, 3, 4, 4), `buildPlaythrough` with band-shifted targets dealing each round's move in shuffled cycles of four, `programIssue` for a wrong-length or empty program, and `runProgram`/`nextAttempt` for the wrong-count replay and retry |
 | `replayVariety.ts` | pure per-visit state and the no-repeat suggestion selector: records games opened this visit, ranks unplayed → least-recently played (`lastPlayedAt`) → registry order, excludes the last played/suggested, and surfaces a forced repeat only when the pool is exhausted |
 | `hub/replayCue.ts` | owns the in-memory visit, the textless suggestion ring, selector-driven idle-wiggle targets and the per-profile earned-sticker spotlight cursors |
 | `fixItMachineArt.ts` | `FIX_IT_MACHINE_ASSETS` (the sixteen Fix-It Machine drawings) + `preloadFixItMachineArt` (imports Phaser types only) |
-| `fixItMachineLogic.ts` | the Fix-It Machine model: `ACTION_FAMILIES`, `ROUND_SPECS`, `buildRound`, `isWrongCard`, `correctAction`, `applyRepair`, `hintLevelFor` and `isSolved` over six authored rounds |
+| `fixItMachineLogic.ts` | the Fix-It Machine model: `ACTION_FAMILY`, `ROUND_SPECS` (positional grammar only), `buildRound` (grammar-generated job), `buildPlaythrough` (toys dealt seeded, each once), `isWrongCard`, `correctAction`, `applyRepair`, `hintLevelFor` and `isSolved` |
 | `robotPathArt.ts` | `ROBOT_PATH_ASSETS` (the six Robot Path drawings) + `preloadRobotPathArt` (imports Phaser types only) |
-| `robotPathLogic.ts` | the Robot Path model: `DIRECTIONS`, `canPlace`, `removeFrom` (prefix only), `runProgram`, `firstDeviation`, `hintFor` and `buildPlaythrough` over a 3×3 board |
+| `robotPathLogic.ts` | the Robot Path model: `DIRECTIONS`, `MAX_COMMANDS = 8`, `canPlace`, `removeFrom` (prefix only), `runProgram`, `firstDeviation`, `hintFor` and `buildPlaythrough` over a 3×3 board (bands 1, 1, 2, 2, 3, 3; rung 6 runs 6–8 steps past two rocks) |
 | `shadowMatchLogic.ts` | shadow/object pairing and win test |
 | `shapeSorterLogic.ts` | shape sets, `ShapeType`, matching; `generatePlaythrough(roundCount, shift, rng, variant?)` intersects the slide with the band pool and falls back when it cannot supply three unique shapes per round |
 | `storyOrderArt.ts` | 90 story panel SVGs + `preloadStoryOrderArt` (imports Phaser types only) |
@@ -1126,7 +1136,7 @@ An entry is `{ at, kind, message, stack }`. `kind` is `error` or `rejection`, so
 | `takeAwayLogic.ts` | Take Away rounds and answer checking |
 | `voiceLogic.ts` | `availableVoiceOptions`, `resolveVoice` |
 | `wordLogic.ts` | word pools and word-round generation; `generateWordPlaythrough(roundCount, shift, rng, variant?)` draws from the chosen word slide while preserving the tier split and unique starting letters |
-| `art/` | the twelve lazy art groups and their loader - 145 keys that travel with the game that draws them - plus the placeholder a failed key degrades to ([§3.5](#35-in-chunk-art)) |
+| `art/` | the twelve lazy art groups and their loader - 153 keys that travel with the game that draws them - plus the placeholder a failed key degrades to ([§3.5](#35-in-chunk-art)) |
 | `hub/` | the decomposed Hub grid: tile layout, page board, sticker shelf and the time-up dim |
 
 ### 7.2 The round contract
@@ -1361,13 +1371,13 @@ Vitest on happy-dom, `globals: true`, one include pattern (`src/__tests__/**/*.t
 
 ### 10.2 Suite shape
 
-182 test files, 3,821 tests (verified 2026-12-10). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
+182 test files, 3,833 tests (verified 2026-12-10). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
 
 Per-scene flow suites drive a scene through a whole playthrough with the mocked Phaser surface, asserting round counts, correct/incorrect handling, progress dots, completion, sticker award and shutdown cleanup. Logic suites assert invariants over the pure modules. Both slides of each signature pair are exercised with seeded RNGs in the game-logic suites and in the matching scene/flow suites, so a test pins the slide instead of leaving it to chance; the thin story and shape fallback paths are asserted there as well.
 
 ### 10.3 Coverage gates
 
-Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 182 files and 3,821 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
+Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 182 files and 3,833 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
 
 `src/main.ts` and `src/types/**` are excluded from the coverage denominator — the former is a config object plus two side effects, the latter is type-only. `src/scenes/sceneRegistry.ts` is fully covered (100 % on all four metrics) because its loaders are exercised through injected stubs. The lowest file is `src/game/decodeLogic.ts` at 75 % lines, 74.54 % statements, 83.33 % functions and 59.37 % branches; its uncovered lines 66–80 are the fallback distractor path, which a pool of 60 words never forces.
 

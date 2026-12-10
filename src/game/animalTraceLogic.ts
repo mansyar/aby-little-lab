@@ -2,11 +2,27 @@ import type { BandShift } from "./adaptiveLogic";
 
 import { type Rng, shuffle } from "./random";
 
-/** The six animal types used in the Animal Trace game. */
-export type AnimalType = "monkey" | "rabbit" | "cat" | "dog" | "elephant" | "pig";
+/** The eight animal types used in the Animal Trace game. */
+export type AnimalType =
+  | "monkey"
+  | "rabbit"
+  | "cat"
+  | "dog"
+  | "elephant"
+  | "pig"
+  | "bear"
+  | "mouse";
 
-/** The six food types matching each animal. */
-export type FoodType = "banana" | "carrot" | "fish" | "bone" | "peanut" | "apple";
+/** The eight food types matching each animal. */
+export type FoodType =
+  | "banana"
+  | "carrot"
+  | "fish"
+  | "bone"
+  | "peanut"
+  | "apple"
+  | "honey"
+  | "cheese";
 
 /** A paired animal and its corresponding food. */
 export interface AnimalFoodPair {
@@ -14,7 +30,7 @@ export interface AnimalFoodPair {
   food: FoodType;
 }
 
-/** All six animal-food pairs, in canonical order. */
+/** All eight animal-food pairs, in canonical order. */
 export const ALL_PAIRS: readonly AnimalFoodPair[] = [
   { animal: "monkey", food: "banana" },
   { animal: "rabbit", food: "carrot" },
@@ -22,10 +38,12 @@ export const ALL_PAIRS: readonly AnimalFoodPair[] = [
   { animal: "dog", food: "bone" },
   { animal: "elephant", food: "peanut" },
   { animal: "pig", food: "apple" },
+  { animal: "bear", food: "honey" },
+  { animal: "mouse", food: "cheese" },
 ];
 
 /**
- * Randomly selects 3 of the 6 animal-food pairs for a round.
+ * Randomly selects 3 of the 8 animal-food pairs for a round.
  *
  * `rng` must return a number in [0, 1); tests pass a seeded generator so a
  * draw is reproducible.

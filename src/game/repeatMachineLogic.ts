@@ -62,6 +62,12 @@ export interface RepeatRound {
   readonly target: TargetCount;
   /** The moves in a seeded order; the child picks one action from the palette. */
   readonly actions: readonly MoveAction[];
+  /**
+   * The move this round deals. A playthrough deals moves in shuffled cycles
+   * of four (no repeat within a cycle), so variety is guaranteed while any
+   * single round stays seeded.
+   */
+  readonly action: MoveAction;
 }
 
 /** The child's program: one action and a count, either of which may be unset. */
@@ -142,12 +148,8 @@ export function shiftedTarget(target: TargetCount, shift: BandShift): TargetCoun
   return COUNT_FOR_BAND[band ?? 1];
 }
 
-/** Deals one round: the authored target plus a seeded move palette. */
-export function buildRound(
-  round: number,
-  shift: BandShift = 0,
-  rng: Rng = Math.random,
-): RepeatRound {
+/** Deals a round's target and palette, before its action is dealt. */
+function paletteRound(round: number, shift: BandShift, rng: Rng): Omit<RepeatRound, "action"> {
   const spec = ROUND_SPECS[round];
   if (spec === undefined) {
     throw new Error(`no round spec for index: ${round}`);
@@ -159,12 +161,38 @@ export function buildRound(
   };
 }
 
-/** Deals a whole playthrough from one generator, in ladder order. */
+/**
+ * Deals one round: the authored target plus a seeded move palette. A
+ * standalone round deals its own action after the palette; a playthrough
+ * deals actions in shuffled cycles instead (see {@link buildPlaythrough}).
+ */
+export function buildRound(
+  round: number,
+  shift: BandShift = 0,
+  rng: Rng = Math.random,
+): RepeatRound {
+  return { ...paletteRound(round, shift, rng), action: shuffle(MOVE_ACTIONS, rng)[0] };
+}
+
+/**
+ * Deals a whole playthrough from one generator, in ladder order. Actions are
+ * dealt in shuffled cycles of four: every cycle deals each move exactly once,
+ * so no two rounds inside a cycle share a move, while the seam repeat into
+ * the next cycle stays possible.
+ */
 export function buildPlaythrough(
   shift: BandShift = 0,
   rng: Rng = Math.random,
 ): readonly RepeatRound[] {
-  return ROUND_SPECS.map((_, index) => buildRound(index, shift, rng));
+  const rounds = ROUND_SPECS.map((_, index) => paletteRound(index, shift, rng));
+  let deck: MoveAction[] = [];
+  return rounds.map((round) => {
+    if (deck.length === 0) {
+      deck = [...shuffle(MOVE_ACTIONS, rng)];
+    }
+    const action = deck.shift() ?? MOVE_ACTIONS[0];
+    return { ...round, action };
+  });
 }
 
 /**

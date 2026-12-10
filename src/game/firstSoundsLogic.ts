@@ -13,8 +13,8 @@ export interface FirstSoundWord {
 }
 
 /**
- * The 12 curated phonics words, drawn from the existing WORD_POOL. Every
- * word's initial letter belongs to PHONICS_LETTERS; letters repeat (S/B/F)
+ * The 20 curated phonics words, drawn from the existing WORD_POOL. Every
+ * word's initial letter belongs to PHONICS_LETTERS; letters repeat (S/B/F/M/D)
  * only when their sounds are unambiguous for a 3–5yo.
  */
 const PHONICS_WORD_LIST: readonly string[] = [
@@ -30,10 +30,18 @@ const PHONICS_WORD_LIST: readonly string[] = [
   "BALL",
   "FROG",
   "FISH",
+  "BEAR",
+  "DUCK",
+  "FOX",
+  "KITE",
+  "MAP",
+  "MOON",
+  "NUT",
+  "RING",
 ];
 
 /**
- * The phonics pool: 12 words with 9 distinct initial letters. Textures are
+ * The phonics pool: 20 words with 13 distinct initial letters. Textures are
  * looked up from WORD_POOL so the keys can never drift from the word data.
  */
 export const PHONICS_POOL: readonly FirstSoundWord[] = PHONICS_WORD_LIST.map((word) => {
@@ -44,7 +52,7 @@ export const PHONICS_POOL: readonly FirstSoundWord[] = PHONICS_WORD_LIST.map((wo
   return { word: entry.word, promptTexture: entry.promptTexture };
 });
 
-/** The 9 distinct initial letters used by the phonics pool. */
+/** The 13 distinct initial letters used by the phonics pool. */
 export const PHONICS_LETTERS: readonly Letter[] = [
   ...new Set(PHONICS_POOL.map((entry) => firstLetterOf(entry.word))),
 ];
@@ -123,8 +131,8 @@ export function generatePhonicsRound(
 /**
  * Generates a First Sounds playthrough of rounds (6 by default), each with a
  * unique target letter, shuffled, no repeats. The whole run shares one band:
- * classic draws all 9 phonics letters, easy (shift -1) drops the B/P pair to
- * 7 gentler letters, hard (shift +1) keeps all 9 and allows sound-confusable
+ * classic draws all 13 phonics letters, easy (shift -1) drops the B/P pair to
+ * 11 gentler letters, hard (shift +1) keeps all 13 and allows sound-confusable
  * distractors. The default shift 0 reproduces the classic playthrough exactly.
  *
  * `rng` must return a number in [0, 1); tests pass a seeded generator so a

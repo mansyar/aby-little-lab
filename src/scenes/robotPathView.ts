@@ -21,9 +21,9 @@ const PALETTE_SIZE = 112;
 const PALETTE_STEP = 120;
 const PALETTE_Y = 560;
 
-/** Command strip: six 96px slots, and the Go button beside them. */
-const SLOT_SIZE = 96;
-const SLOT_STEP = 104;
+/** Command strip: eight 80px slots, and the Go button beside them. */
+const SLOT_SIZE = 80;
+const SLOT_STEP = 84;
 const SLOT_Y = 676;
 const GO_X = 920;
 const GO_Y = 676;
@@ -173,7 +173,7 @@ export function buildPalette(v: RobotPathViewState): void {
   });
 }
 
-/** Six empty slots, built once per visit; contents are redrawn per change. */
+/** Empty slots, built once per visit; contents are redrawn per change. */
 export function buildStrip(v: RobotPathViewState): void {
   v.slotRects.length = 0;
   v.slotArrows.length = 0;

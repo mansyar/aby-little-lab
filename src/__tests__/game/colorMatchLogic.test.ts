@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { music, shapes } from "../../game/art";
 import {
   buildPlaythrough,
   buildRound,
   COLOR_CARDS,
   COLOR_POOLS,
+  COLOR_TEXTURES,
   type ColorId,
   type ColorMatchRound,
   isCorrect,
@@ -22,6 +24,7 @@ function expectValidRound(round: ColorMatchRound): void {
   expect(colorIds).toContain(round.targetColorId);
   for (const card of round.cards) {
     expect(COLOR_CARDS.some((known) => known.colorId === card.colorId)).toBe(true);
+    expect(COLOR_TEXTURES[card.colorId]).toContain(card.texture);
     expect(card.texture.length).toBeGreaterThan(0);
     expect(card.fill).toMatch(/^#[0-9A-F]{6}$/i);
     expect(card.name.length).toBeGreaterThan(0);
@@ -65,6 +68,53 @@ describe("color pools & cards", () => {
     expect(fillOf("green")).toBe("#48BB78"); // shape_rectangle
     expect(fillOf("orange")).toBe("#F6AD55"); // shape_circle
     expect(fillOf("purple")).toBe("#9F7AEA"); // shape_square
+  });
+});
+
+describe("COLOR_TEXTURES", () => {
+  it("floor: at least 4 colours carry at least 2 object textures each", () => {
+    const multi = (Object.entries(COLOR_TEXTURES) as Array<[ColorId, readonly string[]]>).filter(
+      ([, textures]) => textures.length >= 2,
+    );
+    expect(multi.length).toBeGreaterThanOrEqual(4);
+    expect(COLOR_TEXTURES.red).toContain("shape_balloon_red");
+    expect(COLOR_TEXTURES.blue).toContain("shape_cloud_blue");
+    expect(COLOR_TEXTURES.yellow).toContain("shape_sun_yellow");
+    expect(COLOR_TEXTURES.green).toContain("shape_leaf_green");
+  });
+
+  it("keeps each card's original texture first and every texture registered and distinct", () => {
+    const knownKeys = new Set([...music.assets, ...shapes.assets].map((asset) => asset.key));
+    const all = Object.values(COLOR_TEXTURES).flat();
+    expect(new Set(all).size).toBe(all.length);
+    for (const card of COLOR_CARDS) {
+      expect(COLOR_TEXTURES[card.colorId][0]).toBe(card.texture);
+    }
+    for (const texture of all) {
+      expect(knownKeys.has(texture)).toBe(true);
+    }
+  });
+
+  it("deals both variants of a two-texture colour across seeded rounds", () => {
+    const seen: Record<ColorId, Set<string>> = {
+      red: new Set(),
+      blue: new Set(),
+      yellow: new Set(),
+      green: new Set(),
+      orange: new Set(),
+      purple: new Set(),
+    };
+    for (let seed = 0; seed < VARIETY_SAMPLES; seed++) {
+      const round = buildRound(COLOR_POOLS.hard, mulberry32(seed));
+      for (const card of round.cards) {
+        seen[card.colorId].add(card.texture);
+      }
+    }
+    for (const colorId of ["red", "blue", "yellow", "green"] as const) {
+      expect(seen[colorId].size).toBe(COLOR_TEXTURES[colorId].length);
+    }
+    expect(seen.orange).toEqual(new Set(["shape_circle"]));
+    expect(seen.purple).toEqual(new Set(["shape_square"]));
   });
 });
 

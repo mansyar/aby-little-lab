@@ -1,13 +1,24 @@
 import type { BandShift } from "./adaptiveLogic";
 import { type Rng, shuffle } from "./random";
 
-/** The six toy types used in the Big vs. Small game. */
-export type ToyType = "teddy_bear" | "car" | "ball" | "block" | "rocket" | "drum";
+/** The eleven toy types used in the Big vs. Small game. */
+export type ToyType =
+  | "teddy_bear"
+  | "car"
+  | "ball"
+  | "block"
+  | "rocket"
+  | "drum"
+  | "kite"
+  | "boat"
+  | "airplane"
+  | "duck"
+  | "bell";
 
 /** The two size categories a toy or box can belong to. */
 export type ScaleCategory = "big" | "small";
 
-/** All six toy types, in canonical order. */
+/** All eleven toy types, in canonical order. */
 export const ALL_TOYS: readonly ToyType[] = [
   "teddy_bear",
   "car",
@@ -15,7 +26,31 @@ export const ALL_TOYS: readonly ToyType[] = [
   "block",
   "rocket",
   "drum",
+  "kite",
+  "boat",
+  "airplane",
+  "duck",
+  "bell",
 ];
+
+/**
+ * Texture key drawn for each toy type. The original six keep their `toy_*`
+ * keys from the `toys` art group; the five added types reuse objects from
+ * the `items` art group (`sm_*` keys) that the scene now also preloads.
+ */
+export const TOY_TEXTURES: Record<ToyType, string> = {
+  teddy_bear: "toy_teddy_bear",
+  car: "toy_car",
+  ball: "toy_ball",
+  block: "toy_block",
+  rocket: "toy_rocket",
+  drum: "toy_drum",
+  kite: "sm_kite",
+  boat: "sm_boat",
+  airplane: "sm_airplane",
+  duck: "sm_duck",
+  bell: "sm_bell",
+};
 
 /** The number of sorted toys needed to complete the game. */
 export const WIN_TARGET = 6;
@@ -58,7 +93,7 @@ export function scaleFactorsFor(shift: BandShift = 0): ScaleFactors {
   return CLASSIC_SCALE_FACTORS;
 }
 
-/** Number of toy types to select per round (3 of 6). */
+/** Number of toy types to select per round (3 of 11). */
 export const SELECT_COUNT = 3;
 
 /** A toy instance placed on screen for the child to sort. */
@@ -75,7 +110,7 @@ export interface BoxInstance {
 }
 
 /**
- * Randomly selects 3 of 6 toy types from the pool.
+ * Randomly selects 3 of 11 toy types from the pool.
  *
  * `rng` must return a number in [0, 1); tests pass a seeded generator so a
  * draw is reproducible.
