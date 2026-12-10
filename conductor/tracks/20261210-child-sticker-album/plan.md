@@ -14,14 +14,14 @@
 - **Covers:** FR-2, FR-3, AC-1
 - **Touches:** `src/game/childStickerAlbum.ts` (or the logic home the codebase patterns suggest), `src/components/ChildStickerAlbum.ts`, `src/__tests__/game/childStickerAlbum.test.ts`, `src/__tests__/components/childStickerAlbum.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/game/childStickerAlbum.test.ts src/__tests__/components/childStickerAlbum.test.ts`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Slot derivation** — covers: FR-2, FR-3
-  - [ ] **P1.T1.1: `deriveAlbumSlots(profile)`** — one slot per `GAME_REGISTRY` game: `gameId`, earned flag from the profile's sticker flags, tier (existing `tierOf`/thresholds) and star count for earned slots
-  - [ ] **P1.T1.2: Boundary tests** — 25 slots always; fresh profile all-silhouettes; star counts at 0/1/4/5/14/15 completions
-- [ ] **P1.T2: Album view component** — covers: FR-2, FR-3
-  - [ ] **P1.T2.1: Grid rendering** — earned stickers via existing `stickerKeyForGame` textures in colour with star row; silhouettes via tint/alpha of the same textures
-  - [ ] **P1.T2.2: Interaction hooks** — earned tap → pop callback (sound honours sound settings, motion honours reduced-motion); silhouette tap → wiggle callback; teardown leaves no live listeners
+- [x] **P1.T1: Slot derivation** — covers: FR-2, FR-3
+  - [x] **P1.T1.1: `deriveAlbumSlots(profile)`** — one slot per `GAME_REGISTRY` game: `gameId`, earned flag from the profile's sticker flags, tier (existing `tierOf`/thresholds) and star count for earned slots
+  - [x] **P1.T1.2: Boundary tests** — 25 slots always; fresh profile all-silhouettes; star counts at 0/1/4/5/14/15 completions
+- [x] **P1.T2: Album view component** — covers: FR-2, FR-3
+  - [x] **P1.T2.1: Grid rendering** — earned stickers via existing `stickerKeyForGame` textures in colour with star row; silhouettes via tint/alpha of the same textures
+  - [x] **P1.T2.2: Interaction hooks** — earned tap → pop callback (sound honours sound settings, motion honours reduced-motion); silhouette tap → wiggle callback; teardown leaves no live listeners
 
 ## Phase 2: Hub integration (album tile replaces ProfileChip)
 
