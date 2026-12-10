@@ -10,6 +10,7 @@ import groupNumbersSvg from "../assets/svg/ui/group_numbers.svg?raw";
 import groupPlaySvg from "../assets/svg/ui/group_play.svg?raw";
 import groupStoriesSvg from "../assets/svg/ui/group_stories.svg?raw";
 import groupThinkingSvg from "../assets/svg/ui/group_thinking.svg?raw";
+import iconHandSvg from "../assets/svg/ui/icon_hand.svg?raw";
 import iconSpeakerSvg from "../assets/svg/ui/icon_speaker.svg?raw";
 import mascotCelebrateSvg from "../assets/svg/ui/mascot_celebrate.svg?raw";
 import mascotIdleSvg from "../assets/svg/ui/mascot_idle.svg?raw";
@@ -117,6 +118,8 @@ export function buildShellAssets(
  * they belong to the Hub's chip row, not to a game registry entry, and the shell
  * glob keeps only `tile_`/`sticker_` keys — widening it to `ui/**` would inline
  * the lazy `game/art/glyphs.ts` group too. They rasterize at the icon tier.
+ * `icon_hand` (the watch-me demo's ghost hand) is an explicit row for the
+ * same reason: the demo component names its texture key but cannot register it.
  */
 export const SHELL_ASSETS: readonly ShellAsset[] = [
   ...buildShellAssets([
@@ -126,6 +129,7 @@ export const SHELL_ASSETS: readonly ShellAsset[] = [
   { key: "mascot_idle", svg: mascotIdleSvg },
   { key: "mascot_celebrate", svg: mascotCelebrateSvg },
   { key: "icon_speaker", svg: iconSpeakerSvg },
+  { key: "icon_hand", svg: iconHandSvg },
   { key: "animal_cat", svg: animalCatSvg },
   { key: "animal_dog", svg: animalDogSvg },
   { key: "animal_pig", svg: animalPigSvg },

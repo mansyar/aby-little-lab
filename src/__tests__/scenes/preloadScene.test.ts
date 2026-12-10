@@ -85,13 +85,13 @@ const AVATAR_KEYS: readonly string[] = [
 ];
 
 /** How many SVGs the shell and the twelve groups carry together. */
-const CANONICAL_ASSET_COUNT = 217;
+const CANONICAL_ASSET_COUNT = 218;
 
 const shellKeys = SHELL_ASSETS.map((asset) => asset.key);
 
 describe("PreloadScene SHELL_ASSETS", () => {
-  it("carries exactly the 64 documented shell keys, all unique", () => {
-    expect(SHELL_ASSETS).toHaveLength(64);
+  it("carries exactly the 65 documented shell keys, all unique", () => {
+    expect(SHELL_ASSETS).toHaveLength(65);
     expect(new Set(shellKeys).size).toBe(shellKeys.length);
   });
 
@@ -106,7 +106,7 @@ describe("PreloadScene SHELL_ASSETS", () => {
     expect(overlaps.sort()).toEqual([...AVATAR_KEYS].sort());
   });
 
-  it("leaves the shell and the groups owning 217 keys in total", () => {
+  it("leaves the shell and the groups owning 218 keys in total", () => {
     const union = new Set([...shellKeys, ...allGroupKeys]);
     expect(union.size).toBe(CANONICAL_ASSET_COUNT);
   });
@@ -122,7 +122,7 @@ const GAME_KEYS: readonly string[] = [
 ];
 
 /**
- * The fourteen non-game shell keys, in table order: the nine UI keys every
+ * The fifteen non-game shell keys, in table order: the ten UI keys every
  * pre-game surface needs, then the five Hub group glyphs. No registry entry
  * owns them, so they stay literal and are asserted as such.
  */
@@ -130,6 +130,7 @@ const NON_GAME_KEYS: readonly string[] = [
   "mascot_idle",
   "mascot_celebrate",
   "icon_speaker",
+  "icon_hand",
   "animal_cat",
   "animal_dog",
   "animal_pig",
