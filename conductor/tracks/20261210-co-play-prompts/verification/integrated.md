@@ -158,3 +158,35 @@ framing otherwise untouched. The rerun then passed 5/5.
 - `docs/PRD.md`, `docs/TDD.md`, `docs/perf-baseline.md`, `README.md`,
   `conductor/product.md`
 - `conductor/tracks/20261210-co-play-prompts/verification/integrated.md` (this file)
+
+## Primary verification
+
+- Phase Guard reported `ok: false` on two artefacts of its own parsing, not
+  on the diff: it flags `conductor/product.md` and this evidence file as
+  forbidden conductor state because the plan's Phase 3 Touches line is
+  brace/backtick-shaped (the brief explicitly authorised both files), and it
+  expects `verification/phase-3.md` where the plan's P3.T3 names
+  `verification/integrated.md`. Squash guard allowed; tree clean; no secret
+  violations.
+- Independent re-runs by the primary at head `c672b406`:
+  `node scripts/validate-docs.js` exit 0 (5/5, truth 186 files / 3,941
+  tests); `pnpm check` exit 0 (430 files); `pnpm typecheck` exit 0;
+  `pnpm vitest run src/__tests__/game/e2eBridge.test.ts` exit 0 (49 passed);
+  `pnpm playwright test e2e/journeys/story-order.spec.ts
+  e2e/journeys/add-it-up.spec.ts` exit 0 (2 passed);
+  `pnpm verify` attempt 1 exit 1 solely on the known environmental
+  `artGroups.test.ts` 30s cold-cache timeout (3,940/3,941; the file passes
+  warm in 10.78s), attempt 2 **exit 0 fully green** (186 files / 3,941
+  tests; coverage Statements 96.6%, Branches 89.07%, Functions 95.82%,
+  Lines 97.93%; build 521 modules; bundle/module-size/texture/PWA 16/0/docs
+  5/0 validators all passed).
+- Diff inspection: the bridge-probe deviation is minimal and mirrors the
+  watch-me pattern exactly (probe shape + typed state + bridge key +
+  fixture helper + sorted-key pin test); no scene files changed; journeys
+  assert visibility in the between-rounds window (positive control), not
+  mere completion. All five deviations in the executor's report are
+  accepted.
+- The five Phase 3 commits (`8946a2bb`, `ea8d7608`, `30bdbf39`, `d7343b89`,
+  `c672b406`) are left unsquashed: they are already atomic and conventional
+  (probe deviation isolated, journeys, docs sync, style fix, evidence) and
+  this file references them by hash.

@@ -49,11 +49,11 @@
 - **Covers:** AC-5, AC-6
 - **Touches:** `e2e/journeys/*` (in-scope specs), `docs/PRD.md`, `docs/TDD.md`, `conductor/product.md`, `README.md` (only where behavior is described), `conductor/tracks/20261210-co-play-prompts/verification/`
 - **Verification:** `pnpm playwright test e2e/journeys/feelings-faces.spec.ts e2e/journeys/how-many.spec.ts` (or the in-scope equivalents), `pnpm verify`, `node scripts/validate-docs.js`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: E2E journeys** — covers: AC-5
-  - [ ] **P3.T1.1: Two in-scope journeys** assert the strip appears between rounds and the journey completes normally
-- [ ] **P3.T2: Doc sync** — covers: AC-6
-  - [ ] **P3.T2.1: PRD/TDD/product.md** — co-play behavior, six-game coverage, prompts-only contract
-- [ ] **P3.T3: Integrated verification** — covers: AC-6
-  - [ ] **P3.T3.1: `pnpm verify`** green incl. bundle budget; evidence recorded under `verification/integrated.md`
+- [x] **P3.T1: E2E journeys** — covers: AC-5
+  - [x] **P3.T1.1: Two in-scope journeys** assert the strip appears between rounds and the journey completes normally
+- [x] **P3.T2: Doc sync** — covers: AC-6
+  - [x] **P3.T2.1: PRD/TDD/product.md** — co-play behavior, six-game coverage, prompts-only contract
+- [x] **P3.T3: Integrated verification** — covers: AC-6
+  - [x] **P3.T3.1: `pnpm verify`** green incl. bundle budget; evidence recorded under `verification/integrated.md`
