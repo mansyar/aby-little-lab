@@ -139,6 +139,7 @@ describe("initE2EBridge", () => {
       expect(Object.isFrozen(bridge)).toBe(true);
       expect(Object.keys(bridge ?? {}).sort()).toEqual([
         "activeSceneKey",
+        "coPlayPrompt",
         "fixItMachine",
         "hubGroups",
         "hubPlayTime",

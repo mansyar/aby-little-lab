@@ -402,6 +402,14 @@ export interface E2EHubPlayTime {
   nudging: boolean;
 }
 
+/** The grown-up co-play prompt strip as it is right now. */
+export interface E2ECoPlayPromptState {
+  /** Whether a prompt is on screen — true only in the between-rounds window. */
+  visible: boolean;
+  /** The prompt on screen; empty while hidden or in a scene without a strip. */
+  prompt: string;
+}
+
 /** The window the browser suite polls; every member is a live read. */
 export interface E2EBridge {
   activeSceneKey(): string | null;
@@ -421,6 +429,13 @@ export interface E2EBridge {
    * finish — like a child who watches first — before tapping a target.
    */
   watchMeDemoPlaying(): boolean;
+  /**
+   * The grown-up co-play prompt strip in the active scene right now. Hidden
+   * (and empty) outside the celebration window after a completed round, and
+   * in scenes that publish no strip — so a journey can prove a prompt was
+   * actually showing between rounds rather than inferring it from completion.
+   */
+  coPlayPrompt(): E2ECoPlayPromptState;
   /**
    * The hub's game tiles that are on screen right now, in creation order, with
    * each tile's registry index as its id. Empty in any scene that is not the

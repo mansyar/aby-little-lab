@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { getActiveProfile, getProfiles } from "../utils/storage";
 import type {
   E2EBridge,
+  E2ECoPlayPromptState,
   E2EFixItMachineState,
   E2EHubGroups,
   E2EHubPlayTime,
@@ -29,6 +30,7 @@ import { fallbackE2ESettings, registerHubPublishers } from "./hub/hubE2ERegistry
 export type {
   E2EBackupState,
   E2EBridge,
+  E2ECoPlayPromptState,
   E2EFixItMachineCard,
   E2EFixItMachineState,
   E2EFixItMachineTraySlot,
@@ -65,6 +67,7 @@ export type {
 interface E2ESceneProbe {
   completedRounds?: number;
   watchMeDemo?: { readonly isPlaying: boolean } | null;
+  promptStrip?: { readonly isVisible: boolean; readonly prompt: string } | null;
   e2eRoundGeometry?: () => E2ERoundGeometry | null;
   e2eHubTiles?: () => E2ERoundTarget[];
   e2eHubRibbonTiles?: () => E2ERoundTarget[];
@@ -158,6 +161,10 @@ export function initE2EBridge(game: Phaser.Game): void {
     stickerCount: earnedStickers,
     roundIndex: () => completedRounds(probeOf(activeScene(game))),
     watchMeDemoPlaying: () => probeOf(activeScene(game))?.watchMeDemo?.isPlaying ?? false,
+    coPlayPrompt: (): E2ECoPlayPromptState => {
+      const strip = probeOf(activeScene(game))?.promptStrip;
+      return strip ? { visible: strip.isVisible, prompt: strip.prompt } : { visible: false, prompt: "" };
+    },
     roundGeometry: () => {
       const probe = probeOf(activeScene(game));
       const hook = probe?.e2eRoundGeometry;
