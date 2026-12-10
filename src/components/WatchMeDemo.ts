@@ -1,9 +1,21 @@
 import type Phaser from "phaser";
+import { getVoiceAvailability, subscribeVoiceAvailability } from "../audio/voiceAvailability";
 import { isReducedMotion } from "../utils/motion";
+import { attachPressFeedback } from "../utils/pressFeedback";
+import { getSettings } from "../utils/storage";
 import { displayScale } from "../utils/textureTiers";
 
 /** Texture key of the ghost hand, registered in `PreloadScene`'s shell set. */
 export const WATCH_ME_HAND_TEXTURE_KEY = "icon_hand";
+
+/**
+ * Texture key of the persistent watch-again glyph. It reuses the ghost-hand
+ * art (the only non-speaker icon in the shell set), so no new art is needed.
+ */
+export const WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY = WATCH_ME_HAND_TEXTURE_KEY;
+
+/** Display size (px) of the watch-again glyph; well above the 44px touch floor. */
+export const WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE = 96;
 
 /** A point in scene coordinates the hand should demonstrate tapping. */
 export interface WatchMeDemoPoint {
@@ -38,6 +50,39 @@ export interface WatchMeDemoOptions {
   readonly displaySize?: number;
   /** Render depth; defaults high so the hand plays over answer cards. */
   readonly depth?: number;
+}
+
+/** Placement and behavior of the persistent watch-again glyph. */
+export interface WatchMeWatchAgainGlyphOptions {
+  /** Scene coordinates of the glyph's center. */
+  readonly x: number;
+  /** Scene coordinates of the glyph's center. */
+  readonly y: number;
+  /**
+   * Reads the current round's demo target at tap time (a defensive copy is
+   * played). Return `null` when there is no valid target; the tap is then a
+   * no-op.
+   */
+  readonly getTarget: () => WatchMeDemoPoint | null;
+  /**
+   * Whether a round transition is in progress right now; while `true`, a
+   * glyph tap is a no-op. Defaults to never transitioning.
+   */
+  readonly isRoundTransitioning?: () => boolean;
+  /** Glyph display size in px; defaults to `WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE`. */
+  readonly displaySize?: number;
+  /** Render depth; defaults one above the demo hand's depth. */
+  readonly depth?: number;
+}
+
+/**
+ * Whether speech cannot be heard right now: the SFX toggle is off, or the
+ * settled voice availability is `"unavailable"`. A `"pending"` voice read is
+ * unknown, never silent, so it never triggers a demonstration (mirroring the
+ * settled-voice semantics of `voiceAvailability`).
+ */
+export function isSpeechSilent(): boolean {
+  return !getSettings().sfxEnabled || getVoiceAvailability() === "unavailable";
 }
 
 const DEFAULT_DISPLAY_SIZE = 96;
@@ -82,6 +127,18 @@ export class WatchMeDemo {
   private settle: ((outcome: WatchMeDemoOutcome) => void) | null = null;
   private playingNow = false;
   private destroyed = false;
+  /** Target armed for the silent first-round autoplay, if any. */
+  private silentAutoplayTarget: WatchMeDemoTarget | null = null;
+  /** Unsubscriber for live voice-availability flips, while armed. */
+  private unsubscribeVoiceFlips: (() => void) | null = null;
+  /** True once any demo has actually started playing for this scene entry. */
+  private silentAutoplayFired = false;
+  /** True once the child has given their first answer for this scene entry. */
+  private firstAnswerGiven = false;
+  /** The persistent watch-again glyph image, once attached. */
+  private watchAgainGlyphImage: Phaser.GameObjects.Image | null = null;
+  /** Defensive copy of the options the attached glyph reads at tap time. */
+  private watchAgainGlyphOptions: WatchMeWatchAgainGlyphOptions | null = null;
 
   constructor(scene: Phaser.Scene, options: WatchMeDemoOptions = {}) {
     this.scene = scene;
@@ -104,6 +161,137 @@ export class WatchMeDemo {
   }
 
   /**
+   * Arms the silent first-round autoplay for this scene entry and checks it
+   * immediately: if speech cannot be heard (see {@link isSpeechSilent}) and
+   * no demo has been shown yet and the child has not answered yet, the demo
+   * plays at `target` right away. While armed, a later flip of voice
+   * availability to `"unavailable"` re-checks, so settling silent before the
+   * child's first answer can still start the demo mid-round; `"pending"`
+   * never starts it. Re-arming before the gate fires replaces the stored
+   * target and re-checks; arming after the gate has fired, after the first
+   * answer, or after `destroy` is a no-op. A fresh instance (a new scene
+   * entry) has a fresh gate — no state persists between entries.
+   */
+  armSilentAutoplay(target: WatchMeDemoTarget): void {
+    if (this.destroyed || this.silentAutoplayFired || this.firstAnswerGiven) {
+      return;
+    }
+    this.silentAutoplayTarget =
+      "getWatchMeDemoPoint" in target ? target : { x: target.x, y: target.y };
+    this.ensureVoiceFlipSubscription();
+    this.checkSilentAutoplay();
+  }
+
+  /**
+   * Re-checks the armed silent autoplay (for scenes that present their first
+   * round only after arming, or whose target became valid after an earlier
+   * check found none). Starts the demo and returns `true` iff speech is
+   * silent, no demo has been shown yet for this entry, the first answer has
+   * not been given, no demo is playing, and `target` resolves to a usable
+   * point. An unusable target leaves the gate armed and unfired, so a later
+   * check or voice flip can still start it. Never restarts a playing demo.
+   */
+  checkSilentAutoplay(): boolean {
+    if (
+      this.destroyed ||
+      this.silentAutoplayFired ||
+      this.firstAnswerGiven ||
+      this.playingNow ||
+      this.silentAutoplayTarget === null ||
+      !isSpeechSilent()
+    ) {
+      return false;
+    }
+    if (this.resolvePoint(this.silentAutoplayTarget) === null) {
+      return false;
+    }
+    void this.play(this.silentAutoplayTarget);
+    return true;
+  }
+
+  /**
+   * Records that the child has given their first answer for this scene
+   * entry, permanently closing the autoplay gate for the entry (a voice
+   * flip to `"unavailable"` after this never starts a demo) and releasing
+   * the voice-flip subscription. Does not stop a demo already playing.
+   */
+  notifyFirstAnswerGiven(): void {
+    this.firstAnswerGiven = true;
+    this.unsubscribeFromVoiceFlips();
+  }
+
+  /** The attached watch-again glyph image, or `null` when none is attached. */
+  get watchAgainGlyph(): Phaser.GameObjects.Image | null {
+    return this.watchAgainGlyphImage;
+  }
+
+  /**
+   * Attaches (creating on first call) the persistent, textless watch-again
+   * glyph at `options.x/y`: an always-visible interactive image following
+   * the `SpeakerButton` pattern — engine default hit area over a display
+   * size well above the 44px touch floor, plus standard press feedback.
+   * Re-attaching replaces (and destroys) any previous glyph. Tapping it
+   * replays the demo for the current round's target (see
+   * `tryReplayWatchAgain`); it is not an answer surface. Returns `null`
+   * and creates nothing when this component is already destroyed.
+   */
+  attachWatchAgainGlyph(options: WatchMeWatchAgainGlyphOptions): Phaser.GameObjects.Image | null {
+    if (this.destroyed) {
+      return null;
+    }
+    this.destroyWatchAgainGlyph();
+    const displaySize = options.displaySize ?? WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE;
+    const depth = options.depth ?? (this.options.depth ?? DEFAULT_DEPTH) + 1;
+    const glyph = this.scene.add
+      .image(options.x, options.y, WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY)
+      .setDisplaySize(displaySize, displaySize)
+      .setOrigin(0.5, 0.5)
+      .setDepth(depth)
+      .setVisible(true)
+      .setInteractive();
+    glyph.on("pointerdown", this.handleWatchAgainGlyphPointerDown);
+    attachPressFeedback(glyph);
+    this.watchAgainGlyphImage = glyph;
+    this.watchAgainGlyphOptions = { ...options };
+    return glyph;
+  }
+
+  /**
+   * The glyph tap's logic (also run by the glyph's `pointerdown` handler):
+   * replays the demo at the current target and returns `true`. It is a
+   * complete no-op returning `false` while a demo is already playing
+   * (never a restart), while a round transition is in progress, when there
+   * is no attached glyph or no usable current target, or after destroy.
+   * A glyph tap never answers a question underneath it.
+   */
+  tryReplayWatchAgain(): boolean {
+    if (this.destroyed || this.playingNow || this.watchAgainGlyphOptions === null) {
+      return false;
+    }
+    const options = this.watchAgainGlyphOptions;
+    let transitioning = false;
+    try {
+      transitioning = options.isRoundTransitioning?.() ?? false;
+    } catch {
+      return false;
+    }
+    if (transitioning) {
+      return false;
+    }
+    let point: WatchMeDemoPoint | null;
+    try {
+      point = options.getTarget();
+    } catch {
+      return false;
+    }
+    if (point === null || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+      return false;
+    }
+    void this.play({ x: point.x, y: point.y });
+    return true;
+  }
+
+  /**
    * Plays the gesture at `target` and resolves with its outcome. Never
    * rejects and never throws: an unusable target (a provider returning
    * `null`, non-finite coordinates) or a destroyed component resolves
@@ -122,6 +310,10 @@ export class WatchMeDemo {
       this.endPlay("stopped", false);
     }
     this.playingNow = true;
+    // A demo has now actually been shown for this scene entry, so a pending
+    // silent autoplay must never repeat it (see armSilentAutoplay).
+    this.silentAutoplayFired = true;
+    this.unsubscribeFromVoiceFlips();
     const outcome = new Promise<WatchMeDemoOutcome>((resolve) => {
       this.settle = resolve;
     });
@@ -172,10 +364,12 @@ export class WatchMeDemo {
       return;
     }
     this.destroyed = true;
+    this.unsubscribeFromVoiceFlips();
     if (this.playingNow) {
       this.endPlay("stopped", false, false);
     }
     this.scene.events?.off("shutdown", this.handleShutdown);
+    this.destroyWatchAgainGlyph();
     this.hand.destroy();
   }
 
@@ -183,9 +377,43 @@ export class WatchMeDemo {
     this.tryConsumeTap();
   };
 
+  private readonly handleWatchAgainGlyphPointerDown = (): void => {
+    this.tryReplayWatchAgain();
+  };
+
+  private destroyWatchAgainGlyph(): void {
+    const glyph = this.watchAgainGlyphImage;
+    this.watchAgainGlyphImage = null;
+    this.watchAgainGlyphOptions = null;
+    glyph?.destroy();
+  }
+
   private readonly handleShutdown = (): void => {
     this.destroy();
   };
+
+  /**
+   * Subscribes at most once to voice-availability flips while armed. The
+   * listener only observes future flips (never the current status), and
+   * only an `"unavailable"` flip can make speech silent without an SFX
+   * change, so other flips are ignored by `checkSilentAutoplay` anyway.
+   */
+  private ensureVoiceFlipSubscription(): void {
+    if (this.unsubscribeVoiceFlips !== null || this.destroyed) {
+      return;
+    }
+    this.unsubscribeVoiceFlips = subscribeVoiceAvailability((status) => {
+      if (status === "unavailable") {
+        this.checkSilentAutoplay();
+      }
+    });
+  }
+
+  private unsubscribeFromVoiceFlips(): void {
+    const unsubscribe = this.unsubscribeVoiceFlips;
+    this.unsubscribeVoiceFlips = null;
+    unsubscribe?.();
+  }
 
   /** Reads the target defensively: providers are called, points are copied. */
   private resolvePoint(target: WatchMeDemoTarget): WatchMeDemoPoint | null {

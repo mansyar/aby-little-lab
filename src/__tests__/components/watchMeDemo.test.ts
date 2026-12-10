@@ -1,14 +1,73 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { WATCH_ME_HAND_TEXTURE_KEY, WatchMeDemo } from "../../components/WatchMeDemo";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  isSpeechSilent,
+  WATCH_ME_HAND_TEXTURE_KEY,
+  WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE,
+  WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY,
+  WatchMeDemo,
+} from "../../components/WatchMeDemo";
 import { displayScale } from "../../utils/textureTiers";
 import { stubMatchMedia } from "../helpers/matchMediaStub";
 
 type MockFn = ReturnType<typeof vi.fn>;
 
+type VoiceStatusForTest = "pending" | "available" | "unavailable";
+
+const hoisted = vi.hoisted(() => {
+  const mockSettings = { sfxEnabled: true };
+  const getSettingsMock = vi.fn(() => mockSettings);
+  const voiceState = {
+    status: "pending" as VoiceStatusForTest,
+    listeners: new Set<(status: VoiceStatusForTest) => void>(),
+    unsubscribe: vi.fn(() => {}),
+  };
+  const getVoiceAvailability = vi.fn(() => voiceState.status);
+  const subscribeVoiceAvailability = vi.fn((listener: (status: VoiceStatusForTest) => void) => {
+    voiceState.listeners.add(listener);
+    return () => {
+      voiceState.listeners.delete(listener);
+      voiceState.unsubscribe();
+    };
+  });
+  return {
+    mockSettings,
+    getSettingsMock,
+    voiceState,
+    unsubscribe: voiceState.unsubscribe,
+    getVoiceAvailability,
+    subscribeVoiceAvailability,
+  };
+});
+
+vi.mock("../../utils/storage", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getSettings: () => hoisted.getSettingsMock(),
+}));
+
+vi.mock("../../audio/voiceAvailability", () => ({
+  getVoiceAvailability: hoisted.getVoiceAvailability,
+  subscribeVoiceAvailability: hoisted.subscribeVoiceAvailability,
+}));
+
+/** Flips the mocked voice availability and notifies live subscribers only. */
+function flipVoiceAvailability(status: VoiceStatusForTest): void {
+  hoisted.voiceState.status = status;
+  for (const listener of [...hoisted.voiceState.listeners]) {
+    listener(status);
+  }
+}
+
+function setSfxEnabled(enabled: boolean): void {
+  hoisted.mockSettings.sfxEnabled = enabled;
+}
+
 interface MockImage {
   x: number;
   y: number;
   key: string;
+  scaleX: number;
+  scaleY: number;
+  handlers: Map<string, Array<() => void>>;
   setDisplaySize: MockFn;
   setOrigin: MockFn;
   setDepth: MockFn;
@@ -17,6 +76,8 @@ interface MockImage {
   setAlpha: MockFn;
   setVisible: MockFn;
   setInteractive: MockFn;
+  on: MockFn;
+  off: MockFn;
   destroy: MockFn;
 }
 
@@ -34,15 +95,23 @@ interface TweenConfig {
 
 const BASE_SCALE = displayScale(WATCH_ME_HAND_TEXTURE_KEY, 96);
 
-function createScene() {
+function createMockImage(): MockImage {
+  const handlers = new Map<string, Array<() => void>>();
   const image: MockImage = {
     x: 0,
     y: 0,
     key: "",
+    scaleX: 1,
+    scaleY: 1,
+    handlers,
     setDisplaySize: vi.fn(() => image),
     setOrigin: vi.fn(() => image),
     setDepth: vi.fn(() => image),
-    setScale: vi.fn(() => image),
+    setScale: vi.fn((scaleX: number, scaleY?: number) => {
+      image.scaleX = scaleX;
+      image.scaleY = scaleY ?? scaleX;
+      return image;
+    }),
     setPosition: vi.fn((x: number, y: number) => {
       image.x = x;
       image.y = y;
@@ -51,25 +120,74 @@ function createScene() {
     setAlpha: vi.fn(() => image),
     setVisible: vi.fn(() => image),
     setInteractive: vi.fn(() => image),
+    on: vi.fn((event: string, handler: () => void) => {
+      const list = handlers.get(event) ?? [];
+      list.push(handler);
+      handlers.set(event, list);
+      return image;
+    }),
+    off: vi.fn((event: string, handler?: () => void) => {
+      if (handler) {
+        const list = handlers.get(event);
+        if (list) {
+          handlers.set(
+            event,
+            list.filter((candidate) => candidate !== handler),
+          );
+        }
+      }
+      return image;
+    }),
     destroy: vi.fn(),
   };
+  return image;
+}
+
+function createScene() {
+  const images: MockImage[] = [];
+  const image = createMockImage();
+  images.push(image);
+  let handClaimed = false;
   const tween = { stop: vi.fn(), remove: vi.fn() };
   const input = { on: vi.fn(), off: vi.fn() };
   const events = { on: vi.fn(), off: vi.fn() };
   const scene = {
     add: {
       image: vi.fn((x: number, y: number, key: string) => {
-        image.x = x;
-        image.y = y;
-        image.key = key;
-        return image;
+        let created: MockImage;
+        if (!handClaimed) {
+          handClaimed = true;
+          created = image;
+        } else {
+          created = createMockImage();
+          images.push(created);
+        }
+        created.x = x;
+        created.y = y;
+        created.key = key;
+        return created;
       }),
     },
     tweens: { add: vi.fn(() => tween) },
     input,
     events,
   };
-  return { scene: scene as never, image, tween, input, events, tweensAdd: scene.tweens.add };
+  return {
+    scene: scene as never,
+    image,
+    images,
+    tween,
+    input,
+    events,
+    tweensAdd: scene.tweens.add,
+  };
+}
+
+/** Fires a mock image's registered pointerdown handlers (e.g. a glyph tap). */
+function tapImage(target: MockImage): void {
+  for (const handler of [...(target.handlers.get("pointerdown") ?? [])]) {
+    handler();
+  }
 }
 
 function tweenConfigs(tweensAdd: MockFn): TweenConfig[] {
@@ -91,6 +209,14 @@ describe("WatchMeDemo", () => {
   const stubReducedMotion = (reduced: boolean): void => {
     unstub = stubMatchMedia(reduced);
   };
+
+  beforeEach(() => {
+    hoisted.mockSettings.sfxEnabled = true;
+    hoisted.getSettingsMock.mockImplementation(() => hoisted.mockSettings);
+    hoisted.voiceState.status = "pending";
+    hoisted.voiceState.listeners.clear();
+    hoisted.unsubscribe.mockClear();
+  });
 
   afterEach(() => {
     unstub?.();
@@ -313,5 +439,416 @@ describe("WatchMeDemo", () => {
 
     demo.stop();
     await expect(second).resolves.toBe("stopped");
+  });
+
+  describe("silent trigger", () => {
+    it("isSpeechSilent is true only for sfx off or unavailable, never pending", () => {
+      setSfxEnabled(true);
+      hoisted.voiceState.status = "pending";
+      expect(isSpeechSilent()).toBe(false);
+
+      hoisted.voiceState.status = "available";
+      expect(isSpeechSilent()).toBe(false);
+
+      hoisted.voiceState.status = "unavailable";
+      expect(isSpeechSilent()).toBe(true);
+
+      setSfxEnabled(false);
+      hoisted.voiceState.status = "available";
+      expect(isSpeechSilent()).toBe(true);
+
+      hoisted.voiceState.status = "pending";
+      expect(isSpeechSilent()).toBe(true);
+    });
+
+    it("autoplays exactly once at arm when the sfx toggle is off", () => {
+      stubReducedMotion(false);
+      setSfxEnabled(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 300, y: 200 });
+      expect(demo.checkSilentAutoplay()).toBe(false);
+      flipVoiceAvailability("unavailable");
+      expect(tweensAdd).toHaveBeenCalledTimes(1);
+      demo.destroy();
+    });
+
+    it("autoplays exactly once at arm when voice is unavailable", () => {
+      stubReducedMotion(false);
+      hoisted.voiceState.status = "unavailable";
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+
+      expect(demo.isPlaying).toBe(true);
+      expect(demo.checkSilentAutoplay()).toBe(false);
+      expect(tweensAdd).toHaveBeenCalledTimes(1);
+      demo.destroy();
+    });
+
+    it("never autoplays while pending, and a flip to available stays quiet", () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+      expect(demo.isPlaying).toBe(false);
+      expect(demo.checkSilentAutoplay()).toBe(false);
+
+      flipVoiceAvailability("available");
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).not.toHaveBeenCalled();
+      demo.destroy();
+    });
+
+    it("autoplays when a pending voice settles to unavailable before the first answer", () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+      expect(demo.isPlaying).toBe(false);
+
+      flipVoiceAvailability("unavailable");
+
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 300, y: 200 });
+      // The flip starter consumed the gate: a later flip back cannot replay it.
+      demo.stop();
+      flipVoiceAvailability("available");
+      flipVoiceAvailability("unavailable");
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).toHaveBeenCalledTimes(1);
+      demo.destroy();
+    });
+
+    it("never autoplays when voiced (available with sfx on)", () => {
+      stubReducedMotion(false);
+      hoisted.voiceState.status = "available";
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+
+      expect(demo.isPlaying).toBe(false);
+      expect(demo.checkSilentAutoplay()).toBe(false);
+      expect(tweensAdd).not.toHaveBeenCalled();
+      demo.destroy();
+    });
+
+    it("a first answer given before the voice settles blocks autoplay and unsubscribes", () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+      demo.notifyFirstAnswerGiven();
+
+      expect(hoisted.unsubscribe).toHaveBeenCalledTimes(1);
+      expect(hoisted.voiceState.listeners.size).toBe(0);
+
+      flipVoiceAvailability("unavailable");
+      expect(demo.isPlaying).toBe(false);
+      expect(demo.checkSilentAutoplay()).toBe(false);
+      demo.armSilentAutoplay({ x: 1, y: 1 });
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).not.toHaveBeenCalled();
+      demo.destroy();
+    });
+
+    it("a fresh instance (new scene entry) may autoplay again", () => {
+      stubReducedMotion(false);
+      setSfxEnabled(false);
+      const first = createScene();
+      const firstDemo = new WatchMeDemo(first.scene);
+      firstDemo.armSilentAutoplay({ x: 100, y: 100 });
+      expect(firstDemo.isPlaying).toBe(true);
+      firstDemo.destroy();
+
+      const second = createScene();
+      const secondDemo = new WatchMeDemo(second.scene);
+      secondDemo.armSilentAutoplay({ x: 200, y: 150 });
+
+      expect(secondDemo.isPlaying).toBe(true);
+      expect(tweenConfigs(second.tweensAdd)[0]).toMatchObject({ x: 200, y: 150 });
+      secondDemo.destroy();
+    });
+
+    it("teardown unsubscribes: no flip can start a demo after destroy", () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+      expect(hoisted.voiceState.listeners.size).toBe(1);
+
+      demo.destroy();
+      expect(hoisted.unsubscribe).toHaveBeenCalledTimes(1);
+      expect(hoisted.voiceState.listeners.size).toBe(0);
+
+      flipVoiceAvailability("unavailable");
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).not.toHaveBeenCalled();
+      expect(demo.checkSilentAutoplay()).toBe(false);
+    });
+
+    it("scene shutdown unsubscribes the voice flip listener", () => {
+      const { scene, events } = createScene();
+      const demo = new WatchMeDemo(scene);
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+      const call = events.on.mock.calls.find(
+        (entry: readonly unknown[]) => entry[0] === "shutdown",
+      );
+      const onShutdown = call?.[1] as () => void;
+
+      onShutdown();
+
+      expect(hoisted.unsubscribe).toHaveBeenCalledTimes(1);
+      expect(hoisted.voiceState.listeners.size).toBe(0);
+    });
+
+    it("a manual play before settling suppresses the pending flip autoplay", () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+
+      void demo.play({ x: 300, y: 200 });
+      expect(hoisted.unsubscribe).toHaveBeenCalledTimes(1);
+      demo.stop();
+
+      flipVoiceAvailability("unavailable");
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).toHaveBeenCalledTimes(1);
+      demo.destroy();
+    });
+
+    it("stays armed when the armed target is initially unusable, then fires on a later check", () => {
+      stubReducedMotion(false);
+      setSfxEnabled(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      let point: { x: number; y: number } | null = null;
+
+      demo.armSilentAutoplay({ getWatchMeDemoPoint: () => point });
+      expect(demo.isPlaying).toBe(false);
+      expect(demo.checkSilentAutoplay()).toBe(false);
+      expect(hoisted.voiceState.listeners.size).toBe(1);
+
+      point = { x: 320, y: 210 };
+      expect(demo.checkSilentAutoplay()).toBe(true);
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 320, y: 210 });
+      demo.destroy();
+    });
+  });
+
+  describe("watch-again glyph", () => {
+    it("creates an always-visible, textless, interactive glyph with a >=44px target", () => {
+      const { scene, images } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      const glyph = demo.attachWatchAgainGlyph({
+        x: 80,
+        y: 520,
+        getTarget: () => ({ x: 300, y: 200 }),
+      });
+
+      expect(WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY).toBe(WATCH_ME_HAND_TEXTURE_KEY);
+      expect(WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE).toBeGreaterThanOrEqual(44);
+      expect(glyph).toBe(images[1]);
+      expect(demo.watchAgainGlyph).toBe(glyph);
+      expect(images[1].key).toBe("icon_hand");
+      expect(images[1]).toMatchObject({ x: 80, y: 520 });
+      expect(images[1].setDisplaySize).toHaveBeenCalledWith(96, 96);
+      expect(images[1].setOrigin).toHaveBeenCalledWith(0.5, 0.5);
+      expect(images[1].setVisible).toHaveBeenCalledWith(true);
+      // Engine default hit area (SpeakerButton pattern): setInteractive with no args.
+      expect(images[1].setInteractive).toHaveBeenCalledTimes(1);
+      expect(images[1].setInteractive).toHaveBeenCalledWith();
+      demo.destroy();
+    });
+
+    it("tap replays the demo at the current target, read at tap time", () => {
+      stubReducedMotion(false);
+      const { scene, images, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      let point: { x: number; y: number } | null = { x: 300, y: 200 };
+      const glyph = demo.attachWatchAgainGlyph({ x: 80, y: 520, getTarget: () => point });
+      if (glyph === null) {
+        throw new Error("glyph attach returned null");
+      }
+
+      point = { x: 420, y: 260 };
+      tapImage(images[1]);
+
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 420, y: 260 });
+      demo.destroy();
+    });
+
+    it("tap during a playing demo is a no-op and never restarts it", () => {
+      stubReducedMotion(false);
+      const { scene, images, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      demo.attachWatchAgainGlyph({ x: 80, y: 520, getTarget: () => ({ x: 999, y: 999 }) });
+
+      void demo.play({ x: 300, y: 200 });
+      expect(demo.tryReplayWatchAgain()).toBe(false);
+      tapImage(images[1]);
+
+      expect(demo.isPlaying).toBe(true);
+      expect(tweensAdd).toHaveBeenCalledTimes(1);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 300, y: 200 });
+      demo.destroy();
+    });
+
+    it("tap during a round transition is a no-op", () => {
+      stubReducedMotion(false);
+      const { scene, images, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      let transitioning = true;
+      demo.attachWatchAgainGlyph({
+        x: 80,
+        y: 520,
+        getTarget: () => ({ x: 300, y: 200 }),
+        isRoundTransitioning: () => transitioning,
+      });
+
+      tapImage(images[1]);
+      expect(demo.tryReplayWatchAgain()).toBe(false);
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).not.toHaveBeenCalled();
+
+      transitioning = false;
+      expect(demo.tryReplayWatchAgain()).toBe(true);
+      expect(demo.isPlaying).toBe(true);
+      demo.destroy();
+    });
+
+    it("tap with no usable current target is a no-op", () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      let point: { x: number; y: number } | null = null;
+      demo.attachWatchAgainGlyph({ x: 80, y: 520, getTarget: () => point });
+
+      expect(demo.tryReplayWatchAgain()).toBe(false);
+
+      point = { x: Number.NaN, y: 200 };
+      expect(demo.tryReplayWatchAgain()).toBe(false);
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).not.toHaveBeenCalled();
+      demo.destroy();
+    });
+
+    it("a throwing target provider is a no-op, not a crash", () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      demo.attachWatchAgainGlyph({
+        x: 80,
+        y: 520,
+        getTarget: () => {
+          throw new Error("scene gone");
+        },
+      });
+
+      expect(demo.tryReplayWatchAgain()).toBe(false);
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).not.toHaveBeenCalled();
+      demo.destroy();
+    });
+
+    it("tryReplayWatchAgain is false before any glyph is attached", () => {
+      const { scene } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      expect(demo.watchAgainGlyph).toBeNull();
+      expect(demo.tryReplayWatchAgain()).toBe(false);
+      demo.destroy();
+    });
+
+    it("a glyph tap never answers the question underneath it", () => {
+      stubReducedMotion(false);
+      const { scene, images } = createScene();
+      const demo = new WatchMeDemo(scene);
+      const answer = vi.fn();
+      const underlyingTap = (): void => {
+        if (!demo.tryConsumeTap()) {
+          answer();
+        }
+      };
+      demo.attachWatchAgainGlyph({ x: 80, y: 520, getTarget: () => ({ x: 300, y: 200 }) });
+
+      tapImage(images[1]);
+      expect(demo.isPlaying).toBe(true);
+      expect(answer).not.toHaveBeenCalled();
+
+      // Even the scene-input gate while playing must not answer.
+      underlyingTap();
+      expect(answer).not.toHaveBeenCalled();
+
+      // Control: once idle, the same underlying tap does answer.
+      underlyingTap();
+      expect(answer).toHaveBeenCalledTimes(1);
+      demo.destroy();
+    });
+
+    it("a glyph replay suppresses a later pending silent autoplay", () => {
+      stubReducedMotion(false);
+      const { scene, images, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      demo.armSilentAutoplay({ x: 300, y: 200 });
+      demo.attachWatchAgainGlyph({ x: 80, y: 520, getTarget: () => ({ x: 300, y: 200 }) });
+
+      tapImage(images[1]);
+      expect(demo.isPlaying).toBe(true);
+      expect(hoisted.unsubscribe).toHaveBeenCalledTimes(1);
+      demo.stop();
+
+      flipVoiceAvailability("unavailable");
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).toHaveBeenCalledTimes(1);
+      demo.destroy();
+    });
+
+    it("re-attaching replaces (destroys) the previous glyph", () => {
+      const { scene, images } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      const first = demo.attachWatchAgainGlyph({ x: 80, y: 520, getTarget: () => null });
+      const second = demo.attachWatchAgainGlyph({ x: 120, y: 540, getTarget: () => null });
+
+      expect(first).toBe(images[1]);
+      expect(second).toBe(images[2]);
+      expect(images[1].destroy).toHaveBeenCalledTimes(1);
+      expect(demo.watchAgainGlyph).toBe(second);
+      demo.destroy();
+    });
+
+    it("destroy tears down the glyph; taps and re-attach after destroy are no-ops", () => {
+      stubReducedMotion(false);
+      const { scene, images, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      demo.attachWatchAgainGlyph({ x: 80, y: 520, getTarget: () => ({ x: 300, y: 200 }) });
+
+      demo.destroy();
+      expect(images[1].destroy).toHaveBeenCalledTimes(1);
+      expect(demo.watchAgainGlyph).toBeNull();
+
+      tapImage(images[1]);
+      expect(demo.tryReplayWatchAgain()).toBe(false);
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).not.toHaveBeenCalled();
+
+      expect(demo.attachWatchAgainGlyph({ x: 1, y: 1, getTarget: () => null })).toBeNull();
+      expect(images).toHaveLength(2);
+    });
   });
 });
