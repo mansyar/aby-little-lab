@@ -6,7 +6,7 @@
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-10T12:52:06+11:00",
-  "updated_at": "2026-12-10T01:53:39Z",
+  "updated_at": "2026-12-10T02:09:38Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "fix/20261210-fix-help-truth-drift",
@@ -14,11 +14,11 @@
   "base_sha": "9f3f841f1da7d78941963349cb1ab77994b5aca5",
   "progress": {
     "phases_total": 1,
-    "phases_verified": 0,
-    "tasks_total": 3,
-    "tasks_done": 0
+    "phases_verified": 1,
+    "tasks_total": 7,
+    "tasks_done": 7
   },
-  "last_checkpoint": null,
+  "last_checkpoint": "95534cc87b254fa680ef4288f406be704932cb4f",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",
