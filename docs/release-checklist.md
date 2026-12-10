@@ -120,7 +120,7 @@
 - [x] With Reduce Motion enabled: transitions, celebration, and gameplay tweens shorten (~40%); celebration renders 6 rays with no confetti; press feedback is disabled; Hub entrances fade without scale, no bob/wiggle/sparkle, and the idle attract plays chime-only; game completion still works — validated in motion tracks
 
 ### 4b. Touch UX & Parental Lock
-- [x] Protected controls (Settings, all 22 game Back buttons, the per-round replay speaker glyph) expose 96×96px hit areas — validated (ParentLock tests)
+- [x] Protected controls (Settings, all 25 game Back buttons, the per-round replay speaker glyph) expose 96×96px hit areas — validated (ParentLock tests)
 - [x] A 3-second hold shows the circular progress ring and triggers the action exactly once — validated (ParentLock tests)
 - [x] Duplicate touches during a hold do not double-trigger the action — validated
 - [x] Early release, pointer leaving the control, and pointer cancel never trigger the action — validated
@@ -129,7 +129,7 @@
 ### 4c. Hub Engagement
 - [x] Tiles, labels, and stickers enter with a 40ms stagger wave (fade-only under reduced motion) — validated in hub-engagement track
 - [x] Tiles breathe gently on a 2.5s idle loop (a 2.5% scale pulse) — validated
-- [x] Sticker shelf shows 22 thumbnails — 22px on a wide-grid tile, 30px on a paged tile: earned shimmer, unearned drawn as a dashed empty-slot ring (55% alpha) — validated
+- [x] Sticker shelf shows 25 thumbnails — 22px on a wide-grid tile, 30px on a paged tile: earned shimmer, unearned drawn as a dashed empty-slot ring (55% alpha) — validated
 - [x] Just-earned sticker bounces in larger with a sparkle burst after auto-return; replays show no highlight — validated
 - [x] After ~25s idle, tiles wiggle + soft two-tone chime plays, repeating every ~10s; any touch resets the timer — validated
 - [x] Reduced-motion: idle chime plays without the wiggle — validated

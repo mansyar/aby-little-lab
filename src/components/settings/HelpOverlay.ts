@@ -72,6 +72,8 @@ const BODY_WIDTH = 420;
 const WRAP_WIDTH = 430;
 const BULLET_X_OFFSET = -212;
 const POINT_X_OFFSET = -190;
+const INTRO_Y_OFFSET = -180;
+const INTRO_POINTS_GAP = 20;
 const POINT_ROW_START = -105;
 const POINT_ROW_PITCH = 90;
 const FOOTER_Y_OFFSET = 270;
@@ -309,9 +311,9 @@ export class HelpOverlay {
       INK_COLOR,
       () => this.close(),
     );
-    this.drawLine(
+    const introText = this.drawLine(
       centerX,
-      centerY - 180,
+      centerY + INTRO_Y_OFFSET,
       topic.intro,
       {
         color: INK_COLOR,
@@ -322,9 +324,11 @@ export class HelpOverlay {
       0.5,
       0,
     );
+    const introHeight = Number.isFinite(introText.height) ? introText.height : 0;
+    const pointsStart = Math.max(POINT_ROW_START, INTRO_Y_OFFSET + introHeight + INTRO_POINTS_GAP);
 
     topic.points.forEach((point, index) => {
-      const y = centerY + POINT_ROW_START + index * POINT_ROW_PITCH;
+      const y = centerY + pointsStart + index * POINT_ROW_PITCH;
       this.drawText(centerX + BULLET_X_OFFSET, y, "•", { color: INK_COLOR, fontSize: "20px" });
       this.drawLine(
         centerX + POINT_X_OFFSET,

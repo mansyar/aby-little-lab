@@ -101,7 +101,7 @@ export function buildShellAssets(
  * `src/utils/textureTiers.ts` — sized for the asset's largest display context,
  * not a uniform 512px).
  *
- * The 48 game entries (24 tiles and 24 stickers) are derived: every registry
+ * The 50 game entries (25 tiles and 25 stickers) are derived: every registry
  * entry names its `tileKey` and `stickerKey`, and the sources come from the
  * eager glob above, so a new game needs one registry row and its two SVG files —
  * no edit here. A missing or

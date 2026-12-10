@@ -1,3 +1,7 @@
+import { GAME_REGISTRY } from "../../game/gameRegistry";
+import { MASTERY_TIER_WORDS } from "../../game/insightsSummary";
+import { MASTERY_TIER_THRESHOLDS } from "../../game/masteryTiers";
+
 /** Identifiers for the eight parent-facing Help topics, in menu order. */
 export type HelpTopicId =
   | "parental-lock"
@@ -16,6 +20,29 @@ export interface HelpTopic {
   readonly intro: string;
   readonly points: readonly string[];
 }
+
+/**
+ * Games whose design is fixed by construction, so adaptive difficulty never
+ * reaches them. The adaptive count in the progress topic is the registry
+ * length minus the entries of this set that are present in the registry, so
+ * adding a game updates the copy without editing these strings.
+ */
+const FIXED_DESIGN_GAME_IDS: readonly string[] = ["robot-path", "fix-it-machine"];
+
+/** Total games in the registry — the denominator of the adaptive claim. */
+const TOTAL_GAMES = GAME_REGISTRY.length;
+
+/** Games that adapt: every registered game except the fixed-design set. */
+const ADAPTIVE_GAMES =
+  TOTAL_GAMES - GAME_REGISTRY.filter((game) => FIXED_DESIGN_GAME_IDS.includes(game.gameId)).length;
+
+/** The tier win counts as parents see them in Progress, e.g. "1/5/15". */
+const MASTERY_TIER_COUNTS = MASTERY_TIER_THRESHOLDS.join("/");
+
+/** The parent-facing words for tiers 1–3, joined as one explanatory phrase. */
+const MASTERY_TIER_PHRASES = [MASTERY_TIER_WORDS[1], MASTERY_TIER_WORDS[2], MASTERY_TIER_WORDS[3]]
+  .filter((words): words is string => words !== null)
+  .join("; ");
 
 /**
  * The Help content contract. Copy describes only shipped behaviour: no claims
@@ -48,9 +75,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   {
     id: "progress-adaptive",
     title: "Progress & adaptive difficulty",
-    intro: "See plays, wins, accuracy, three-win mastery, and last played for each game.",
+    intro: `See plays, wins, accuracy, three-win mastery star and the ${MASTERY_TIER_COUNTS} mastery tiers (${MASTERY_TIER_PHRASES}), and last played for each game.`,
     points: [
-      "22 of 24 games adapt to recent answers.",
+      `${ADAPTIVE_GAMES} of ${TOTAL_GAMES} games adapt to recent answers.`,
       "Each game keeps ten recent taps and needs six before shifting.",
       "At 90% or more correct it shifts up; below 50% it shifts down.",
       "A game shifts at most once per playthrough; Overview is a snapshot, not long-term history.",

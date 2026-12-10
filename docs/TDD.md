@@ -339,10 +339,10 @@ src/
         ├── robot/                         # 6 files
         ├── shadows/                       # 12 files
         ├── shapes/                        # 48 files
-        ├── stickers/                      # 23 files
+        ├── stickers/                      # 25 files
         ├── stories/                       # 90 files
         ├── toys/                          # 7 files
-        └── ui/                            # 39 files, of which 22 in ui/tiles/ (23 tile icons in all)
+        └── ui/                            # 41 files, of which 24 in ui/tiles/ (25 tile icons in all)
 ```
 
 The `src/game/` logic modules are importable without Phaser, with one exception: `hub/gridBuilder.ts` imports it at runtime. `dragBoard.ts`, `hubGrid.ts`, `storyOrderArt.ts`, `art/registry.ts` and `art/placeholder.ts` import Phaser types only, so they cost nothing at runtime either.
@@ -364,10 +364,10 @@ The `src/game/` logic modules are importable without Phaser, with one exception:
 | `robot/` | 6 | Robot Path's `robot_idle`, `robot_walk`, `robot_puzzled`, `robot_rock`, `robot_star` and the `robot_go` run button — loaded with that game's chunk only |
 | `shadows/` | 12 | `shadow_airplane`, `_ball`, `_bell`, `_boat`, `_boot`, `_car`, `_house`, `_kite`, `_mushroom`, `_sock`, `_tree`, `_umbrella` |
 | `shapes/` | 48 | 24 `shape_*` outlines and their 24 `cutout_*` filled twins |
-| `stickers/` | 24 | `sticker_<game>` in `snake_case`, one per game |
+| `stickers/` | 25 | `sticker_<game>` in `snake_case`, one per game |
 | `stories/` | 90 | 30 story strips of 3 panels (`story_*`) — loaded with the Story Order chunk only |
 | `toys/` | 7 | `teddy_bear`, `toy_ball`, `toy_block`, `toy_box`, `toy_car`, `toy_drum`, `toy_rocket` |
-| `ui/` | 40 | 16 shared UI glyphs (`arrow_up`, `arrow_down`, `bubble`, `card_back`, `equals`, `group_letters`, `group_numbers`, `group_play`, `group_stories`, `group_thinking`, `icon_speaker`, `mascot_idle`, `mascot_celebrate`, `minus`, `plus`, `sleep_zzz`) plus the 24 Hub tiles: 23 in `ui/tiles/` and `tile_feelings_faces` beside them |
+| `ui/` | 41 | 16 shared UI glyphs (`arrow_up`, `arrow_down`, `bubble`, `card_back`, `equals`, `group_letters`, `group_numbers`, `group_play`, `group_stories`, `group_thinking`, `icon_speaker`, `mascot_idle`, `mascot_celebrate`, `minus`, `plus`, `sleep_zzz`) plus the 25 Hub tiles: 24 in `ui/tiles/` and `tile_feelings_faces` beside them |
 | **Total** | **244** | |
 
 `shadows/` art is derived from the matching `items/` silhouette rather than drawn separately. Art rules — palette, stroke weights, the 512×512 grid, ASCII-only markup — live in [`docs/SVG_STYLE.md`](./SVG_STYLE.md).
@@ -961,7 +961,7 @@ interface GameProgress {
 interface DayActivity { day: string; plays: number }
 ```
 
-`GameId` is a 22-member string union in `src/types/index.ts`, and `GAME_IDS` repeats it in hub order. `MAX_PROFILES = 4`, `DEFAULT_AVATAR_ID = "cat"`, `AVATAR_IDS = ["cat","dog","pig","frog","duck","bear"]`. `AppStorage` (`{ stickers, settings }`) survives only as the one-time v1→v2 migration input type — the `Partial<AppStorage>` shape `migrateV1()` consumes — not as a stored format. `Settings.parentGuideSeen` is device-level (shared across child profiles): it defaults and backfills to `false` for legacy/corrupt saves, is set when the first-run parent card is dismissed or Settings is first opened, and is cleared only by Settings → Reset, so guidance reappears after a reset.
+`GameId` is a 25-member string union in `src/types/index.ts`, and `GAME_IDS` repeats it in hub order. `MAX_PROFILES = 4`, `DEFAULT_AVATAR_ID = "cat"`, `AVATAR_IDS = ["cat","dog","pig","frog","duck","bear"]`. `AppStorage` (`{ stickers, settings }`) survives only as the one-time v1→v2 migration input type — the `Partial<AppStorage>` shape `migrateV1()` consumes — not as a stored format. `Settings.parentGuideSeen` is device-level (shared across child profiles): it defaults and backfills to `false` for legacy/corrupt saves, is set when the first-run parent card is dismissed or Settings is first opened, and is cleared only by Settings → Reset, so guidance reappears after a reset.
 
 Sticker keys are `sticker_<game_id_with_underscores>`; `Profile.avatarId` maps to an existing boot texture through `PROFILE_AVATAR_TEXTURES` in `src/game/profileLogic.ts` (`cat` → `animal_cat`, `dog` → `animal_dog`, `pig` → `animal_pig`, `frog` → `frog_red`, `duck` → `sm_duck`, `bear` → `toy_teddy_bear`). Avatars are textless by design ([`docs/PRD.md#45-profiles`](./PRD.md#45-profiles)).
 
@@ -1176,7 +1176,7 @@ Four signature games add one optional final argument to their playthrough builde
 
 A third kind of tap exists for games that ask a child to *find* something rather than answer a question. A **probe** is an exploratory touch: in Fix-It Machine, a tap on a tape card that is not the round's wrong card. Probes live on `GameProgress.probes`, are backfilled to zero for saves written before the field existed, and are recorded through `GameSceneBase.recordProbe()` (or `reactProbe()`, which adds the shared wrong-tap feedback without the wrong tap). A probe increments `probes` and nothing else: not `correct`, not `wrong`, not `wins`, not `plays`, and not the rolling window, so it can neither lower an accuracy figure nor shift a band. The choice follows the rule that separates the two: **pressing Go, choosing a tile, placing a letter or picking a tool is an answer; tapping an object to see what it is, is a look.** Only `FixItMachineScene` records probes today, because every other scene's wrong tap answers a question the scene asked. The Learning Progress row prints a game's looks beside its accuracy (`3 plays · 67% · 3 looks · Today`) and prints nothing when there are none, while the insights summary keeps ranking on answers alone.
 
-Twenty-two games read the shift; every one of them samples `getAdaptiveBandShift(gameId)` exactly once in `create()`, so a playthrough never changes difficulty mid-round. Their taps all reach the window, because the flush is unconditional. Robot Path and Fix-It Machine are the two games with no adaptive dimension: neither samples the shift, and both ladders are fixed.
+Twenty-three games read the shift; every one of them samples `getAdaptiveBandShift(gameId)` exactly once in `create()`, so a playthrough never changes difficulty mid-round. Their taps all reach the window, because the flush is unconditional. Robot Path and Fix-It Machine are the two games with no adaptive dimension: neither samples the shift, and both ladders are fixed.
 
 **Overview band spread.** `src/game/adaptiveSummary.ts` derives the parent-facing Overview note from the viewed profile's progress: `summariseAdaptiveSpread` normalises each record, skips windows shorter than `MIN_SAMPLE`, and classifies the rest with `bandShiftFor`. Only those same 23 adaptive games are assessed; Robot Path and Fix-It Machine are skipped even with a full window because no band reaches them. The four explicit states are adaptive off, no assessed game, all at classic, and a mixed easier/classic/harder spread. The Overview wraps the note to `OVERVIEW_TEXT_WIDTH` so the longest mixed line stays inside the 480px card, while per-game pages retain the static note. This is a present snapshot of existing windows, not band history, and makes no claim about the two-week longitudinal target.
 
@@ -1371,13 +1371,13 @@ Vitest on happy-dom, `globals: true`, one include pattern (`src/__tests__/**/*.t
 
 ### 10.2 Suite shape
 
-182 test files, 3,833 tests (verified 2026-12-10). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
+182 test files, 3,835 tests (verified 2026-12-10). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
 
 Per-scene flow suites drive a scene through a whole playthrough with the mocked Phaser surface, asserting round counts, correct/incorrect handling, progress dots, completion, sticker award and shutdown cleanup. Logic suites assert invariants over the pure modules. Both slides of each signature pair are exercised with seeded RNGs in the game-logic suites and in the matching scene/flow suites, so a test pins the slide instead of leaving it to chance; the thin story and shape fallback paths are asserted there as well.
 
 ### 10.3 Coverage gates
 
-Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 182 files and 3,833 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
+Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 182 files and 3,835 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
 
 `src/main.ts` and `src/types/**` are excluded from the coverage denominator — the former is a config object plus two side effects, the latter is type-only. `src/scenes/sceneRegistry.ts` is fully covered (100 % on all four metrics) because its loaders are exercised through injected stubs. The lowest file is `src/game/decodeLogic.ts` at 75 % lines, 74.54 % statements, 83.33 % functions and 59.37 % branches; its uncovered lines 66–80 are the fallback distractor path, which a pool of 60 words never forces.
 

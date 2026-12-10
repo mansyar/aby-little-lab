@@ -47,6 +47,27 @@ function setup(): { overlay: HelpOverlay; bucket: MockObject[]; scene: MockScene
   return { overlay, bucket, scene };
 }
 
+/**
+ * Opens a topic on a scene whose text factory reports the given intro height,
+ * as Phaser's wrapped text does; the shared mock otherwise carries no height.
+ */
+function setupTopicWithIntroHeight(topicIndex: number, introHeight: number): HelpOverlayState {
+  const topic = HELP_TOPICS[topicIndex];
+  if (topic === undefined) throw new Error(`no help topic at ${topicIndex}`);
+  const scene = new MockScene();
+  const originalText = scene.add.text as MockFn;
+  scene.add.text = ((...args: unknown[]) => {
+    const obj = originalText(...args) as MockObject;
+    if (args[2] === topic.intro) obj.height = introHeight;
+    return obj;
+  }) as MockFn;
+  const overlay = new HelpOverlay({ scene: scene as never, overlayObjects: [] as never });
+  overlay.open(topic.id);
+  const state = overlay.e2eState();
+  if (state === null) throw new Error("overlay closed unexpectedly");
+  return state;
+}
+
 /** Navigates the menu to a topic by its card label. */
 function openTopic(index: number): HelpOverlayState {
   const { overlay } = setup();
@@ -355,6 +376,36 @@ describe("HelpOverlay", () => {
     expect(control("Back to topics").y).toBe(654);
     expect(control("Previous").y).toBe(654);
     expect(control("Next").y).toBe(654);
+  });
+
+  it("starts the points below a multi-line intro instead of overlapping it", () => {
+    const topic = HELP_TOPICS[2];
+    if (topic === undefined) throw new Error("no progress-adaptive topic");
+    expect(topic.id).toBe("progress-adaptive");
+
+    setupTopicWithIntroHeight(2, 84);
+
+    const intro = liveTexts(topic.intro)[0];
+    const firstPoint = liveTexts(topic.points[0] ?? "")[0];
+    if (intro === undefined || firstPoint === undefined) throw new Error("intro or point missing");
+    // Intro is top-anchored at centreY - 180 (204 at 384) and 84px tall, so
+    // its bottom is 288; the first point starts 20px below it, at 308.
+    expect(Number(intro.y) + 84).toBe(288);
+    expect(firstPoint.y).toBe(308);
+    expect(Number(firstPoint.y)).toBeGreaterThan(Number(intro.y) + 84);
+  });
+
+  it("keeps the exact single-line intro layout when the intro is short", () => {
+    const topic = HELP_TOPICS[0];
+    if (topic === undefined) throw new Error("no parental-lock topic");
+
+    setupTopicWithIntroHeight(0, 28);
+
+    const firstPoint = liveTexts(topic.points[0] ?? "")[0];
+    if (firstPoint === undefined) throw new Error("first point missing");
+    // A 28px intro plus the 20px gap ends above the fixed start, so the
+    // first point keeps its published row: centreY 384 + POINT_ROW_START -105.
+    expect(firstPoint.y).toBe(279);
   });
 
   it("performs no storage, network, download, audio or external-navigation operation", () => {
