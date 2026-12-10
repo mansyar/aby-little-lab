@@ -1,8 +1,5 @@
 import type Phaser from "phaser";
-import {
-  WatchMeDemo,
-  type WatchMeDemoPoint,
-} from "../components/WatchMeDemo";
+import { WatchMeDemo, type WatchMeDemoPoint } from "../components/WatchMeDemo";
 import type { BandShift } from "../game/adaptiveLogic";
 import { items } from "../game/art/items";
 import { shadows } from "../game/art/shadows";

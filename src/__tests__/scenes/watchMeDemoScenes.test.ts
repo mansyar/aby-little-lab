@@ -95,6 +95,7 @@ vi.mock("../../scenes/sceneRegistry", async () => {
 import { AddItUpScene } from "../../scenes/AddItUpScene";
 import { AlphabetScene } from "../../scenes/AlphabetScene";
 import { BigSmallScene } from "../../scenes/BigSmallScene";
+import { WATCH_ME_DEMO_GAME_IDS } from "../../scenes/ChoiceRoundScene";
 import { ColorMatchScene } from "../../scenes/ColorMatchScene";
 import { DecodeItScene } from "../../scenes/DecodeItScene";
 import { FeelingsFacesScene } from "../../scenes/FeelingsFacesScene";
@@ -108,7 +109,6 @@ import { ShadowMatchScene } from "../../scenes/ShadowMatchScene";
 import { ShapeSorterScene } from "../../scenes/ShapeSorterScene";
 import { TakeAwayScene } from "../../scenes/TakeAwayScene";
 import { WordMatchScene } from "../../scenes/WordMatchScene";
-import { WATCH_ME_DEMO_GAME_IDS } from "../../scenes/ChoiceRoundScene";
 
 /** The twelve scope ids from the Phase 3 brief. */
 // biome-ignore lint/suspicious/noExplicitAny: test-only scene internals access
@@ -156,8 +156,7 @@ function handGlides(started: StartedScene): Array<{ x: number; y: number }> {
   return calls
     .map((call) => call[0])
     .filter(
-      (cfg) =>
-        cfg.targets === demo.hand && typeof cfg.x === "number" && typeof cfg.y === "number",
+      (cfg) => cfg.targets === demo.hand && typeof cfg.x === "number" && typeof cfg.y === "number",
     )
     .map((cfg) => ({ x: cfg.x as number, y: cfg.y as number }));
 }

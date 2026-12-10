@@ -39,6 +39,7 @@
    - [5.7 PwaToast and PwaToasts](#57-pwatoast-and-pwatoasts)
    - [5.8 Typography and fonts](#58-typography-and-fonts)
    - [5.9 Local insights and the Overview page](#59-local-insights-and-the-overview-page)
+   - [5.10 WatchMeDemo](#510-watchmedemo)
 6. [State and storage](#6-state-and-storage)
    - [6.1 Keys and cache](#61-keys-and-cache)
    - [6.2 Schema v2](#62-schema-v2)
@@ -190,7 +191,7 @@ src/
 │   └── AudioManager.ts                    # singleton: SFX, BGM, ducking, visibility
 ├── types/
 │   └── index.ts                           # GameId, Settings, ProfileV2, GameProgress, …
-├── components/                            # 17 files
+├── components/                            # 18 files
 │   ├── ArtLoadingCue.ts
 │   ├── GameLoadCue.ts
 │   ├── Mascot.ts
@@ -202,6 +203,7 @@ src/
 │   ├── RoundNarrator.ts
 │   ├── SettingsPanel.ts
 │   ├── SpeakerButton.ts
+│   ├── WatchMeDemo.ts
 │   └── settings/
 │       ├── InstallRow.ts
 │       ├── ProfilesOverlay.ts
@@ -342,7 +344,7 @@ src/
         ├── stickers/                      # 25 files
         ├── stories/                       # 90 files
         ├── toys/                          # 7 files
-        └── ui/                            # 41 files, of which 24 in ui/tiles/ (25 tile icons in all)
+        └── ui/                            # 42 files, of which 24 in ui/tiles/ (25 tile icons in all)
 ```
 
 The `src/game/` logic modules are importable without Phaser, with one exception: `hub/gridBuilder.ts` imports it at runtime. `dragBoard.ts`, `hubGrid.ts`, `storyOrderArt.ts`, `art/registry.ts` and `art/placeholder.ts` import Phaser types only, so they cost nothing at runtime either.
@@ -351,7 +353,7 @@ The `src/game/` logic modules are importable without Phaser, with one exception:
 
 ### 2.3 Asset corpus
 
-321 `.svg` files, 512×512 `viewBox`, ASCII markup only (see [§3.3](#33-preloadscene-and-the-boot-asset-table)). Only the 64 shell keys' files are rasterized at boot; every other texture a game draws is reached through `src/game/art/` or that game's own art module (see [§3.5](#35-in-chunk-art)).
+322 `.svg` files, 512×512 `viewBox`, ASCII markup only (see [§3.3](#33-preloadscene-and-the-boot-asset-table)). Only the 65 shell keys' files are rasterized at boot; every other texture a game draws is reached through `src/game/art/` or that game's own art module (see [§3.5](#35-in-chunk-art)).
 
 | Folder | Files | What it holds |
 | --- | --- | --- |
@@ -367,7 +369,7 @@ The `src/game/` logic modules are importable without Phaser, with one exception:
 | `stickers/` | 25 | `sticker_<game>` in `snake_case`, one per game |
 | `stories/` | 90 | 30 story strips of 3 panels (`story_*`) — loaded with the Story Order chunk only |
 | `toys/` | 7 | `teddy_bear`, `toy_ball`, `toy_block`, `toy_box`, `toy_car`, `toy_drum`, `toy_rocket` |
-| `ui/` | 41 | 16 shared UI glyphs (`arrow_up`, `arrow_down`, `bubble`, `card_back`, `equals`, `group_letters`, `group_numbers`, `group_play`, `group_stories`, `group_thinking`, `icon_speaker`, `mascot_idle`, `mascot_celebrate`, `minus`, `plus`, `sleep_zzz`) plus the 25 Hub tiles: 24 in `ui/tiles/` and `tile_feelings_faces` beside them |
+| `ui/` | 42 | 17 shared UI glyphs (`arrow_up`, `arrow_down`, `bubble`, `card_back`, `equals`, `group_letters`, `group_numbers`, `group_play`, `group_stories`, `group_thinking`, `icon_speaker`, `icon_hand`, `mascot_idle`, `mascot_celebrate`, `minus`, `plus`, `sleep_zzz`) plus the 25 Hub tiles: 24 in `ui/tiles/` and `tile_feelings_faces` beside them |
 | **Total** | **244** | |
 
 `shadows/` art is derived from the matching `items/` silhouette rather than drawn separately. Art rules — palette, stroke weights, the 512×512 grid, ASCII-only markup — live in [`docs/SVG_STYLE.md`](./SVG_STYLE.md).
@@ -406,7 +408,7 @@ The font gate exists because the letter and numeral SVGs set `font-family="'Balo
 
 ### 3.3 PreloadScene and the boot asset table
 
-`src/scenes/PreloadScene.ts` exports `SHELL_ASSETS`, an array of **64** `{ key, svg }` entries — the shell set: 25 tile icons, 25 stickers, the two mascot poses, `icon_speaker`, the six avatar keys (`animal_cat`, `animal_dog`, `animal_pig`, `frog_red`, `sm_duck`, `toy_teddy_bear`) and the five `group_*` glyphs (`group_letters`, `group_numbers`, `group_thinking`, `group_play`, `group_stories`). The game half is not hand-listed: the scene builds it from `GAME_REGISTRY`, taking each game's `tileKey` and then each `stickerKey` in registry order, and resolves each key to SVG markup through three eager raw globs — `../assets/svg/ui/tile_*.svg`, `../assets/svg/ui/tiles/*.svg` and `../assets/svg/stickers/*.svg`, written `{ eager: true, query: "?raw" }`. The patterns are deliberately narrower than "everything under `ui/`": the `ui/` directory also holds the glyph SVGs that belong to the lazy `game/art/glyphs.ts` group, and globbing `ui/**` would inline them into the entry chunk for keys the table never reads. The `tile_`/`sticker_` stem filter stays as defence in depth. Two files sharing a key, two registry entries naming one key, or a registry key with no file, throws at module evaluation naming the key. Only the fourteen non-game rows stay literal, because they belong to the shell rather than to a game: the nine UI keys, then the five `group_*` glyphs, which are explicit rows because the shell glob keeps only `tile_`/`sticker_` stems — widening it to `ui/**` would inline the lazy glyphs group. The keys are the texture keys used everywhere else, e.g. `sticker_story_order`, `tile_story_order`, `mascot_idle`. Every other texture a game draws is loaded by that game ([§3.5](#35-in-chunk-art)), so this table is the whole boot payload: 217 texture keys in the app, 64 of them in the shell, over a corpus of 329 art files.
+`src/scenes/PreloadScene.ts` exports `SHELL_ASSETS`, an array of **65** `{ key, svg }` entries — the shell set: 25 tile icons, 25 stickers, the two mascot poses, `icon_speaker`, `icon_hand` (the WatchMeDemo ghost hand and watch-again glyph, [§5.10](#510-watchmedemo)), the six avatar keys (`animal_cat`, `animal_dog`, `animal_pig`, `frog_red`, `sm_duck`, `toy_teddy_bear`) and the five `group_*` glyphs (`group_letters`, `group_numbers`, `group_thinking`, `group_play`, `group_stories`). The game half is not hand-listed: the scene builds it from `GAME_REGISTRY`, taking each game's `tileKey` and then each `stickerKey` in registry order, and resolves each key to SVG markup through three eager raw globs — `../assets/svg/ui/tile_*.svg`, `../assets/svg/ui/tiles/*.svg` and `../assets/svg/stickers/*.svg`, written `{ eager: true, query: "?raw" }`. The patterns are deliberately narrower than "everything under `ui/`": the `ui/` directory also holds the glyph SVGs that belong to the lazy `game/art/glyphs.ts` group, and globbing `ui/**` would inline them into the entry chunk for keys the table never reads. The `tile_`/`sticker_` stem filter stays as defence in depth. Two files sharing a key, two registry entries naming one key, or a registry key with no file, throws at module evaluation naming the key. Only the fifteen non-game rows stay literal, because they belong to the shell rather than to a game: the ten UI keys, then the five `group_*` glyphs, which are explicit rows because the shell glob keeps only `tile_`/`sticker_` stems — widening it to `ui/**` would inline the lazy glyphs group. The keys are the texture keys used everywhere else, e.g. `sticker_story_order`, `tile_story_order`, `mascot_idle`. Every other texture a game draws is loaded by that game ([§3.5](#35-in-chunk-art)), so this table is the whole boot payload: 218 texture keys in the app, 65 of them in the shell, over a corpus of 330 art files.
 
 `preload()` draws a brand lockup (title at `centerY - 110`, tagline at `centerY - 70`, a 300×30 progress bar over a 320×50 box) and wires `load.on("progress")` and `load.on("complete")` to it. In development only, a `/* v8 ignore next */`-guarded block profiles per-file load time and logs `[preload] N files in Xms`; the block is statically removed from production builds.
 
@@ -422,12 +424,12 @@ where `size = textureSizeFor(asset.key)` ([§3.4](#34-texture-tiers)). `toDataUr
 
 ### 3.4 Texture tiers
 
-Historically every SVG was rasterised at 512×512, which reserved ~186.6 MB of GPU texture memory (the 178-key boot set of the time x 512 x 512 x 4 B, i.e. 178 MiB) while most consumers display far smaller. The corpus has grown since to 329 art files and 217 texture keys. `src/utils/textureTiers.ts` sizes each texture for its largest display context, and the rule applies per key wherever that key lives - shell, lazy art group or Story Order panel:
+Historically every SVG was rasterised at 512×512, which reserved ~186.6 MB of GPU texture memory (the 178-key boot set of the time x 512 x 512 x 4 B, i.e. 178 MiB) while most consumers display far smaller. The corpus has grown since to 330 art files and 218 texture keys. `src/utils/textureTiers.ts` sizes each texture for its largest display context, and the rule applies per key wherever that key lives - shell, lazy art group or Story Order panel:
 
 | Tier | Size | Applied to |
 | --- | --- | --- |
 | `icon` | 160 | `tile_*`, `group_*`, `sm_shadow_*`, and the exact keys `minus`, `plus`, `equals`, `sleep_zzz`, `icon_speaker` |
-| `card` | 256 | default — gameplay art, stickers, letters, numerals, story panels |
+| `card` | 256 | default — gameplay art, stickers, letters, numerals, story panels, and `icon_hand` (no icon-tier rule matches it) |
 | `hero` | 512 | `mascot_*` (the `MASCOT_SCALE = 0.2` maths assumes a 512 px texture) |
 
 `tierForKey()` walks an ordered rule list (first match wins) and `textureSizeFor()` resolves the size. `displayScale(key, displaySize)` returns `displaySize / textureSizeFor(key)` and replaces hard-coded `displaySize / 512` at call sites, so scales stay correct as tiers change.
@@ -448,7 +450,7 @@ Game art leaves the shell by two mechanisms, and both are ordinary static module
 
 **Story Order** keeps its own table for the same reason: `src/game/storyOrderArt.ts` imports the 90 panels as `?raw`, exports `STORY_PANEL_ASSETS` in `STORY_POOL` solution order, and exposes `preloadStoryOrderArt(scene)`, which registers each panel at `textureSizeFor(key)` through `toDataUri`. `StoryOrderScene.preload()` calls it, so the 90 SVG strings land in the Story Order chunk.
 
-**The boundary is a test, not a convention.** `src/__tests__/game/art/shellOwnership.test.ts` reads `PreloadScene.ts` as text and fails if the scene imports an art-registry module (beyond a type-only `index`/`types` import), imports an SVG that backs a game-only key, or spells a game key out in the shell table. It pins the registered set against its own literal 64-key list — read from `SHELL_ASSETS` at runtime, not from the scene's source — so the derivation cannot quietly change the shell. It also asserts the counts — 159 group keys, 153 game-only, 90 story panels, six shared avatar files — so a scan that lost the registry cannot pass vacuously. `groupIntegrity.test.ts` fails on a key in two groups, `storyOrderArt.test.ts` keeps the single-module assertion, and `preloadScene.test.ts` checks each derived key against the SVG file named after it. Adding a game means adding an art group and a `preloadArtGroups()` call in its scene; `PreloadScene` never gains an import for it.
+**The boundary is a test, not a convention.** `src/__tests__/game/art/shellOwnership.test.ts` reads `PreloadScene.ts` as text and fails if the scene imports an art-registry module (beyond a type-only `index`/`types` import), imports an SVG that backs a game-only key, or spells a game key out in the shell table. It pins the registered set against its own literal 65-key list — read from `SHELL_ASSETS` at runtime, not from the scene's source — so the derivation cannot quietly change the shell. It also asserts the counts — 159 group keys, 153 game-only, 90 story panels, six shared avatar files — so a scan that lost the registry cannot pass vacuously. `groupIntegrity.test.ts` fails on a key in two groups, `storyOrderArt.test.ts` keeps the single-module assertion, and `preloadScene.test.ts` checks each derived key against the SVG file named after it. Adding a game means adding an art group and a `preloadArtGroups()` call in its scene; `PreloadScene` never gains an import for it.
 
 **Measured budgets.** The shell entry is 137.8 kB as `validate-bundle.js` reports it (141.15 kB as Vite prints it — the same size in binary and decimal units) against the 200 kB gate. Cold boot is gated at 3000 ms by `validate-boot.js`; the measured medians and the 4× CPU throttle figures live in `docs/perf-baseline.md`, which records the shell-diet track's run of 2026-10-20 (419.5 ms median, 1697.2 ms at 4× throttle). A cold first tap of a game adds **82 ms at worst** (Memory Match) and **48 ms for the widest art union** (Find the Word, 83 keys) against the 400 ms budget, with absolute totals of 224–334 ms, measured on that same 2026-10-20 run. That is an increment, not a standalone latency: the criterion is "adds <= 400 ms versus the same tap". `scripts/measure-first-tap.mjs` opens a fresh browser context per game so the game chunk is not cached, taps one tile and records the tap-to-first-frame total; it fails when the worst game's total exceeds the 400 ms budget rather than when the cross-game median does. It is not wired into CI, so it is evidence rather than a gate. `docs/perf-baseline.md` carries the before/after tables.
 
@@ -456,7 +458,7 @@ Game art leaves the shell by two mechanisms, and both are ordinary static module
 
 | Measurement | Value | Source |
 | --- | --- | --- |
-| Boot textures | 59 (25 tiles, 25 stickers, 2 mascot poses, `icon_speaker`, 6 avatars) | `SHELL_ASSETS` in `src/scenes/PreloadScene.ts` |
+| Boot textures | 65 (25 tiles, 25 stickers, 2 mascot poses, `icon_speaker`, `icon_hand`, 6 avatars, 5 `group_*` glyphs) | `SHELL_ASSETS` in `src/scenes/PreloadScene.ts` |
 | Game art | 12 groups, 159 keys; twelve emit chunks of 3.1–19.6 kB | build output |
 | Shell entry | 186.5 kB as `validate-bundle.js` reports it (`index-BXMw_AwN.js`, 190.97 kB as Vite prints it, 48.43 kB gzip), gated at 200 kB | `node scripts/validate-bundle.js` |
 | Parent Help chunk | `parent-help-CO1457oM.js`, 19.38 kB / 7.35 kB gzip; the named `parent-help` group keeps Help copy out of the shell | build output |
@@ -464,7 +466,7 @@ Game art leaves the shell by two mechanisms, and both are ordinary static module
 | Story Order chunk | ~40.3 kB, includes all 90 panel SVGs | build output |
 | Precache entries | 66 (1890.52 KiB) | `precache  66 entries` from the PWA build step |
 
-The shell carries the four eagerly registered scenes, the components the Hub and its settings overlays use, the utilities they import and the 64 shell textures as strings. The build hoists whatever the lazy scenes share into its own chunk instead, so the shared bases do not ride the shell (the per-chunk figures below are also listed in [PRD §7.2](./PRD.md#72-shell-and-game-chunks), which owns them): `GameSceneBase` 11.85 kB, `ChoiceRoundScene` 2.08 kB, `GroupMathScene` 2.03 kB, `dragJuice` 1.03 kB, `dragBoard` 5.87 kB, and shared game logic such as `wordLogic` 1.95 kB, `countLogic` 0.81 kB and `shapeSorterLogic` 0.68 kB. Game scenes and art groups are separate chunks; Phaser is isolated so an app update downloads only the shell delta.
+The shell carries the four eagerly registered scenes, the components the Hub and its settings overlays use, the utilities they import and the 65 shell textures as strings. The build hoists whatever the lazy scenes share into its own chunk instead, so the shared bases do not ride the shell (the per-chunk figures below are also listed in [PRD §7.2](./PRD.md#72-shell-and-game-chunks), which owns them): `GameSceneBase` 11.85 kB, `ChoiceRoundScene` 2.08 kB, `GroupMathScene` 2.03 kB, `dragJuice` 1.03 kB, `dragBoard` 5.87 kB, and shared game logic such as `wordLogic` 1.95 kB, `countLogic` 0.81 kB and `shapeSorterLogic` 0.68 kB. Game scenes and art groups are separate chunks; Phaser is isolated so an app update downloads only the shell delta.
 
 The current build emits 58 JavaScript chunks from 517 modules: 25 game scenes, twelve art-group chunks, the three shared bases, the two drag shells, the shared game-logic chunks, the Phaser vendor chunk, the workbox helper, the shell entry and the `parent-help` Help chunk. The structural acceptance is an inspection of `dist/assets`: the entry chunk carries zero game-scene constructor registrations, so every `super({ key: ... })` it holds belongs to Boot, Preload, Hub or Recover.
 
@@ -530,6 +532,8 @@ Lifecycle: `renderRound()` = `clearRound()` + `buildRoundContent()`. `clearRound
 Answer flow: `handleCorrect` locks input, plays the correct SFX, records the tap, runs `onCorrect`, cheers the mascot, fills the dot, flashes the card for `SUCCESS_FLASH_DURATION = 250` ms and schedules `advanceRound` after `NEXT_ROUND_DELAY`. `handleIncorrect` plays the incorrect SFX, records the tap, nods the mascot, runs `onWrong` and then wiggles the targets with `Sine.inOut`, releasing `onWiggleComplete` when the wiggle ends. `advanceRound` either completes the game or re-renders.
 
 `resolveWholeRound(correct)` is the whole-board variant used by Story Order: it routes to the same handlers with `WHOLE_ROUND = -1`, skipping the single-card flash; subclasses must supply `wiggleTargets` (and usually `onWiggleComplete`).
+
+**Watch-me demo hook.** Opted-in scenes inherit the whole Watch Me lifecycle ([§5.10](#510-watchmedemo), [PRD §4.2](./PRD.md#42-one-narrator-spoken-rules-and-prompts)) by overriding `watchMeDemoEnabled()` to return `true` (the default is `false`, so unwired subclasses are unaffected). The base lazily creates the scene's `WatchMeDemo` on first `renderRound`, attaches the persistent textless watch-again glyph at the top-right (`WATCH_AGAIN_GLYPH_INSET = 64` px from each edge, 96 px glyph, clear of the speaker control beside the prompt), destroys it on `shutdown` (dropping the reference so a relaunch starts a fresh autoplay gate), and stops it at the start of `clearRound()`. The demo's target comes from `watchMeDemoTargetPoint()`, which returns the centre of the current round's correct card (`isChoiceCorrect` scan) or `null` while `watchMeDemoIsTransitioning()` (the shared input lock, covering the correct-answer celebration window) holds. Both answer handlers check `watchMeDemo?.tryConsumeTap()` first (a tap during a demo is consumed, never an answer) and then call `watchMeDemo?.notifyFirstAnswerGiven()`. `WATCH_ME_DEMO_GAME_IDS` (exported here) lists the twelve wired games — Shadow Match and Big or Small wire the same lifecycle individually via `wireWatchMeDemo()`, Add It Up and Take Away inherit the hook through `GroupMathScene`, and the other ten choice-round games opt in directly — and `src/__tests__/scenes/watchMeDemoScenes.test.ts` guards that set behaviourally against `GAME_REGISTRY` (the thirteen unwired games stay unchanged).
 
 ### 4.4 GroupMathScene
 
@@ -774,7 +778,7 @@ advanced round without sleeping on a timer.
 
 ## 5. Components
 
-Twenty-four modules live in `src/components/` (eleven at the top level and thirteen under `settings/`). Most are plain classes that take a `Phaser.Scene`; `ArtLoadingCue.ts` and `GameLoadCue.ts` are factories that return a handle, because each cue owns its own tweens and its own shutdown hook. None extends a scene.
+Twenty-five modules live in `src/components/` (twelve at the top level and thirteen under `settings/`). Most are plain classes that take a `Phaser.Scene`; `ArtLoadingCue.ts` and `GameLoadCue.ts` are factories that return a handle, because each cue owns its own tweens and its own shutdown hook. None extends a scene.
 
 ### 5.1 RoundNarrator
 
@@ -906,6 +910,18 @@ A game under the ten-tap floor is never named as strongest or hardest, and a per
 The browser layer observes all of this through the read-only bridge: `E2ESettingsState` gained `progressRow` (the "Progress" row's canvas centre, captured from the row's own layout, not re-derived) and `progress` (`page`, `pageCount`, `lines`, and both chevron centres while the overlay is open, `null` when it is closed). `lines` is the array filled as each Overview `Text` object is created during that render, so the suite asserts the strings the page printed rather than a second call to `summariseInsights` that could agree with the test while disagreeing with the page. The bridge remains inert without `?e2e=1` and stays frozen.
 
 `e2e/journeys/insights.spec.ts` is the reachability proof: it seeds an `abby-little-lab:v2` payload through `addInitScript` — two completed days with their `activity` buckets, three games with accuracy above and below the floor, and a 30-minute cap with one cap-day — holds the gate until the panel opens, taps the published Progress row, and reads all three statements on page 0 with no paging step. Day keys are computed inside the page from the local clock, because a literal `YYYY-MM-DD` stops matching "this week" the day after it is written.
+
+### 5.10 WatchMeDemo
+
+`src/components/WatchMeDemo.ts` is the reusable, textless "watch me" demonstration (RM-24; behaviour in [PRD §4.2](./PRD.md#42-one-narrator-spoken-rules-and-prompts)): a ghost hand glides to the current round's correct target, presses it, and fades away, then hands control back to the scene. It is a plain class taking a `Phaser.Scene` (like the other components in this chapter) and carries no persisted state.
+
+**Exports and construction.** `WATCH_ME_HAND_TEXTURE_KEY` (`"icon_hand"`, registered in `PreloadScene`'s shell set — [§3.3](#33-preloadscene-and-the-boot-asset-table)), the `WatchMeDemoPoint` / `WatchMeDemoTargetProvider` / `WatchMeDemoTarget` types, `WatchMeDemoOutcome` (`"completed" | "skipped" | "stopped"`), `WatchMeDemoOptions` (`onTapConsumed?`, `onFinished?`, `displaySize?`, `depth?`), and `isSpeechSilent()`, which reports that speech cannot be heard right now: `!getSettings().sfxEnabled || getVoiceAvailability() === "unavailable"`. A `"pending"` voice read is unknown, never silent, so it never triggers a demonstration. The constructor creates the hand hidden at the default 96 px display size (render depth 100) and registers its own `shutdown` cleanup; the `hand` image and `isPlaying` are readable at any time.
+
+**Playing.** `play(target)` accepts a fixed point or a provider read at play time and resolves the `WatchMeDemoOutcome`. The gesture is a 600 ms glide in from a neutral lower-right entry offset (+140, +160 px, fingertip anchored near the art's bottom-center), a 160 ms press to 0.85×, and a 220 ms fade. Under reduced motion (`isReducedMotion()` from `src/utils/motion.ts`) the hand instead appears at the target with a 1.12× scale pulse over 260 ms and a 180 ms fade, and never travels. An unusable target (no point, or a provider returning `null`) resolves `"stopped"` without moving; calling `play` while a demo runs stops the current run first. While a demo plays, a scene-input listener plus `tryConsumeTap()` consume any tap (firing `onTapConsumed` once and resolving `"skipped"`), so a skipping tap can never double as an answer tap; the tap-consumption guards live in the scene's answer handlers ([§4.3](#43-choiceroundscene)). `stop()` ends the current run programmatically (resolving `"stopped"`) and `destroy()` is idempotent and silent — it stops playback, unsubscribes, and destroys the hand and glyph — and the component also cleans itself up on the scene's `shutdown` event.
+
+**Silent first-round autoplay.** `armSilentAutoplay(target)` arms the one-shot first-round gate and immediately checks it; `checkSilentAutoplay()` starts the demo and returns `true` only when `isSpeechSilent()` holds. The component subscribes once (via `subscribeVoiceAvailability`) and re-checks only when voice availability flips to `"unavailable"` before the first answer, so a flip that settles before the first answer can still start the demo (NFR-4), while a voiced or still-`pending` first round never triggers it. The gate closes on the first demo start, on `notifyFirstAnswerGiven()` (called by the scene's answer handlers on the child's first answer), on `stop()`/`destroy()`, and on shutdown; an unusable target leaves the gate armed. A successful replay through the glyph also closes it, so the demo never repeats silently after a manual replay.
+
+**Watch-again glyph.** `attachWatchAgainGlyph({ x, y, getTarget, isRoundTransitioning?, displaySize?, depth? })` creates the persistent, textless glyph — reusing the ghost-hand texture (`WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY = WATCH_ME_HAND_TEXTURE_KEY`) at `WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE = 96` px, well above the 44 px touch floor — exposed as `watchAgainGlyph`, and returns `null` when unavailable. `tryReplayWatchAgain()` replays the current round's target (voiced or silent, whichever the settings make true), reading `getTarget` at tap time; it is a no-op returning `false` when the component is destroyed, a demo is already playing, a round transition is in progress, or the target is `null` or throws — the glyph is never an answer surface. Scenes wire the glyph through `ChoiceRoundScene`'s hook ([§4.3](#43-choiceroundscene)); ShadowMatch and BigSmall wire the same lifecycle individually, and the twelve-game coverage set (`WATCH_ME_DEMO_GAME_IDS`) is guarded by `src/__tests__/scenes/watchMeDemoScenes.test.ts`.
 
 ---
 
@@ -1371,13 +1387,13 @@ Vitest on happy-dom, `globals: true`, one include pattern (`src/__tests__/**/*.t
 
 ### 10.2 Suite shape
 
-182 test files, 3,835 tests (verified 2026-12-10). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
+184 test files, 3,912 tests (verified 2026-12-10). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
 
-Per-scene flow suites drive a scene through a whole playthrough with the mocked Phaser surface, asserting round counts, correct/incorrect handling, progress dots, completion, sticker award and shutdown cleanup. Logic suites assert invariants over the pure modules. Both slides of each signature pair are exercised with seeded RNGs in the game-logic suites and in the matching scene/flow suites, so a test pins the slide instead of leaving it to chance; the thin story and shape fallback paths are asserted there as well.
+Per-scene flow suites drive a scene through a whole playthrough with the mocked Phaser surface, asserting round counts, correct/incorrect handling, progress dots, completion, sticker award and shutdown cleanup. Logic suites assert invariants over the pure modules. Both slides of each signature pair are exercised with seeded RNGs in the game-logic suites and in the matching scene/flow suites, so a test pins the slide instead of leaving it to chance; the thin story and shape fallback paths are asserted there as well. The Watch Me demo is covered by `src/__tests__/components/watchMeDemo.test.ts` (component contract, silent-autoplay gate, glyph and reduced-motion variant — [§5.10](#510-watchmedemo)) and `src/__tests__/scenes/watchMeDemoScenes.test.ts` (the twelve-game coverage guard against `GAME_REGISTRY` — [§4.3](#43-choiceroundscene)).
 
 ### 10.3 Coverage gates
 
-Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 182 files and 3,835 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
+Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 184 files and 3,912 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
 
 `src/main.ts` and `src/types/**` are excluded from the coverage denominator — the former is a config object plus two side effects, the latter is type-only. `src/scenes/sceneRegistry.ts` is fully covered (100 % on all four metrics) because its loaders are exercised through injected stubs. The lowest file is `src/game/decodeLogic.ts` at 75 % lines, 74.54 % statements, 83.33 % functions and 59.37 % branches; its uncovered lines 66–80 are the fallback distractor path, which a pool of 60 words never forces.
 

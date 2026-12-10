@@ -1,8 +1,5 @@
 import type Phaser from "phaser";
-import {
-  WatchMeDemo,
-  type WatchMeDemoPoint,
-} from "../components/WatchMeDemo";
+import { WatchMeDemo, type WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { items } from "../game/art/items";
 import { toys } from "../game/art/toys";
 import {
