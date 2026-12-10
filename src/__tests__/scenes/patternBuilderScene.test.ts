@@ -67,6 +67,7 @@ vi.mock("../../components/Mascot", () => ({
   createCornerMascot: () => mockMascot,
 }));
 
+import { CO_PLAY_PROMPT_POOLS } from "../../game/coPlayPrompts";
 import { getCorrectShape, type PatternRound } from "../../game/patternBuilderLogic";
 import { PatternBuilderScene } from "../../scenes/PatternBuilderScene";
 import { earnSticker, hasSticker } from "../../utils/storage";
@@ -102,6 +103,11 @@ vi.mock("../../game/patternBuilderLogic", async (importOriginal) => {
 /** Casts a Phaser-typed method to a MockFn for mock assertions. */
 function getMockFn(fn: unknown): MockFn {
   return fn as unknown as MockFn;
+}
+
+/** Returns the scene's co-play prompt strip test surface, if wired. */
+function getPromptStrip(scene: unknown): { isVisible: boolean; prompt: string } | undefined {
+  return (scene as { promptStrip?: { isVisible: boolean; prompt: string } }).promptStrip;
 }
 
 interface SceneInternals {
@@ -194,6 +200,29 @@ describe("PatternBuilderScene round flow", () => {
     fireSnap(scene);
     fireNextRoundDelay(scene);
   }
+
+  it("shows a co-play prompt after a correct round and dismisses it as the next round begins", () => {
+    const scene = createScene();
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+
+    const round = getInternals(scene).rounds[getInternals(scene).roundIndex];
+    const wrongIndex = (getCorrectIndex(scene) + 1) % round.choices.length;
+    tapCard(scene, wrongIndex);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+    expect(mockAudio.playCorrect).not.toHaveBeenCalled();
+
+    tapCard(scene, getCorrectIndex(scene));
+    const strip = getPromptStrip(scene);
+    expect(strip?.isVisible).toBe(true);
+    expect(CO_PLAY_PROMPT_POOLS["pattern-builder"]).toContain(strip?.prompt);
+    expect(mockAudio.playCorrect).toHaveBeenCalledTimes(1);
+
+    // The child's normal progression advances with no extra dismissal tap.
+    fireSnap(scene);
+    fireNextRoundDelay(scene);
+    expect(getInternals(scene).roundIndex).toBe(1);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+  });
 
   /** Fires every fadeOut callback (transition completion). */
   function completeFadeOuts(scene: PatternBuilderScene): void {

@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type {
+  E2ECoPlayPromptState,
   E2EFixItMachineState,
   E2EHelpState,
   E2EHubGroups,
@@ -484,6 +485,42 @@ export async function waitForRoundIndex(
 /** Whether the active scene is mid watch-me demonstration (taps are consumed meanwhile). */
 export function watchMeDemoPlaying(page: Page): Promise<boolean> {
   return page.evaluate(() => window.__abyE2E?.watchMeDemoPlaying() ?? false);
+}
+
+/** The grown-up co-play prompt strip as it is right now; hidden outside the between-rounds window. */
+export function coPlayPrompt(page: Page): Promise<E2ECoPlayPromptState> {
+  return page.evaluate(() => window.__abyE2E?.coPlayPrompt() ?? { visible: false, prompt: "" });
+}
+
+/**
+ * Resolves with the co-play prompt text once one is showing, or "" after the timeout.
+ *
+ * The strip shows only for the celebration window between a completed round and
+ * the next round rendering, so the wait polls inside the page per animation
+ * frame — the frames the child sees — rather than round-tripping to the driver,
+ * which could straddle the window on a loaded runner. A journey that completes
+ * its rounds without ever resolving a non-empty prompt has proved nothing about
+ * the strip, so callers assert on the returned text.
+ */
+export async function waitForCoPlayPrompt(page: Page, timeout = ROUND_TIMEOUT): Promise<string> {
+  return page.evaluate(async (limit) => {
+    const bridge = window.__abyE2E;
+    if (!bridge) return "";
+    const deadline = performance.now() + limit;
+    return new Promise<string>((resolve) => {
+      const step = (): void => {
+        const state = bridge.coPlayPrompt();
+        if (state.visible && state.prompt.trim() !== "") {
+          resolve(state.prompt);
+        } else if (performance.now() >= deadline) {
+          resolve("");
+        } else {
+          requestAnimationFrame(step);
+        }
+      };
+      step();
+    });
+  }, timeout);
 }
 
 /**

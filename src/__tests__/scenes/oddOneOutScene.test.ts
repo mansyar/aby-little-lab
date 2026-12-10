@@ -56,6 +56,7 @@ vi.mock("../../components/ParentLock", () => ({
 /** Mock the TTS wrapper so tests can verify odd-item speech without real voices. */
 const { mockSpeech } = vi.hoisted(() => ({
   mockSpeech: {
+    speakSentence: vi.fn(() => true),
     speakWord: vi.fn(() => true),
     isSpeechSupported: vi.fn(() => true),
     onSpeechLifecycle: vi.fn(() => vi.fn()),
@@ -64,6 +65,7 @@ const { mockSpeech } = vi.hoisted(() => ({
 
 vi.mock("../../utils/speech", () => mockSpeech);
 
+import { CO_PLAY_PROMPT_POOLS } from "../../game/coPlayPrompts";
 import type { OddOneRound } from "../../game/oddOneOutLogic";
 import { promptFor } from "../../game/oddOneOutLogic";
 import { OddOneOutScene } from "../../scenes/OddOneOutScene";
@@ -100,6 +102,11 @@ vi.mock("../../game/oddOneOutLogic", async (importOriginal) => {
 /** Casts a Phaser-typed method to a MockFn for mock assertions. */
 function getMockFn(fn: unknown): MockFn {
   return fn as unknown as MockFn;
+}
+
+/** Returns the scene's co-play prompt strip test surface, if wired. */
+function getPromptStrip(scene: unknown): { isVisible: boolean; prompt: string } | undefined {
+  return (scene as { promptStrip?: { isVisible: boolean; prompt: string } }).promptStrip;
 }
 
 describe("OddOneOutScene round flow", () => {
@@ -221,6 +228,29 @@ describe("OddOneOutScene round flow", () => {
     tapCard(scene, round.oddSlot);
     fireNextRoundDelay(scene);
   }
+
+  it("shows a co-play prompt after a correct round and dismisses it as the next round begins", () => {
+    const scene = new OddOneOutScene(mulberry32(1234));
+    scene.create();
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+
+    const round = getCurrentRound(scene);
+    const wrongIndex = round.oddSlot === 0 ? 1 : 0;
+    tapCard(scene, wrongIndex);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+    expect(mockAudio.playCorrect).not.toHaveBeenCalled();
+
+    tapCard(scene, round.oddSlot);
+    const strip = getPromptStrip(scene);
+    expect(strip?.isVisible).toBe(true);
+    expect(CO_PLAY_PROMPT_POOLS["odd-one-out"]).toContain(strip?.prompt);
+    expect(mockAudio.playCorrect).toHaveBeenCalledTimes(1);
+
+    // The child's normal progression advances with no extra dismissal tap.
+    fireNextRoundDelay(scene);
+    expect((scene as unknown as { roundIndex: number }).roundIndex).toBe(1);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+  });
 
   /** Fires the auto-return delay (3000ms) and the fade-out completion callback. */
   function fireAutoReturn(scene: unknown): void {

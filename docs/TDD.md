@@ -40,6 +40,7 @@
    - [5.8 Typography and fonts](#58-typography-and-fonts)
    - [5.9 Local insights and the Overview page](#59-local-insights-and-the-overview-page)
    - [5.10 WatchMeDemo](#510-watchmedemo)
+   - [5.11 CoPlayPromptStrip](#511-coplaypromptstrip)
 6. [State and storage](#6-state-and-storage)
    - [6.1 Keys and cache](#61-keys-and-cache)
    - [6.2 Schema v2](#62-schema-v2)
@@ -191,8 +192,9 @@ src/
 │   └── AudioManager.ts                    # singleton: SFX, BGM, ducking, visibility
 ├── types/
 │   └── index.ts                           # GameId, Settings, ProfileV2, GameProgress, …
-├── components/                            # 18 files
+├── components/                            # 19 files
 │   ├── ArtLoadingCue.ts
+│   ├── CoPlayPromptStrip.ts
 │   ├── GameLoadCue.ts
 │   ├── Mascot.ts
 │   ├── ParentLock.ts
@@ -211,7 +213,7 @@ src/
 │       ├── ResetModal.ts
 │       ├── VoiceRow.ts
 │       └── primitives.ts
-├── game/                                  # 73 files: 43 modules, art/ (16), hub/ (14)
+├── game/                                  # 74 files: 44 modules, art/ (16), hub/ (14)
 │   ├── adaptiveLogic.ts
 │   ├── addItUpLogic.ts
 │   ├── alphabetLogic.ts
@@ -219,6 +221,7 @@ src/
 │   ├── audioIdentity.ts
 │   ├── bigSmallLogic.ts
 │   ├── colorMatchLogic.ts
+│   ├── coPlayPrompts.ts
 │   ├── countLogic.ts
 │   ├── decodeLogic.ts
 │   ├── dragBoard.ts
@@ -535,6 +538,8 @@ Answer flow: `handleCorrect` locks input, plays the correct SFX, records the tap
 
 **Watch-me demo hook.** Opted-in scenes inherit the whole Watch Me lifecycle ([§5.10](#510-watchmedemo), [PRD §4.2](./PRD.md#42-one-narrator-spoken-rules-and-prompts)) by overriding `watchMeDemoEnabled()` to return `true` (the default is `false`, so unwired subclasses are unaffected). The base lazily creates the scene's `WatchMeDemo` on first `renderRound`, attaches the persistent textless watch-again glyph at the top-right (`WATCH_AGAIN_GLYPH_INSET = 64` px from each edge, 96 px glyph, clear of the speaker control beside the prompt), destroys it on `shutdown` (dropping the reference so a relaunch starts a fresh autoplay gate), and stops it at the start of `clearRound()`. The demo's target comes from `watchMeDemoTargetPoint()`, which returns the centre of the current round's correct card (`isChoiceCorrect` scan) or `null` while `watchMeDemoIsTransitioning()` (the shared input lock, covering the correct-answer celebration window) holds. Both answer handlers check `watchMeDemo?.tryConsumeTap()` first (a tap during a demo is consumed, never an answer) and then call `watchMeDemo?.notifyFirstAnswerGiven()`. `WATCH_ME_DEMO_GAME_IDS` (exported here) lists the twelve wired games — Shadow Match and Big or Small wire the same lifecycle individually via `wireWatchMeDemo()`, Add It Up and Take Away inherit the hook through `GroupMathScene`, and the other ten choice-round games opt in directly — and `src/__tests__/scenes/watchMeDemoScenes.test.ts` guards that set behaviourally against `GAME_REGISTRY` (the thirteen unwired games stay unchanged).
 
+**Co-play prompt hook.** Unlike Watch Me, the between-rounds prompt is not a base-class hook: the six wired scenes (Feelings Faces, Story Order, How Many, Add It Up, Pattern Builder, Odd One Out) each own a `CoPlayPromptStrip` and a seeded `CoPlayPromptDealer` ([§5.11](#511-coplaypromptstrip)), created in `create()` after the playthrough is generated and destroyed on shutdown. The scene shows the next dealt prompt from `onCorrect(index)` — the celebration moment, shared with the progress fill — and hides the strip first in `clearRoundContent()`, so the line lives exactly in the `NEXT_ROUND_DELAY` window and never blocks the next round. Add It Up overrides `GroupMathScene` rather than inheriting through it, which keeps Take Away unwired; Story Order shows its prompt after the whole-round completion splash. The e2e bridge exposes the same strip read-only as `coPlayPrompt()` so journeys can prove a prompt actually appeared between rounds. Nineteen games carry no strip and are unchanged.
+
 ### 4.4 GroupMathScene
 
 `src/scenes/GroupMathScene.ts` adds the two-dot-group equation layout on top of `ChoiceRoundScene`. It is generic over a round type and driven entirely by one `config`:
@@ -778,7 +783,7 @@ advanced round without sleeping on a timer.
 
 ## 5. Components
 
-Twenty-five modules live in `src/components/` (twelve at the top level and thirteen under `settings/`). Most are plain classes that take a `Phaser.Scene`; `ArtLoadingCue.ts` and `GameLoadCue.ts` are factories that return a handle, because each cue owns its own tweens and its own shutdown hook. None extends a scene.
+Twenty-six modules live in `src/components/` (thirteen at the top level and thirteen under `settings/`). Most are plain classes that take a `Phaser.Scene`; `ArtLoadingCue.ts` and `GameLoadCue.ts` are factories that return a handle, because each cue owns its own tweens and its own shutdown hook. None extends a scene.
 
 ### 5.1 RoundNarrator
 
@@ -922,6 +927,16 @@ The browser layer observes all of this through the read-only bridge: `E2ESetting
 **Silent first-round autoplay.** `armSilentAutoplay(target)` arms the one-shot first-round gate and immediately checks it; `checkSilentAutoplay()` starts the demo and returns `true` only when `isSpeechSilent()` holds. The component subscribes once (via `subscribeVoiceAvailability`) and re-checks only when voice availability flips to `"unavailable"` before the first answer, so a flip that settles before the first answer can still start the demo (NFR-4), while a voiced or still-`pending` first round never triggers it. The gate closes on the first demo start, on `notifyFirstAnswerGiven()` (called by the scene's answer handlers on the child's first answer), on `stop()`/`destroy()`, and on shutdown; an unusable target leaves the gate armed. A successful replay through the glyph also closes it, so the demo never repeats silently after a manual replay.
 
 **Watch-again glyph.** `attachWatchAgainGlyph({ x, y, getTarget, isRoundTransitioning?, displaySize?, depth? })` creates the persistent, textless glyph — reusing the ghost-hand texture (`WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY = WATCH_ME_HAND_TEXTURE_KEY`) at `WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE = 96` px, well above the 44 px touch floor — exposed as `watchAgainGlyph`, and returns `null` when unavailable. `tryReplayWatchAgain()` replays the current round's target (voiced or silent, whichever the settings make true), reading `getTarget` at tap time; it is a no-op returning `false` when the component is destroyed, a demo is already playing, a round transition is in progress, or the target is `null` or throws — the glyph is never an answer surface. Scenes wire the glyph through `ChoiceRoundScene`'s hook ([§4.3](#43-choiceroundscene)); ShadowMatch and BigSmall wire the same lifecycle individually, and the twelve-game coverage set (`WATCH_ME_DEMO_GAME_IDS`) is guarded by `src/__tests__/scenes/watchMeDemoScenes.test.ts`.
+
+### 5.11 CoPlayPromptStrip
+
+`src/components/CoPlayPromptStrip.ts` is the reusable grown-up-facing prompt strip (RM-25; behaviour in [PRD §4.2](./PRD.md#42-one-narrator-spoken-rules-and-prompts)): a text line plus a tap-to-hear `SpeakerButton` glyph that appears in the between-rounds celebration window and clears as the next round renders. It is a plain class taking a `Phaser.Scene` and carries no persisted state; the prompt pools and the seeded rotation dealer live in `src/game/coPlayPrompts.ts` (the §2.2 tree entry beside `colorMatchLogic.ts`, and the module-table row in §7.1).
+
+**Exports and construction.** `CoPlayPromptStripOptions` carries only `x?`, `y?`, and `wrapWidth?`; the prompt size, colour, glyph gap, and bottom margin are module constants (`PROMPT_FONT_SIZE`, `PROMPT_COLOR`, `GLYPH_GAP`, `BOTTOM_MARGIN`), and the strip defaults to centred at the arena width, `height − 44` px, with a 560 px wrap. The constructor leaves the strip unbuilt until the first `show()`, and each wired scene registers the `shutdown` hook that tears the strip down. `CO_PLAY_GAME_IDS`, `CO_PLAY_PROMPT_POOLS` (seven prompts per game) and `createCoPlayPromptDealer(rng = Math.random)` live in `src/game/coPlayPrompts.ts`; the dealer deals lazy per-game shuffled bags — no rng draw until a game's first deal or a reshuffle — with no repeats until a pool is exhausted, then a fresh shuffle, all in memory with nothing persisted. Scenes pass their live seeded rng to the dealer; because the first shuffle is lazy, the current visit's playthrough is generated before any dealer draw (later visits' sequences shift with the shared rng state, which is immaterial outside seeded tests).
+
+**Showing and speaking.** `show(prompt)` sets the prompt text — wrapped to the strip's fixed `wrapWidth`, with no per-prompt re-layout or re-centring — and places the glyph at a fixed offset clear of the full wrap width (`x + wrapWidth / 2 + GLYPH_GAP`), then makes the strip visible — it never speaks. Speech happens only when the glyph is tapped through `SpeakerButton`, which applies the same sound-settings and voice-availability gating as narration replay, so with sound off or no voice the prompt stays silent text. `isVisible` and `prompt` are readable at any time (the e2e bridge's `coPlayPrompt()` probe reads exactly these through the scene's strip, [§4.3](#43-choiceroundscene)). The strip creates no tweens, so reduced motion needs nothing from it.
+
+**Hiding and destroying.** `hide()` clears the prompt and hides the glyph and text; it is safe on an already-hidden strip. `clearRoundContent()` in each wired scene hides the strip first, bounding its life to the celebration window ([§4.3](#43-choiceroundscene)). `destroy()` is guarded and idempotent — it hides and destroys the text and glyph so the strip never reappears — and each wired scene calls it from its own once-only `shutdown` hook (the component test proves teardown; HowMany's scene test proves the scene-level hook). Six games wire the strip (Feelings Faces, Story Order, How Many, Add It Up, Pattern Builder, Odd One Out); the other nineteen games carry no strip and are unchanged. Behaviour is guarded by `src/__tests__/components/coPlayPromptStrip.test.ts`, `src/__tests__/game/coPlayPrompts.test.ts`, the per-scene wiring tests, and the Story Order / Add It Up browser journeys, which assert a prompt actually shows between rounds.
 
 ---
 
@@ -1116,6 +1131,7 @@ An entry is `{ at, kind, message, stack }`. `kind` is `error` or `rejection`, so
 | `audioIdentity.ts` | the per-game audio identities - pitch offset, waveform, tempo and the correct/incorrect/win contours - and `identityForGameId` ([§8.7](#87-the-per-game-audio-identity)) |
 | `bigSmallLogic.ts` | Big & Small pair generation and classification over eleven toy types (six `toy_*` keys from `toys`, five added types reusing `sm_*` keys from `items`) |
 | `colorMatchLogic.ts` | colour round generation; `COLOR_TEXTURES` deals a second seeded texture variant for red, blue, yellow and green (orange and purple keep one), with the swatch fill unchanged |
+| `coPlayPrompts.ts` | the six co-play games' grown-up prompt pools and the seeded no-repeat rotation dealer (`createCoPlayPromptDealer`); in-memory only, nothing persisted ([§5.11](#511-coplaypromptstrip)) |
 | `contentVariants.ts` | the frozen signature-variant id arrays for words, stories, shapes and scenarios, and the pure `pickVariantId(ids, rng)` selector that draws one id per playthrough |
 | `countLogic.ts` | How Many? bands and group cards |
 | `decodeLogic.ts` | Decode It word/letter mapping |
@@ -1387,13 +1403,13 @@ Vitest on happy-dom, `globals: true`, one include pattern (`src/__tests__/**/*.t
 
 ### 10.2 Suite shape
 
-184 test files, 3,912 tests (verified 2026-12-10). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
+186 test files, 3,941 tests (verified 2026-12-10). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
 
 Per-scene flow suites drive a scene through a whole playthrough with the mocked Phaser surface, asserting round counts, correct/incorrect handling, progress dots, completion, sticker award and shutdown cleanup. Logic suites assert invariants over the pure modules. Both slides of each signature pair are exercised with seeded RNGs in the game-logic suites and in the matching scene/flow suites, so a test pins the slide instead of leaving it to chance; the thin story and shape fallback paths are asserted there as well. The Watch Me demo is covered by `src/__tests__/components/watchMeDemo.test.ts` (component contract, silent-autoplay gate, glyph and reduced-motion variant — [§5.10](#510-watchmedemo)) and `src/__tests__/scenes/watchMeDemoScenes.test.ts` (the twelve-game coverage guard against `GAME_REGISTRY` — [§4.3](#43-choiceroundscene)).
 
 ### 10.3 Coverage gates
 
-Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 184 files and 3,912 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
+Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 186 files and 3,941 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
 
 `src/main.ts` and `src/types/**` are excluded from the coverage denominator — the former is a config object plus two side effects, the latter is type-only. `src/scenes/sceneRegistry.ts` is fully covered (100 % on all four metrics) because its loaders are exercised through injected stubs. The lowest file is `src/game/decodeLogic.ts` at 75 % lines, 74.54 % statements, 83.33 % functions and 59.37 % branches; its uncovered lines 66–80 are the fallback distractor path, which a pool of 60 words never forces.
 

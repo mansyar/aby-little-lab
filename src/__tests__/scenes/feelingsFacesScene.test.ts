@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CO_PLAY_PROMPT_POOLS } from "../../game/coPlayPrompts";
 import type { Scenario } from "../../game/feelingsFacesLogic";
 import { type ScenarioVariant, scenarioVariantPool } from "../../game/scenarioVariants";
 import { type MatchMediaStub, stubMatchMedia } from "../helpers/matchMediaStub";
@@ -843,5 +844,54 @@ describe("FeelingsFacesScene round flow", () => {
         expect(new Set(ids).size).toBe(6);
       }
     });
+  });
+});
+
+describe("FeelingsFacesScene co-play prompt wiring", () => {
+  /** Returns the scene's co-play prompt strip test surface, if wired. */
+  function getPromptStrip(scene: unknown): { isVisible: boolean; prompt: string } | undefined {
+    return (scene as { promptStrip?: { isVisible: boolean; prompt: string } }).promptStrip;
+  }
+
+  beforeEach(() => {
+    stubMatchMedia(false);
+    vi.stubGlobal("speechSynthesis", { getVoices: () => [TEST_VOICE] });
+    localStorage.clear();
+    mockParentLockInstances.length = 0;
+    mockSpeech.speakSentence.mockClear();
+    mockSpeech.isSpeechSupported.mockClear();
+    mockSpeech.isSpeechSupported.mockReturnValue(true);
+    for (const fn of Object.values(mockAudio)) {
+      fn.mockClear();
+    }
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("shows a co-play prompt after a correct round and dismisses it as the next round begins", () => {
+    const scene = new FeelingsFacesScene(mulberry32(1234));
+    scene.create();
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+
+    const target = targetCardIndex(scene);
+    const wrong = (target + 1) % internals(scene).choices.length;
+    tapCard(scene, wrong);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+    expect(mockAudio.playCorrect).not.toHaveBeenCalled();
+
+    tapCard(scene, targetCardIndex(scene));
+    const strip = getPromptStrip(scene);
+    expect(strip?.isVisible).toBe(true);
+    expect(CO_PLAY_PROMPT_POOLS["feelings-faces"]).toContain(strip?.prompt);
+    expect(mockAudio.playCorrect).toHaveBeenCalledTimes(1);
+
+    // The child's normal progression advances with no extra dismissal tap.
+    fireNextRoundDelay(scene);
+    expect((scene as unknown as { roundIndex: number }).roundIndex).toBe(1);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
   });
 });

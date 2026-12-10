@@ -1,7 +1,9 @@
 import type Phaser from "phaser";
+import { CoPlayPromptStrip } from "../components/CoPlayPromptStrip";
 import type { WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { faces } from "../game/art/faces";
 import { pickVariantId, SCENARIO_VARIANT_IDS } from "../game/contentVariants";
+import { type CoPlayPromptDealer, createCoPlayPromptDealer } from "../game/coPlayPrompts";
 import {
   answer,
   buildRoundChoices,
@@ -89,6 +91,10 @@ export class FeelingsFacesScene extends ChoiceRoundScene {
   private taps = 0;
   /** Pending opening-speech timer, tracked so a voice-settle flip can cancel it. */
   private openingSpeechTimer?: Phaser.Time.TimerEvent;
+  /** Grown-up co-play prompt strip for this visit; shown after each round. */
+  private promptStrip?: CoPlayPromptStrip;
+  /** Seeded prompt rotation for this visit (in-memory only). */
+  private promptDealer?: CoPlayPromptDealer;
 
   constructor(rng: Rng = Math.random) {
     super("FeelingsFaces", rng);
@@ -107,12 +113,37 @@ export class FeelingsFacesScene extends ChoiceRoundScene {
 
     this.ladder = contrastSplitFor(getAdaptiveBandShift("feelings-faces"));
     this.rounds = drawScenarios(this.rng, pickVariantId(SCENARIO_VARIANT_IDS, this.rng));
+    this.setupCoPlayPrompt();
     this.roundIndex = 0;
     this.inputLocked = false;
     this.renderRound();
 
     // The narrator releases the voiceschanged subscription and the glyph.
     this.registerShutdownCleanup();
+  }
+
+  /**
+   * Builds this visit's co-play prompt strip and its seeded dealer. The dealer
+   * draws lazily on the first completed round, so the playthrough generated
+   * above keeps the same seeded sequence as before.
+   */
+  private setupCoPlayPrompt(): void {
+    this.promptStrip?.destroy();
+    this.promptDealer = createCoPlayPromptDealer(this.rng);
+    const strip = new CoPlayPromptStrip(this);
+    this.promptStrip = strip;
+    this.events.once("shutdown", () => {
+      if (this.promptStrip === strip) {
+        strip.destroy();
+        this.promptStrip = undefined;
+      }
+    });
+  }
+
+  /** Shows the grown-up the next co-play prompt for this game, if wired. */
+  private showCoPlayPrompt(): void {
+    if (!this.promptStrip || !this.promptDealer) return;
+    this.promptStrip.show(this.promptDealer.next("feelings-faces"));
   }
 
   protected totalRounds(): number {
@@ -184,12 +215,14 @@ export class FeelingsFacesScene extends ChoiceRoundScene {
 
   /** Drops the written caption of the round that is being torn down. */
   protected clearRoundContent(): void {
+    this.promptStrip?.hide();
     this.caption?.destroy();
     this.caption = undefined;
   }
 
   /** Bursts a splash at the face the child tapped, on top of the shared chime. */
   protected onCorrect(index: number): void {
+    this.showCoPlayPrompt();
     const card = this.choiceTargets[index];
     if (!card) return;
     createCompletionSplash(this, card.x, card.y);

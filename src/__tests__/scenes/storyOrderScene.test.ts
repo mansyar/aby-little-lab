@@ -82,6 +82,7 @@ vi.mock("../../game/storyOrderLogic", async (importOriginal) => {
   };
 });
 
+import { CO_PLAY_PROMPT_POOLS } from "../../game/coPlayPrompts";
 import type { StoryOrderRound } from "../../game/storyOrderLogic";
 import type { StoryVariant } from "../../game/storyVariants";
 import { StoryOrderScene } from "../../scenes/StoryOrderScene";
@@ -803,5 +804,46 @@ describe("StoryOrderScene interactions", () => {
     expect(s.wiggleTargets()).toHaveLength(1);
     board.getSlots()[0].occupiedBy = null;
     expect(s.wiggleTargets()).toHaveLength(0);
+  });
+});
+
+describe("StoryOrderScene co-play prompt wiring", () => {
+  /** Returns the scene's co-play prompt strip test surface, if wired. */
+  function getPromptStrip(scene: unknown): { isVisible: boolean; prompt: string } | undefined {
+    return (scene as { promptStrip?: { isVisible: boolean; prompt: string } }).promptStrip;
+  }
+
+  beforeEach(() => {
+    stubMatchMedia(false);
+    localStorage.clear();
+    mockParentLockInstances.length = 0;
+    for (const fn of Object.values(mockAudio)) {
+      fn.mockClear();
+    }
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("shows a co-play prompt after a correct strip and dismisses it as the next round begins", () => {
+    const scene = new StoryOrderScene(mulberry32(1234));
+    scene.create();
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+
+    fillBoard(scene, getCurrentRound(scene).solution);
+    validate(scene);
+    expect(mockAudio.playCorrect).toHaveBeenCalledTimes(1);
+    const strip = getPromptStrip(scene);
+    expect(strip?.isVisible).toBe(true);
+    expect(CO_PLAY_PROMPT_POOLS["story-order"]).toContain(strip?.prompt);
+
+    // The child's normal progression advances with no extra dismissal tap.
+    const callbacks = delayedCallbacks(scene);
+    callbacks[callbacks.length - 1]();
+    expect((scene as unknown as { roundIndex: number }).roundIndex).toBe(1);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
   });
 });

@@ -234,6 +234,7 @@ const GAME_MODULES: ReadonlyMap<string, string> = new Map([
  * out of {@link GAME_MODULES} but must not fail the import scan either.
  */
 const NON_ART_GAME_MODULES: readonly string[] = [
+  "coPlayPrompts",
   "contentVariants",
   "dragBoard",
   "random",
