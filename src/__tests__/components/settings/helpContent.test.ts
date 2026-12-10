@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HELP_TOPICS, type HelpTopicId } from "../../../components/settings/helpContent";
+import { GAME_REGISTRY } from "../../../game/gameRegistry";
+import { MASTERY_TIER_WORDS } from "../../../game/insightsSummary";
+import { MASTERY_TIER_THRESHOLDS } from "../../../game/masteryTiers";
 
 /** The approved topic set, in menu order. */
 const EXPECTED_IDS: readonly HelpTopicId[] = [
@@ -69,10 +72,42 @@ describe("HELP_TOPICS", () => {
   });
 
   it("describes progress and adaptive difficulty without claiming long-term measurement", () => {
+    // Expectations are computed here, independently of any derivation in
+    // helpContent.ts, from the registry and the mastery constants.
+    const fixedDesignIds: readonly string[] = ["robot-path", "fix-it-machine"];
+    const registryIds = GAME_REGISTRY.map((game) => game.gameId);
+    for (const id of fixedDesignIds) {
+      expect(registryIds).toContain(id);
+    }
+    const totalGames = GAME_REGISTRY.length;
+    const fixedPresent = GAME_REGISTRY.filter((game) =>
+      fixedDesignIds.includes(game.gameId),
+    ).length;
+    const adaptiveGames = totalGames - fixedPresent;
+    const tierCounts = MASTERY_TIER_THRESHOLDS.join("/");
+    const tierPhrases = [
+      MASTERY_TIER_WORDS[1],
+      MASTERY_TIER_WORDS[2],
+      MASTERY_TIER_WORDS[3],
+    ].filter((words): words is string => words !== null);
+
+    const topic = HELP_TOPICS.find((entry) => entry.id === "progress-adaptive");
+    if (topic === undefined) throw new Error("Missing help topic: progress-adaptive");
+    expect(topic.intro).toContain("three-win mastery star");
+    expect(topic.intro).toContain(`${tierCounts} mastery tiers`);
+    for (const phrase of tierPhrases) {
+      expect(topic.intro).toContain(phrase);
+    }
+    expect(topic.points[0]).toBe(
+      `${adaptiveGames} of ${totalGames} games adapt to recent answers.`,
+    );
+
     const copy = copyFor("progress-adaptive");
     for (const claim of [
-      "plays, wins, accuracy, three-win mastery, and last played",
-      "22 of 24 games adapt",
+      "plays, wins, accuracy, three-win mastery star",
+      `${tierCounts} mastery tiers`,
+      ...tierPhrases,
+      `${adaptiveGames} of ${totalGames} games adapt`,
       "ten recent taps",
       "six before shifting",
       "90%",
