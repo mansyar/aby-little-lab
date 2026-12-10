@@ -23,7 +23,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-24 | Watch-me demonstration for silent or first-round play | feature | medium | — | [20261210-watch-me-demonstration](./tracks/20261210-watch-me-demonstration/index.md) | user |
 
 
 ## Later
