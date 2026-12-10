@@ -1,4 +1,8 @@
 import type Phaser from "phaser";
+import {
+  WatchMeDemo,
+  type WatchMeDemoPoint,
+} from "../components/WatchMeDemo";
 import type { BandShift } from "../game/adaptiveLogic";
 import { items } from "../game/art/items";
 import { shadows } from "../game/art/shadows";
@@ -11,6 +15,9 @@ import { motionDuration, motionScale } from "../utils/motion";
 import { sceneEntrance } from "../utils/sceneTransitions";
 import { getAdaptiveBandShift } from "../utils/storage";
 import { GameSceneBase } from "./GameSceneBase";
+
+/** Inset (px) of the watch-again glyph centre from the top-right corner. */
+const WATCH_AGAIN_GLYPH_INSET = 64;
 
 /** Y position for shadow silhouettes (top area). */
 const SHADOW_Y = 200;
@@ -94,6 +101,8 @@ export class ShadowMatchScene extends GameSceneBase {
   private objectData: ObjectData[] = [];
   private shadowSlots: ShadowSlotData[] = [];
   private matchedCount = 0;
+  /** The scene's Watch Me demo for this entry; replaced on every `create()`. */
+  private watchMeDemo: WatchMeDemo | null = null;
 
   constructor(rng: Rng = Math.random) {
     super("ShadowMatch", rng);
@@ -125,13 +134,15 @@ export class ShadowMatchScene extends GameSceneBase {
       validationTiming: "per-drop",
       // A tap never lifts a placed object in this game.
       tapWithdraw: false,
-      isLocked: () => this.inputLocked,
+      // A playing demo locks the board so its tap can never lift a piece.
+      isLocked: () => this.inputLocked || this.watchMeDemo?.isPlaying === true,
       callbacks: {
         onDrop: (data, slotIndex) => this.handleBoardDrop(data, slotIndex),
       },
     });
 
     this.initRound(getAdaptiveBandShift("shadow-match"));
+    this.wireWatchMeDemo();
 
     this.registerShutdownCleanup();
   }
@@ -212,11 +223,54 @@ export class ShadowMatchScene extends GameSceneBase {
     }
   }
 
+  /**
+   * Builds this entry's Watch Me demo: the persistent watch-again glyph in the
+   * top-right corner plus the silent-autoplay arm for the first round. The
+   * demo destroys itself on shutdown; re-entry destroys any predecessor that
+   * never saw one. The hand presses the first unmatched object — the drag
+   * itself stays the child's move.
+   */
+  private wireWatchMeDemo(): void {
+    this.watchMeDemo?.destroy();
+    const demo = new WatchMeDemo(this);
+    this.watchMeDemo = demo;
+    this.events.once("shutdown", () => {
+      if (this.watchMeDemo === demo) this.watchMeDemo = null;
+      demo.destroy();
+    });
+    demo.attachWatchAgainGlyph({
+      x: this.cameras.main.width - WATCH_AGAIN_GLYPH_INSET,
+      y: WATCH_AGAIN_GLYPH_INSET,
+      getTarget: () => this.watchMeDemoTargetPoint(),
+      isRoundTransitioning: () => this.watchMeDemoIsTransitioning(),
+    });
+    demo.armSilentAutoplay({
+      getWatchMeDemoPoint: () => this.watchMeDemoTargetPoint(),
+    });
+    demo.checkSilentAutoplay();
+  }
+
+  /** The board is locked only for the completion auto-return in this scene. */
+  private watchMeDemoIsTransitioning(): boolean {
+    return this.inputLocked;
+  }
+
+  /** Centre of the first unmatched object, or `null` while locked/done. */
+  private watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const next = this.objectData.find((data) => !data.matched);
+    if (!next) return null;
+    return { x: next.container.x, y: next.container.y };
+  }
+
   /** Validates one board drop: a match stamps the shadow, a miss bounces the object home. */
   private handleBoardDrop(data: ObjectData, slotIndex: number): void {
     const board = this.board;
     const slot = this.shadowSlots[slotIndex];
     if (!board || !slot) return;
+    // A drop landing while a demo plays is the demo's tap, never an answer.
+    if (this.watchMeDemo?.tryConsumeTap()) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     if (!isMatch(data.type, slot.type)) {
       // The soft tone first, then the shell bounces just this object home.

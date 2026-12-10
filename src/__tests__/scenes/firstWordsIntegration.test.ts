@@ -157,6 +157,11 @@ describe("First Words integration flows", () => {
     vi.stubGlobal("screen", {
       orientation: { lock: vi.fn(() => Promise.resolve()) },
     });
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay intercepts the first tap under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     Object.values(mockAudio).forEach((fn) => {
       (fn as MockFn).mockClear();
     });

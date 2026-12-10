@@ -83,6 +83,11 @@ beforeEach(() => {
       unlock: vi.fn(),
     },
   });
+  // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+  // silent autoplay locks the board ahead of the drops under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
   localStorage.clear();
   vi.clearAllMocks();
 });
@@ -391,6 +396,11 @@ describe("BigSmallScene drag and drop", () => {
   it("uses a reduced-motion bounce-back when requested", () => {
     vi.stubGlobal("window", {
       matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach: replacing `window` wholesale
+      // would otherwise read as voice-unavailable and start silent autoplay.
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
     });
 
     const scene = new BigSmallScene();
@@ -552,6 +562,11 @@ describe("BigSmallScene drag and drop", () => {
   it("uses a reduced-motion lift (1.05 scale, no tilt) when requested", () => {
     vi.stubGlobal("window", {
       matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach: replacing `window` wholesale
+      // would otherwise read as voice-unavailable and start silent autoplay.
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
     });
 
     const scene = new BigSmallScene();
@@ -722,7 +737,13 @@ describe("BigSmallScene drag and drop", () => {
   });
 
   it("uses reduced-motion timings for the box reaction", () => {
-    vi.stubGlobal("window", { matchMedia: vi.fn(() => ({ matches: true })) });
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach (see the bounce-back test).
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
+    });
 
     const scene = new BigSmallScene();
     scene.create();

@@ -107,6 +107,11 @@ describe("ColorMatchScene round flow", () => {
 
   beforeEach(() => {
     matchMediaMock = stubMatchMedia(false);
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay intercepts the first tap under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     mockParentLockInstances.length = 0;
     mockSpeech.speakWord.mockClear();
@@ -156,7 +161,13 @@ describe("ColorMatchScene round flow", () => {
     const byTexture = new Map<string, Array<Record<string, MockFn>>>();
     for (let i = 0; i < imageMock.mock.calls.length; i++) {
       const key = imageMock.mock.calls[i][2];
-      if (typeof key !== "string" || key === "mascot_idle" || key === "icon_speaker") {
+      // `icon_hand` is the Watch Me demo hand/watch-again glyph, not a card.
+      if (
+        typeof key !== "string" ||
+        key === "mascot_idle" ||
+        key === "icon_speaker" ||
+        key === "icon_hand"
+      ) {
         continue;
       }
       const img = imageMock.mock.results[i].value as Record<string, MockFn>;

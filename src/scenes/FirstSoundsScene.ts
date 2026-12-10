@@ -100,6 +100,11 @@ export class FirstSoundsScene extends ChoiceRoundScene {
     return "first-sounds";
   }
 
+  /** Opts into the shared Watch Me demo lifecycle (silent autoplay + glyph). */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
   protected isChoiceCorrect(index: number): boolean {
     const round = this.rounds[this.roundIndex];
     return round.choices[index] === round.target;

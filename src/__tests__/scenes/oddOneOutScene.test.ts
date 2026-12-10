@@ -107,6 +107,11 @@ describe("OddOneOutScene round flow", () => {
 
   beforeEach(() => {
     matchMediaMock = stubMatchMedia(false);
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay intercepts the first tap under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     mockParentLockInstances.length = 0;
     mockSpeech.speakWord.mockClear();

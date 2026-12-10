@@ -102,6 +102,11 @@ export class MoreLessScene extends ChoiceRoundScene {
     return "more-less";
   }
 
+  /** Opts into the shared Watch Me demo lifecycle (silent autoplay + glyph). */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
   /** Card 0 is the left group, card 1 the right one. */
   protected isChoiceCorrect(index: number): boolean {
     const round = this.rounds[this.roundIndex];
