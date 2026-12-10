@@ -410,6 +410,8 @@ Narration comes in three shapes:
 
 Speech is off when sound is off or when the device has no voice. In that state the glyph dims, captions take over where a game has them, and gameplay continues silently rather than blocking.
 
+**Watch-me demonstrations.** When a round's instructions cannot be heard, the child is shown what to do by action rather than only by voice. A white ghost hand (`icon_hand`) glides to the round's correct answer, presses it, and fades — one slow, legible demonstration with no text and nothing to read. The demonstration starts automatically *once*, only on the very first correct answer of the session's first round (round 1 of a game's first visit, with the session spoken-questions setting at its first value), only in sessions where speech is silent (sound effects off in settings, or the voice unavailable) — a voiced, pending, or later round never autoplays, and entering a round where sound is already on never autoplays either. From then on, a persistent, textless watch-again hand glyph sits at the top-right of the round (≥44px target): tapping it replays the demonstration of the current round at any point — voiced or silent — and is never an answer. Any tap during a demonstration is spent on the demonstration itself and never scored as an answer. One demonstration shows a single correct answer; where the under-5s rules forbid scoring a second wrong answer (matching rounds after a first correct answer), the ghost hand demonstrates the next still-unanswered correct target instead. Twelve games carry the demonstration — Shadow Match, Big or Small, Alphabet Match, Word Match, How Many, First Sounds, More or Less, Odd One Out, Color Match, Add It Up, Take Away, and Feelings Faces — each demonstrating its own current correct answer; the thirteen games without one are unchanged. A reduced-motion session sees the ghost hand appear at the target and pulse in place instead of travelling across the screen (§5.7). The demonstration settles silently if the round ends mid-glide, carries no sound or persisted state, and is destroyed on shutdown or round change.
+
 ### 4.3 The mascot
 
 Professor Hoot is a teacher owl drawn in two static poses, idle and celebrating. He appears in the Hub and in the corner of every game scene, where he reacts to correct answers and to the win. He is tweened only, never a second animation system, he has no voice of his own, and he is destroyed with the scene. With reduced motion on, his reactions shorten rather than disappear. On the Hub he also marks one game per visit with a silent ring; this is a visual nudge only — the child still chooses what to tap, and he speaks no new line for it.
@@ -598,7 +600,7 @@ Music and sound effects are two independent toggles in the Settings panel, each 
 
 ### 7.1 The boot asset set
 
-The boot set is 64 keys, rasterised during Preload so that the shell never stalls on a first draw. It is deliberately small and deliberately shared: the 25 tile icons and 25 sticker icons the Hub needs, the two mascot poses, the five group-chip glyphs, the shared speaker glyph, and the six profile avatars. Everything else a game draws is loaded with that game instead (see 7.3), so the shell does not pay for art a child may never open.
+The boot set is 65 keys, rasterised during Preload so that the shell never stalls on a first draw. It is deliberately small and deliberately shared: the 25 tile icons and 25 sticker icons the Hub needs, the two mascot poses, the five group-chip glyphs, the shared speaker glyph, the watch-me demo's ghost hand, and the six profile avatars. Everything else a game draws is loaded with that game instead (see 7.3), so the shell does not pay for art a child may never open.
 
 Rasterising every key at 512 by 512 would waste GPU memory, because most art displays far smaller than that. Each key is therefore rasterised at one of three tiers, chosen by an ordered rule list where the first match wins:
 
@@ -614,7 +616,7 @@ Story Order's 90 panels are not in the boot set; they travel with that game's ch
 
 The build produces three kinds of JavaScript:
 
-- **The shell entry**, which contains the three shell scenes (Boot, Preload and Hub), the components the Hub and its settings overlays use, the storage, audio and speech utilities they import, and the 64 boot textures as strings. It is gated at 200 kB minified.
+- **The shell entry**, which contains the three shell scenes (Boot, Preload and Hub), the components the Hub and its settings overlays use, the storage, audio and speech utilities they import, and the 65 boot textures as strings. It is gated at 200 kB minified.
 - **A separate Phaser vendor chunk**, so engine bytes are cached across releases and an app update downloads only the shell delta. The build must contain exactly one such chunk.
 - **One chunk per game**, plus the chunks the build hoists out of them because several games share the code: `GameSceneBase`, `ChoiceRoundScene`, `GroupMathScene`, `dragJuice`, `dragBoard` and shared game logic such as `wordLogic`, `countLogic` and `shapeSorterLogic`. The shared bases do not ride in the shell.
 
@@ -622,7 +624,7 @@ Measured from the current build (2026-11-27), the shell entry is `index-BXMw_AwN
 
 ### 7.3 Art that travels with a game
 
-Game art belongs in the game's chunk when only that game uses it. Two mechanisms move the art out of the shell, and together they move 265 of the app's 329 art files.
+Game art belongs in the game's chunk when only that game uses it. Two mechanisms move the art out of the shell, and together they move 265 of the app's 330 art files.
 
 **Twelve lazy art groups.** The art that is not shell art is grouped into `shapes`, `cutouts`, `letters`, `numerals`, `animals`, `food`, `items`, `shadows`, `toys`, `faces`, `music` and `glyphs` - 159 keys in all. A scene declares the groups it draws in its own `preload` and hands them to the loader, so the SVG markup lands in that game's lazy chunk instead of the shell. Six of the 159 keys are also shell keys, the profile avatars, so 153 of them are game-only. The loader is idempotent, tracks which scene owns which key so a child who leaves mid-load frees the key for the next attempt, and rasterises every key at its own tier.
 
@@ -630,7 +632,7 @@ Game art belongs in the game's chunk when only that game uses it. Two mechanisms
 
 A scene that asks for art which fails to load falls back to a neutral placeholder rather than Phaser's missing-texture checkerboard, and a shared textless cue is shown while the art loads, so the child sees a deliberate loading mark rather than a broken picture.
 
-The boundary is a test, not a convention: the test suite reads the boot preload's source, pins the 64 shell keys, and fails if the shell ever imports a game-only key.
+The boundary is a test, not a convention: the test suite reads the boot preload's source, pins the 65 shell keys, and fails if the shell ever imports a game-only key.
 
 ### 7.4 Runtime targets
 

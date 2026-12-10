@@ -1,6 +1,6 @@
 # SVG Style Spec — Aby's Little Lab
 
-**Purpose:** Single source of truth for the visual quality bar of every asset in `src/assets/svg/`. All 219 SVGs must conform to the rules below so the library reads as one consistent set. Style system: **Storybook Flat** (see `conductor/product-guidelines.md` §2).
+**Purpose:** Single source of truth for the visual quality bar of every asset in `src/assets/svg/`. All 220 SVGs must conform to the rules below so the library reads as one consistent set. Style system: **Storybook Flat** (see `conductor/product-guidelines.md` §2).
 
 **Canvas contract:** Every SVG is 512×512 viewBox, rasterized by the game at its per-use tier size - icon 160 px, card 256 px, hero 512 px (`src/utils/textureTiers.ts`) - sized for the asset's largest display context rather than at a uniform 512 px. Artwork and its outline stay inside a **512 grid with an 8px safe margin** (no path edge closer than x/y 8 or 504) so nothing clips when rasterized. **Never rename or delete files** — filenames are texture keys.
 
@@ -99,6 +99,7 @@ Construction: each glyph is 1–4 stroke paths (vertical, diagonal, arc segments
 ### ui/ specifics
 - `bubble.svg`: thick outline (style rule), 2 specular highlights (large + small ellipse, white `#FFFFFF`), reads as a soap bubble.
 - `icon_speaker.svg`: consistent stroke width across body and arcs; arcs emanate from the cone; fits 96px display.
+- `icon_hand.svg`: the watch-me demo's ghost hand — white `#FFFFFF` pointing hand with a `#BEE3F8` cuff, `#2D3748` 12px outline throughout; silhouette identifiable at 96px with no fill detail to read.
 - `sleep_zzz.svg`: three "Z"s sized progressively (small→large, top-right), soft blue `#63B3ED`, dark outline, round caps.
 
 ## 6. Shape ↔ Cutout Pairing (reference)
@@ -116,7 +117,7 @@ Each `cutout_X` mirrors `shape_X` geometry in the same hue family:
 
 ## 8. Asset Inventory
 
-219 SVGs, all texture keys — counts by folder:
+220 SVGs, all texture keys — counts by folder:
 
 | Folder | Count | Notes |
 |---|---|---|
@@ -130,7 +131,7 @@ Each `cutout_X` mirrors `shape_X` geometry in the same hue family:
 | `stickers/` | 25 | cream circle scenes |
 | `stories/` | 33 | Story Order panels (`story_*`) |
 | `toys/` | 7 | |
-| `ui/` | 12 | mascots, icons, `bubble`, `tile_feelings_faces` |
+| `ui/` | 13 | mascots, icons (incl. `icon_hand`, the watch-me demo ghost hand), `bubble`, `tile_feelings_faces` |
 | `ui/tiles/` | 24 | game tile faces |
 
 Contact-sheet categories are `ui`, `animals`, `toys`, `items`, `letters`, `numbers`, `shadows`, `shapes`, `cutouts`, `stickers`, `stories`, `tiles` — 12 sheets (with `shapes` split in two). `feelings/` has no sheet of its own, and `ui/tile_feelings_faces.svg` appears on the `ui` sheet rather than `tiles`.

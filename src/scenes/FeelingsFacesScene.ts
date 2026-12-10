@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import type { WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { faces } from "../game/art/faces";
 import { pickVariantId, SCENARIO_VARIANT_IDS } from "../game/contentVariants";
 import {
@@ -120,6 +121,27 @@ export class FeelingsFacesScene extends ChoiceRoundScene {
 
   protected gameId(): GameId {
     return "feelings-faces";
+  }
+
+  /** Opts into the shared Watch Me demo lifecycle (silent autoplay + glyph). */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
+  /**
+   * The demo target without the tap-counting side effect of
+   * {@link isChoiceCorrect}: the card whose emotion is the scenario's feeling.
+   * Purely derived from the displayed choices, so probing it (as the demo and
+   * the watch-again glyph do) never records a tap.
+   */
+  protected override watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const scenario = this.rounds[this.roundIndex];
+    if (!scenario) return null;
+    const index = this.choices.indexOf(scenario.emotion);
+    const card = this.choiceTargets[index];
+    if (!card) return null;
+    return { x: card.x, y: card.y };
   }
 
   /**

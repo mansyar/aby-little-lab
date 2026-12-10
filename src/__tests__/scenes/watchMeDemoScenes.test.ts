@@ -1,0 +1,446 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  WATCH_ME_HAND_TEXTURE_KEY,
+  WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY,
+} from "../../components/WatchMeDemo";
+import { GAME_REGISTRY } from "../../game/gameRegistry";
+import type { GameId } from "../../types";
+import { updateSettings } from "../../utils/storage";
+import { stubMatchMedia } from "../helpers/matchMediaStub";
+import { fireFirstHandler, type MockGameObject } from "../helpers/pressFeedback";
+import { mulberry32 } from "../helpers/randomHelper";
+import { getMockFn, mockAudio, mockSpeech } from "../helpers/sceneFlowHarness";
+
+/**
+ * Watch Me demo wiring (RM-24 Phase 3) for the twelve wired scenes.
+ *
+ * One shared harness drives every scene class: silent mode is the real
+ * `sfxEnabled` setting switched off, voiced mode is sound on with a settled
+ * voice available, and the motion-allowed glide tween (the hand's move to a
+ * target) is the observable that separates "the demo played" from not.
+ */
+
+type VoiceStatusForTest = "pending" | "available" | "unavailable";
+
+const hoisted = vi.hoisted(() => {
+  const voiceState = {
+    status: "available" as VoiceStatusForTest,
+    listeners: new Set<(status: VoiceStatusForTest) => void>(),
+  };
+  return {
+    voiceState,
+    getVoiceAvailability: vi.fn((): VoiceStatusForTest => voiceState.status),
+    subscribeVoiceAvailability: vi.fn((listener: (status: VoiceStatusForTest) => void) => {
+      voiceState.listeners.add(listener);
+      return () => {
+        voiceState.listeners.delete(listener);
+      };
+    }),
+  };
+});
+
+/** Flips the mocked voice availability and notifies live subscribers only. */
+function flipVoiceAvailability(status: VoiceStatusForTest): void {
+  hoisted.voiceState.status = status;
+  for (const listener of [...hoisted.voiceState.listeners]) {
+    listener(status);
+  }
+}
+
+vi.mock("../../audio/voiceAvailability", () => ({
+  getVoiceAvailability: hoisted.getVoiceAvailability,
+  subscribeVoiceAvailability: hoisted.subscribeVoiceAvailability,
+}));
+
+vi.mock("../../utils/fonts", async () => {
+  const { mockEnsureGlyphFontLoaded } = await import("../helpers/sceneFlowHarness");
+  return { ensureGlyphFontLoaded: mockEnsureGlyphFontLoaded };
+});
+
+vi.mock("phaser", async () => {
+  const { createPhaserModuleMock } = await import("../helpers/phaserMock");
+  return createPhaserModuleMock().module;
+});
+
+vi.mock("../../audio/AudioManager", async () => {
+  const { mockAudio } = await import("../helpers/sceneFlowHarness");
+  return { AudioManager: { getInstance: () => mockAudio } };
+});
+
+vi.mock("../../utils/speech", async () => {
+  const { mockSpeech } = await import("../helpers/sceneFlowHarness");
+  return mockSpeech;
+});
+
+vi.mock("../../components/SettingsPanel", async () => {
+  const { MockSettingsPanel } = await import("../helpers/sceneFlowHarness");
+  return { SettingsPanel: MockSettingsPanel };
+});
+
+vi.mock("../../components/PwaToast", async () => {
+  const { MockPwaToast } = await import("../helpers/sceneFlowHarness");
+  return { PwaToast: MockPwaToast };
+});
+
+vi.mock("../../utils/pwaBridge", async () => {
+  const { mockBridge } = await import("../helpers/sceneFlowHarness");
+  return { getPwaBridge: () => mockBridge };
+});
+
+vi.mock("../../scenes/sceneRegistry", async () => {
+  const { mockEnsureSceneLoaded } = await import("../helpers/sceneFlowHarness");
+  return { ensureSceneLoaded: mockEnsureSceneLoaded };
+});
+
+import { AddItUpScene } from "../../scenes/AddItUpScene";
+import { AlphabetScene } from "../../scenes/AlphabetScene";
+import { BigSmallScene } from "../../scenes/BigSmallScene";
+import { WATCH_ME_DEMO_GAME_IDS } from "../../scenes/ChoiceRoundScene";
+import { ColorMatchScene } from "../../scenes/ColorMatchScene";
+import { DecodeItScene } from "../../scenes/DecodeItScene";
+import { FeelingsFacesScene } from "../../scenes/FeelingsFacesScene";
+import { FirstSoundsScene } from "../../scenes/FirstSoundsScene";
+import { HowManyScene } from "../../scenes/HowManyScene";
+import { MemoryMatchScene } from "../../scenes/MemoryMatchScene";
+import { MoreLessScene } from "../../scenes/MoreLessScene";
+import { NumberOrderScene } from "../../scenes/NumberOrderScene";
+import { OddOneOutScene } from "../../scenes/OddOneOutScene";
+import { ShadowMatchScene } from "../../scenes/ShadowMatchScene";
+import { ShapeSorterScene } from "../../scenes/ShapeSorterScene";
+import { TakeAwayScene } from "../../scenes/TakeAwayScene";
+import { WordMatchScene } from "../../scenes/WordMatchScene";
+
+/** The twelve scope ids from the Phase 3 brief. */
+// biome-ignore lint/suspicious/noExplicitAny: test-only scene internals access
+type AnyScene = Record<string, any>;
+
+/** Scene classes accept an optional seeded rng (see each scene constructor). */
+type SceneCtor = new (rng: () => number) => { create: () => void };
+
+interface ChoiceCase {
+  readonly id: GameId;
+  readonly ctor: SceneCtor;
+  /** FeelingsFaces' correctness check records taps, so its target is derived purely instead. */
+  readonly feelings?: boolean;
+}
+
+const CHOICE_CASES: readonly ChoiceCase[] = [
+  { id: "alphabet-match", ctor: AlphabetScene },
+  { id: "word-match", ctor: WordMatchScene },
+  { id: "how-many", ctor: HowManyScene },
+  { id: "first-sounds", ctor: FirstSoundsScene },
+  { id: "more-less", ctor: MoreLessScene },
+  { id: "odd-one-out", ctor: OddOneOutScene },
+  { id: "color-match", ctor: ColorMatchScene },
+  { id: "add-it-up", ctor: AddItUpScene },
+  { id: "take-away", ctor: TakeAwayScene },
+  { id: "feelings-faces", ctor: FeelingsFacesScene, feelings: true },
+];
+
+/** The watch-again glyph sits in the top-right corner (1024 wide mock). */
+const GLYPH_X = 960;
+const GLYPH_Y = 64;
+
+interface StartedScene {
+  readonly raw: AnyScene;
+  readonly delays: Array<{ ms: number; cb: () => void }>;
+}
+
+/** Internal (demo hand) glide tweens: the only tweens targeting the hand with a destination point. */
+function handGlides(started: StartedScene): Array<{ x: number; y: number }> {
+  const demo = started.raw.watchMeDemo as { hand: unknown } | null;
+  if (!demo) return [];
+  const calls = getMockFn(started.raw.tweens.add).mock.calls as Array<
+    [{ targets?: unknown; x?: unknown; y?: unknown }]
+  >;
+  return calls
+    .map((call) => call[0])
+    .filter(
+      (cfg) => cfg.targets === demo.hand && typeof cfg.x === "number" && typeof cfg.y === "number",
+    )
+    .map((cfg) => ({ x: cfg.x as number, y: cfg.y as number }));
+}
+
+/** Every image created with the hand/glyph texture, in creation order (hand first, glyph second). */
+function handTextureImages(started: StartedScene): MockGameObject[] {
+  const image = getMockFn(started.raw.add.image);
+  return image.mock.results
+    .filter((_result, index) => image.mock.calls[index][2] === WATCH_ME_HAND_TEXTURE_KEY)
+    .map((result) => result.value as MockGameObject);
+}
+
+/** The watch-again glyph image (the last hand-texture image) plus its creation point. */
+function watchAgainGlyph(started: StartedScene): { obj: MockGameObject; x: number; y: number } {
+  const image = getMockFn(started.raw.add.image);
+  const glyphIndex = image.mock.calls
+    .map((call, index) => ({ call, index }))
+    .filter(({ call }) => call[2] === WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY)
+    .at(-1);
+  expect(glyphIndex, "expected a watch-again glyph image").toBeDefined();
+  const index = glyphIndex?.index ?? -1;
+  return {
+    obj: image.mock.results[index].value as MockGameObject,
+    x: image.mock.calls[index][0] as number,
+    y: image.mock.calls[index][1] as number,
+  };
+}
+
+/** Fires the glyph's own pointerdown (registered before press feedback). */
+function tapGlyph(started: StartedScene): void {
+  fireFirstHandler(watchAgainGlyph(started).obj, "pointerdown");
+}
+
+/** The correct choice index for the current round, derived without side effects. */
+function correctChoiceIndex(started: StartedScene, feelings: boolean): number {
+  const scene = started.raw;
+  if (feelings) {
+    return scene.choices.indexOf(scene.rounds[scene.roundIndex].emotion);
+  }
+  for (let i = 0; i < scene.choiceTargets.length; i++) {
+    if (scene.isChoiceCorrect(i)) return i;
+  }
+  throw new Error("no correct choice found");
+}
+
+/** Fires the delay callbacks scheduled since `since` with the given duration. */
+function fireDelays(started: StartedScene, since: number, ms: number): void {
+  for (const entry of started.delays.slice(since)) {
+    if (entry.ms === ms) entry.cb();
+  }
+}
+
+/** Builds a scene, captures its delayed calls, and runs `create()` in the given mode. */
+function startScene(ctor: SceneCtor, mode: "silent" | "voiced"): StartedScene {
+  localStorage.clear();
+  updateSettings({ sfxEnabled: mode === "voiced" });
+  hoisted.voiceState.status = "available";
+  hoisted.voiceState.listeners.clear();
+  const raw = new ctor(mulberry32(20261210)) as unknown as AnyScene;
+  const delays: StartedScene["delays"] = [];
+  getMockFn(raw.time.delayedCall).mockImplementation((ms: number, cb: () => void) => {
+    delays.push({ ms, cb });
+    return { remove: vi.fn() };
+  });
+  raw.create();
+  return { raw, delays };
+}
+
+beforeEach(() => {
+  stubMatchMedia(false);
+  vi.stubGlobal("screen", {
+    orientation: {
+      lock: vi.fn().mockResolvedValue(undefined),
+      unlock: vi.fn(),
+    },
+  });
+  mockSpeech.isSpeechSupported.mockImplementation(() => true);
+  for (const fn of Object.values(mockAudio)) {
+    fn.mockClear();
+  }
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+describe("Watch Me demo wiring — choice-round scenes", () => {
+  for (const choiceCase of CHOICE_CASES) {
+    describe(choiceCase.id, () => {
+      it("(a) autoplays the correct tap on the first round in silent mode", () => {
+        const started = startScene(choiceCase.ctor, "silent");
+        const correct = correctChoiceIndex(started, choiceCase.feelings === true);
+        const card = started.raw.choiceTargets[correct] as { x: number; y: number };
+        expect(handGlides(started)).toEqual([{ x: card.x, y: card.y }]);
+        expect(started.raw.watchMeDemo.isPlaying).toBe(true);
+      });
+
+      it("(b)+(c) stays quiet in voiced mode, then the glyph replays the correct tap", () => {
+        const started = startScene(choiceCase.ctor, "voiced");
+        expect(handGlides(started)).toEqual([]);
+
+        const glyph = watchAgainGlyph(started);
+        expect({ x: glyph.x, y: glyph.y }).toEqual({ x: GLYPH_X, y: GLYPH_Y });
+
+        tapGlyph(started);
+        const correct = correctChoiceIndex(started, choiceCase.feelings === true);
+        const card = started.raw.choiceTargets[correct] as { x: number; y: number };
+        expect(handGlides(started)).toEqual([{ x: card.x, y: card.y }]);
+      });
+
+      it("(d)+(e) consumes a tap during playback without counting it, and never autoplays later rounds", () => {
+        const started = startScene(choiceCase.ctor, "silent");
+        const correct = correctChoiceIndex(started, choiceCase.feelings === true);
+        const card = started.raw.choiceTargets[correct] as MockGameObject;
+        const correctSounds = mockAudio.playCorrect.mock.calls.length;
+        const incorrectSounds = mockAudio.playIncorrect.mock.calls.length;
+        const delaysBefore = started.delays.length;
+
+        // A tap on the correct card while the demo plays is the demo's tap.
+        fireFirstHandler(card, "pointerdown");
+        expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+        expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds);
+        expect(mockAudio.playIncorrect.mock.calls.length).toBe(incorrectSounds);
+        expect(started.raw.inputLocked).toBe(false);
+        expect(started.raw.roundIndex).toBe(0);
+        expect(started.delays.slice(delaysBefore).some((entry) => entry.ms === 700)).toBe(false);
+        if (choiceCase.feelings) {
+          // The consumed tap never reached the tap-counting correctness check.
+          expect(started.raw.taps).toBe(0);
+        }
+
+        // The real answer counts, advances the round, and closes the gate.
+        fireFirstHandler(card, "pointerdown");
+        expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds + 1);
+        fireDelays(started, delaysBefore, 700);
+        expect(started.raw.roundIndex).toBe(1);
+        expect(handGlides(started)).toHaveLength(1);
+      });
+    });
+  }
+});
+
+describe("Watch Me demo wiring — drag scenes", () => {
+  it("shadow-match: (a) autoplays a press on the first unmatched object in silent mode", () => {
+    const started = startScene(ShadowMatchScene, "silent");
+    const first = started.raw.objectData[0] as { container: { x: number; y: number } };
+    expect(handGlides(started)).toEqual([{ x: first.container.x, y: first.container.y }]);
+  });
+
+  it("shadow-match: (b)+(c) voiced mode waits for the glyph, which presses the first unmatched object", () => {
+    const started = startScene(ShadowMatchScene, "voiced");
+    expect(handGlides(started)).toEqual([]);
+    const glyph = watchAgainGlyph(started);
+    expect({ x: glyph.x, y: glyph.y }).toEqual({ x: GLYPH_X, y: GLYPH_Y });
+
+    tapGlyph(started);
+    const first = started.raw.objectData[0] as { container: { x: number; y: number } };
+    expect(handGlides(started)).toEqual([{ x: first.container.x, y: first.container.y }]);
+  });
+
+  it("shadow-match: (d) a drop during playback is consumed, never counted", () => {
+    const started = startScene(ShadowMatchScene, "silent");
+    const data = started.raw.objectData[0];
+    const slotIndex = started.raw.shadowSlots.findIndex(
+      (slot: { type: unknown }) => slot.type === data.type,
+    );
+    const correctSounds = mockAudio.playCorrect.mock.calls.length;
+
+    started.raw.handleBoardDrop(data, slotIndex);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+    expect(started.raw.matchedCount).toBe(0);
+    expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds);
+  });
+
+  it("shadow-match: (e) after the first answer the gate stays closed when voice settles unavailable", () => {
+    const started = startScene(ShadowMatchScene, "voiced");
+    const data = started.raw.objectData[0];
+    const slotIndex = started.raw.shadowSlots.findIndex(
+      (slot: { type: unknown }) => slot.type === data.type,
+    );
+    started.raw.handleBoardDrop(data, slotIndex);
+    expect(started.raw.matchedCount).toBe(1);
+
+    flipVoiceAvailability("unavailable");
+    expect(handGlides(started)).toEqual([]);
+
+    // The complementary glyph still demonstrates the next unmatched object.
+    tapGlyph(started);
+    const next = started.raw.objectData[1] as { container: { x: number; y: number } };
+    expect(handGlides(started)).toEqual([{ x: next.container.x, y: next.container.y }]);
+  });
+
+  it("big-small: (a) autoplays a press on the first unsorted toy in silent mode", () => {
+    const started = startScene(BigSmallScene, "silent");
+    const first = started.raw.toyData[0] as { container: { x: number; y: number } };
+    expect(handGlides(started)).toEqual([{ x: first.container.x, y: first.container.y }]);
+  });
+
+  it("big-small: (b)+(c) voiced mode waits for the glyph, which presses the first unsorted toy", () => {
+    const started = startScene(BigSmallScene, "voiced");
+    expect(handGlides(started)).toEqual([]);
+    const glyph = watchAgainGlyph(started);
+    expect({ x: glyph.x, y: glyph.y }).toEqual({ x: GLYPH_X, y: GLYPH_Y });
+
+    tapGlyph(started);
+    const first = started.raw.toyData[0] as { container: { x: number; y: number } };
+    expect(handGlides(started)).toEqual([{ x: first.container.x, y: first.container.y }]);
+  });
+
+  it("big-small: (d) a drop during playback is consumed, never counted", () => {
+    const started = startScene(BigSmallScene, "silent");
+    const data = started.raw.toyData[0];
+    const slotIndex = started.raw.boxSlots.findIndex(
+      (slot: { scaleCategory: unknown }) => slot.scaleCategory === data.scaleCategory,
+    );
+    const correctSounds = mockAudio.playCorrect.mock.calls.length;
+
+    started.raw.handleBoardDrop(data, slotIndex);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+    expect(started.raw.sortedCount).toBe(0);
+    expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds);
+  });
+
+  it("big-small: (e) after the first answer the gate stays closed when voice settles unavailable", () => {
+    const started = startScene(BigSmallScene, "voiced");
+    const data = started.raw.toyData[0];
+    const slotIndex = started.raw.boxSlots.findIndex(
+      (slot: { scaleCategory: unknown }) => slot.scaleCategory === data.scaleCategory,
+    );
+    started.raw.handleBoardDrop(data, slotIndex);
+    expect(started.raw.sortedCount).toBe(1);
+
+    flipVoiceAvailability("unavailable");
+    expect(handGlides(started)).toEqual([]);
+
+    tapGlyph(started);
+    const next = started.raw.toyData[1] as { container: { x: number; y: number } };
+    expect(handGlides(started)).toEqual([{ x: next.container.x, y: next.container.y }]);
+  });
+});
+
+describe("Watch Me demo coverage guard", () => {
+  /** The exact scope of RM-24 Phase 3, asserted against the exported contract. */
+  const EXPECTED_WIRED: readonly GameId[] = [
+    "shadow-match",
+    "big-small",
+    "alphabet-match",
+    "word-match",
+    "how-many",
+    "first-sounds",
+    "more-less",
+    "odd-one-out",
+    "color-match",
+    "add-it-up",
+    "take-away",
+    "feelings-faces",
+  ];
+
+  it("the exported wired set is exactly the twelve scope ids, all in the registry", () => {
+    expect(new Set(WATCH_ME_DEMO_GAME_IDS)).toEqual(new Set(EXPECTED_WIRED));
+    expect(WATCH_ME_DEMO_GAME_IDS).toHaveLength(EXPECTED_WIRED.length);
+    const registryIds = new Set(GAME_REGISTRY.map((game) => game.gameId));
+    for (const id of WATCH_ME_DEMO_GAME_IDS) {
+      expect(registryIds.has(id)).toBe(true);
+    }
+    // The behavioural tables above must cover exactly the exported set.
+    const behaviouralIds = [
+      ...CHOICE_CASES.map((choiceCase) => choiceCase.id),
+      "shadow-match",
+      "big-small",
+    ] as GameId[];
+    expect(new Set(behaviouralIds)).toEqual(new Set(WATCH_ME_DEMO_GAME_IDS));
+  });
+
+  it.each([
+    ["decode-it", DecodeItScene],
+    ["number-order", NumberOrderScene],
+    ["memory-match", MemoryMatchScene],
+    ["shape-sorter", ShapeSorterScene],
+  ] as const)("out-of-scope %s attaches no glyph and never autoplays, even silent", (_id, ctor) => {
+    const started = startScene(ctor, "silent");
+    expect(handTextureImages(started)).toEqual([]);
+    expect(started.raw.watchMeDemo ?? null).toBeNull();
+    expect(handGlides(started)).toEqual([]);
+  });
+});

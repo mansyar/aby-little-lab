@@ -92,6 +92,11 @@ beforeEach(() => {
       unlock: vi.fn(),
     },
   });
+  // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+  // silent autoplay intercepts the simulated playthroughs.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
   localStorage.clear();
   vi.clearAllMocks();
 });

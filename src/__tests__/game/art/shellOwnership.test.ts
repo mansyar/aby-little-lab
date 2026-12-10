@@ -13,7 +13,7 @@ import preloadSceneSource from "../../../scenes/PreloadScene.ts?raw";
 /**
  * Art ownership guard (FR-8, AC-4).
  *
- * The boot shell ships the 64-key shell set and nothing else: no module of the
+ * The boot shell ships the 65-key shell set and nothing else: no module of the
  * art registry, no SVG whose key belongs to a game group, no game-owned art
  * module. `storyOrderArt.test.ts` asserts the single-module case; this suite
  * states the rule for all 153 moved keys and for the Story Order panels.
@@ -75,6 +75,7 @@ const SHELL_KEYS: readonly string[] = [
   "sticker_feelings_faces",
   "mascot_idle",
   "mascot_celebrate",
+  "icon_hand",
   "icon_speaker",
   "animal_cat",
   "animal_dog",
@@ -248,9 +249,9 @@ const SVG_FILES = new Set(
 );
 
 describe("shell ownership", () => {
-  it("ships exactly the 64 documented shell keys, with no extras or omissions", () => {
-    expect(SHELL_KEYS).toHaveLength(64);
-    expect(new Set(SHELL_KEYS).size).toBe(64);
+  it("ships exactly the 65 documented shell keys, with no extras or omissions", () => {
+    expect(SHELL_KEYS).toHaveLength(65);
+    expect(new Set(SHELL_KEYS).size).toBe(65);
     expect([...shellKeysRegistered].sort()).toEqual([...SHELL_KEYS].sort());
   });
 

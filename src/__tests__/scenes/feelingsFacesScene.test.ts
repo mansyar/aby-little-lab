@@ -596,6 +596,9 @@ describe("FeelingsFacesScene round flow", () => {
     expect(getMockFn(glyph.setTint)).toHaveBeenCalledWith(MUTED_TINT);
     expect(mockSpeech.speakSentence).not.toHaveBeenCalled();
 
+    // Watch Me (RM-24): the first tap skips the silent-mode demo that SFX-off
+    // triggers; the second is the answer under test.
+    tapCard(scene, targetCardIndex(scene));
     tapCard(scene, targetCardIndex(scene));
     fireNextRoundDelay(scene);
     expect(internals(scene).roundIndex).toBe(1);
@@ -665,7 +668,9 @@ describe("FeelingsFacesScene round flow", () => {
     // The rule line is never re-spoken by the settle rebuilds.
     expect(scenarioCalls(RULE_LINE)).toBe(1);
 
-    // The next round stays spoken.
+    // The next round stays spoken. The voiceless settle above started a
+    // silent-mode demo, so the first tap skips it and the second answers.
+    tapCard(scene, targetCardIndex(scene));
     tapCard(scene, targetCardIndex(scene));
     fireNextRoundDelay(scene);
     expect(internals(scene).roundIndex).toBe(1);

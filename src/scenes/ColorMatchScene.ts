@@ -95,6 +95,11 @@ export class ColorMatchScene extends ChoiceRoundScene {
     return "color-match";
   }
 
+  /** Opts into the shared Watch Me demo lifecycle (silent autoplay + glyph). */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
   protected isChoiceCorrect(index: number): boolean {
     const round = this.rounds[this.roundIndex];
     return isCorrect(round.cards, index, round.targetColorId);

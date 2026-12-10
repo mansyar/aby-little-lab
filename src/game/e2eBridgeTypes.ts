@@ -415,6 +415,13 @@ export interface E2EBridge {
   roundIndex(): number;
   roundGeometry(): E2ERoundGeometry | null;
   /**
+   * Whether a watch-me demonstration is playing its glide/press/fade in the
+   * active scene right now. False in scenes without the demo. While true,
+   * taps are consumed by the demo (never answers), so journeys wait for it to
+   * finish — like a child who watches first — before tapping a target.
+   */
+  watchMeDemoPlaying(): boolean;
+  /**
    * The hub's game tiles that are on screen right now, in creation order, with
    * each tile's registry index as its id. Empty in any scene that is not the
    * hub. A paged viewport publishes only the current page's tiles.

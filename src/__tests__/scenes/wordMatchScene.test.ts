@@ -243,6 +243,11 @@ function fireAutoReturn(scene: unknown): void {
 describe("WordMatchScene shell", () => {
   beforeEach(() => {
     stubMatchMedia(false);
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay intercepts the first tap under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     mockParentLockInstances.length = 0;
     mockSpeech.speakWord.mockClear();
@@ -356,6 +361,11 @@ describe("WordMatchScene shell", () => {
 describe("WordMatchScene round rendering", () => {
   beforeEach(() => {
     stubMatchMedia(false);
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay intercepts the first tap under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     mockParentLockInstances.length = 0;
     mockSpeech.speakWord.mockClear();
@@ -487,6 +497,11 @@ describe("WordMatchScene interaction", () => {
 
   beforeEach(() => {
     matchMediaMock = stubMatchMedia(false);
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay intercepts the first tap under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     mockParentLockInstances.length = 0;
     mockSpeech.speakWord.mockClear();
@@ -623,6 +638,11 @@ describe("WordMatchScene interaction", () => {
 describe("WordMatchScene completion", () => {
   beforeEach(() => {
     stubMatchMedia(false);
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay intercepts the first tap under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     mockParentLockInstances.length = 0;
     mockSpeech.speakWord.mockClear();
@@ -835,6 +855,11 @@ describe("WordMatchScene press feedback cohesion", () => {
 describe("adaptive band shift wiring", () => {
   beforeEach(() => {
     stubMatchMedia(false);
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay intercepts the first tap under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     getAdaptiveBandShiftMock.mockClear();
     getAdaptiveBandShiftMock.mockReturnValue(0);

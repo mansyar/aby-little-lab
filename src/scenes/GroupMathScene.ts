@@ -130,6 +130,15 @@ export abstract class GroupMathScene<Round extends GroupMathRound> extends Choic
     return this.config.gameId;
   }
 
+  /**
+   * Both group-math games (Add It Up, Take Away) opt into the shared Watch Me
+   * demo lifecycle; the pure config correctness check serves the base target
+   * scan unchanged.
+   */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
   protected isChoiceCorrect(index: number): boolean {
     const round = this.rounds[this.roundIndex];
     return this.config.isCorrect(round.answerOptions, index, round.target);

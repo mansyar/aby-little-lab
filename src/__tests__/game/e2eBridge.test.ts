@@ -155,6 +155,7 @@ describe("initE2EBridge", () => {
         "roundIndex",
         "settings",
         "stickerCount",
+        "watchMeDemoPlaying",
       ]);
     });
   });
