@@ -27,3 +27,7 @@ Help counts/tiers correctly derived (23 of 25) with an independent red/green tes
 - Import/bundle safety: Phaser-free chain, no back-edge; `pnpm verify` exit 0, shell 188.1 kB ≤ 200 kB, `parent-help` 27.20 kB.
 - Style per `conductor/code_styleguides/typescript.md`; Biome clean (423 files).
 - `product.md` FR-5 corrections verified (25-game suite, 6+6+6+6+1 paging, 7×4 / 10+10+5 grid); grep-clean for stale 24-game claims; behavior/storage/schema untouched (NFR-1).
+
+## Review-fix round 1 (post-review, primary-initiated)
+
+The PR screenshot (`Progress & adaptive difficulty` topic on the built artifact) revealed the new 3-line intro overlapping the first bullet point: points started at a fixed offset while the intro grows downward. Fixed in `bb57a1af` — points now start at `max(POINT_ROW_START, introBottom + 20px)` from the intro text object's measured height, with two unit tests (multi-line offset, single-line layout unchanged). Recaptured screenshot confirms no overlap. Doc-sync corrections landed in `28c9fbfc`. Full gate re-run green after the fix (3,835 tests). Verdict unchanged: PASS_WITH_NOTES; the two notes above remain recorded follow-ups (product.md §3.1 table row, narrator-count nit), plus TDD asset-table/SVG_STYLE totals noted during doc sync.
