@@ -163,7 +163,9 @@ export function initE2EBridge(game: Phaser.Game): void {
     watchMeDemoPlaying: () => probeOf(activeScene(game))?.watchMeDemo?.isPlaying ?? false,
     coPlayPrompt: (): E2ECoPlayPromptState => {
       const strip = probeOf(activeScene(game))?.promptStrip;
-      return strip ? { visible: strip.isVisible, prompt: strip.prompt } : { visible: false, prompt: "" };
+      return strip
+        ? { visible: strip.isVisible, prompt: strip.prompt }
+        : { visible: false, prompt: "" };
     },
     roundGeometry: () => {
       const probe = probeOf(activeScene(game));
