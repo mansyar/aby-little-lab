@@ -14,16 +14,16 @@
 - **Covers:** FR-1, FR-4, FR-6, AC-1, AC-5
 - **Touches:** `src/components/WatchMeDemo.ts`, `src/assets/svg/` (new hand texture), `src/scenes/PreloadScene.ts`, `src/__tests__/components/watchMeDemo.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/components/watchMeDemo.test.ts`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Ghost-hand art and preload** — covers: FR-1
-  - [ ] **P1.T1.1: Author the pointing-hand SVG** in the shell/game asset set per `docs/SVG_STYLE.md`, export-sized
-  - [ ] **P1.T1.2: Register the texture** in `PreloadScene`'s preload table (no `GAME_REGISTRY` change)
-- [ ] **P1.T2: WatchMeDemo component** — covers: FR-1, FR-4, FR-6
-  - [ ] **P1.T2.1: `play(target)`** — glide to target, press dip, fade out, resolve; scene answer input inert during play
-  - [ ] **P1.T2.2: Skip semantics** — first pointer tap ends the demo and is consumed (no answer callback fires)
-  - [ ] **P1.T2.3: Teardown** — `destroy()` kills tweens/listeners; safe on shutdown and round change
-  - [ ] **P1.T2.4: Reduced-motion form** — appear-at-target + scale pulse, no position tween
+- [x] **P1.T1: Ghost-hand art and preload** — covers: FR-1
+  - [x] **P1.T1.1: Author the pointing-hand SVG** in the shell/game asset set per `docs/SVG_STYLE.md`, export-sized
+  - [x] **P1.T1.2: Register the texture** in `PreloadScene`'s preload table (no `GAME_REGISTRY` change)
+- [x] **P1.T2: WatchMeDemo component** — covers: FR-1, FR-4, FR-6
+  - [x] **P1.T2.1: `play(target)`** — glide to target, press dip, fade out, resolve; scene answer input inert during play
+  - [x] **P1.T2.2: Skip semantics** — first pointer tap ends the demo and is consumed (no answer callback fires)
+  - [x] **P1.T2.3: Teardown** — `destroy()` kills tweens/listeners; safe on shutdown and round change
+  - [x] **P1.T2.4: Reduced-motion form** — appear-at-target + scale pulse, no position tween
 
 ## Phase 2: Silent trigger and watch-again glyph
 
@@ -32,7 +32,7 @@
 - **Covers:** FR-2, FR-3, AC-2, AC-3
 - **Touches:** `src/components/WatchMeDemo.ts` (trigger/glyph wiring), `src/__tests__/components/watchMeDemo.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/components/watchMeDemo.test.ts`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Silent trigger helper** — covers: FR-2
   - [ ] **P2.T1.1: `isSpeechSilent()`** — `!getSettings().sfxEnabled || getVoiceAvailability() === "unavailable"`; `pending` is not silent
