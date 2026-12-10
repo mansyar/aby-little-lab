@@ -56,6 +56,7 @@ vi.mock("../../components/ParentLock", () => ({
 /** Mock the TTS wrapper so tests can verify number speech without real voices. */
 const { mockSpeech } = vi.hoisted(() => ({
   mockSpeech: {
+    speakSentence: vi.fn(() => true),
     speakNumber: vi.fn(() => true),
     isSpeechSupported: vi.fn(() => true),
     onSpeechLifecycle: vi.fn(() => vi.fn()),
@@ -93,6 +94,7 @@ vi.mock("../../game/countLogic", async (importOriginal) => {
   };
 });
 
+import { CO_PLAY_PROMPT_POOLS } from "../../game/coPlayPrompts";
 import { HowManyScene } from "../../scenes/HowManyScene";
 import { earnSticker, updateSettings } from "../../utils/storage";
 import {
@@ -106,6 +108,11 @@ import { mulberry32 } from "../helpers/randomHelper";
 /** Casts a Phaser-typed method to a MockFn for mock assertions. */
 function getMockFn(fn: unknown): MockFn {
   return fn as unknown as MockFn;
+}
+
+/** Returns the scene's co-play prompt strip test surface, if wired. */
+function getPromptStrip(scene: unknown): { isVisible: boolean; prompt: string } | undefined {
+  return (scene as { promptStrip?: { isVisible: boolean; prompt: string } }).promptStrip;
 }
 
 describe("HowManyScene round flow", () => {
@@ -246,6 +253,45 @@ describe("HowManyScene round flow", () => {
     tapCard(scene, correctIndex);
     fireNextRoundDelay(scene);
   }
+
+  it("shows a co-play prompt after a correct round and dismisses it as the next round begins", () => {
+    const scene = new HowManyScene(mulberry32(1234));
+    scene.create();
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+
+    const round = getCurrentRound(scene);
+    const correctIndex = round.groups.findIndex((group) => group.count === round.target);
+    const wrongIndex = round.groups.findIndex((group) => group.count !== round.target);
+    tapCard(scene, wrongIndex);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+    expect(mockAudio.playCorrect).not.toHaveBeenCalled();
+
+    tapCard(scene, correctIndex);
+    const strip = getPromptStrip(scene);
+    expect(strip?.isVisible).toBe(true);
+    expect(CO_PLAY_PROMPT_POOLS["how-many"]).toContain(strip?.prompt);
+    expect(mockAudio.playCorrect).toHaveBeenCalledTimes(1);
+
+    // The child's normal progression advances with no extra dismissal tap.
+    fireNextRoundDelay(scene);
+    expect((scene as unknown as { roundIndex: number }).roundIndex).toBe(1);
+    expect(getPromptStrip(scene)?.isVisible).toBe(false);
+  });
+
+  it("tears the co-play strip down on scene shutdown", () => {
+    const scene = new HowManyScene(mulberry32(1234));
+    scene.create();
+
+    const round = getCurrentRound(scene);
+    tapCard(
+      scene,
+      round.groups.findIndex((group) => group.count === round.target),
+    );
+    expect(getPromptStrip(scene)?.isVisible).toBe(true);
+
+    (scene as unknown as { events: { emit: (event: string) => void } }).events.emit("shutdown");
+    expect(getPromptStrip(scene)).toBeUndefined();
+  });
 
   /** Fires the auto-return delay (3000ms) and the fade-out completion callback. */
   function fireAutoReturn(scene: unknown): void {

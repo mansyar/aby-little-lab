@@ -1,8 +1,10 @@
 import type Phaser from "phaser";
+import { CoPlayPromptStrip } from "../components/CoPlayPromptStrip";
 import { food } from "../game/art/food";
 import { items } from "../game/art/items";
 import { numerals } from "../game/art/numerals";
 import { shapes } from "../game/art/shapes";
+import { type CoPlayPromptDealer, createCoPlayPromptDealer } from "../game/coPlayPrompts";
 import {
   type CountGroup,
   type CountRound,
@@ -60,6 +62,10 @@ const ITEM_GAP = 4;
  */
 export class HowManyScene extends ChoiceRoundScene {
   private rounds: CountRound[] = [];
+  /** Grown-up co-play prompt strip for this visit; shown after each round. */
+  private promptStrip?: CoPlayPromptStrip;
+  /** Seeded prompt rotation for this visit (in-memory only). */
+  private promptDealer?: CoPlayPromptDealer;
 
   constructor(rng: Rng = Math.random) {
     super("HowMany", rng);
@@ -89,11 +95,36 @@ export class HowManyScene extends ChoiceRoundScene {
     });
 
     this.rounds = createPlaythrough(getAdaptiveBandShift(this.gameId()), this.rng);
+    this.setupCoPlayPrompt();
     this.roundIndex = 0;
     this.inputLocked = false;
     this.renderRound();
 
     this.registerShutdownCleanup();
+  }
+
+  /**
+   * Builds this visit's co-play prompt strip and its seeded dealer. The dealer
+   * draws lazily on the first completed round, so the playthrough generated
+   * above keeps the same seeded sequence as before.
+   */
+  private setupCoPlayPrompt(): void {
+    this.promptStrip?.destroy();
+    this.promptDealer = createCoPlayPromptDealer(this.rng);
+    const strip = new CoPlayPromptStrip(this);
+    this.promptStrip = strip;
+    this.events.once("shutdown", () => {
+      if (this.promptStrip === strip) {
+        strip.destroy();
+        this.promptStrip = undefined;
+      }
+    });
+  }
+
+  /** Shows the grown-up the next co-play prompt for this game, if wired. */
+  private showCoPlayPrompt(): void {
+    if (!this.promptStrip || !this.promptDealer) return;
+    this.promptStrip.show(this.promptDealer.next("how-many"));
   }
 
   protected totalRounds(): number {
@@ -143,7 +174,14 @@ export class HowManyScene extends ChoiceRoundScene {
     this.createCards(round);
   }
 
-  protected clearRoundContent(): void {}
+  protected clearRoundContent(): void {
+    this.promptStrip?.hide();
+  }
+
+  /** Shows a co-play prompt in the celebration window of the completed round. */
+  protected onCorrect(): void {
+    this.showCoPlayPrompt();
+  }
 
   /** Creates the group cards (2×2, 3 in band 1) with their item copies. */
   private createCards(round: CountRound): void {

@@ -1,7 +1,9 @@
+import { CoPlayPromptStrip } from "../components/CoPlayPromptStrip";
 import { animals } from "../game/art/animals";
 import { music } from "../game/art/music";
 import { shapes } from "../game/art/shapes";
 import { toys } from "../game/art/toys";
+import { type CoPlayPromptDealer, createCoPlayPromptDealer } from "../game/coPlayPrompts";
 import { createPlaythrough, isCorrect, type OddOneRound, promptFor } from "../game/oddOneOutLogic";
 import type { Rng } from "../game/random";
 import type { GameId } from "../types";
@@ -35,6 +37,10 @@ const ITEM_SIZE = 150;
  */
 export class OddOneOutScene extends ChoiceRoundScene {
   private rounds: OddOneRound[] = [];
+  /** Grown-up co-play prompt strip for this visit; shown after each round. */
+  private promptStrip?: CoPlayPromptStrip;
+  /** Seeded prompt rotation for this visit (in-memory only). */
+  private promptDealer?: CoPlayPromptDealer;
 
   constructor(rng: Rng = Math.random) {
     super("OddOneOut", rng);
@@ -64,11 +70,36 @@ export class OddOneOutScene extends ChoiceRoundScene {
     });
 
     this.rounds = createPlaythrough(getAdaptiveBandShift("odd-one-out"), this.rng);
+    this.setupCoPlayPrompt();
     this.roundIndex = 0;
     this.inputLocked = false;
     this.renderRound();
 
     this.registerShutdownCleanup();
+  }
+
+  /**
+   * Builds this visit's co-play prompt strip and its seeded dealer. The dealer
+   * draws lazily on the first completed round, so the playthrough generated
+   * above keeps the same seeded sequence as before.
+   */
+  private setupCoPlayPrompt(): void {
+    this.promptStrip?.destroy();
+    this.promptDealer = createCoPlayPromptDealer(this.rng);
+    const strip = new CoPlayPromptStrip(this);
+    this.promptStrip = strip;
+    this.events.once("shutdown", () => {
+      if (this.promptStrip === strip) {
+        strip.destroy();
+        this.promptStrip = undefined;
+      }
+    });
+  }
+
+  /** Shows the grown-up the next co-play prompt for this game, if wired. */
+  private showCoPlayPrompt(): void {
+    if (!this.promptStrip || !this.promptDealer) return;
+    this.promptStrip.show(this.promptDealer.next("odd-one-out"));
   }
 
   protected totalRounds(): number {
@@ -116,5 +147,12 @@ export class OddOneOutScene extends ChoiceRoundScene {
     }
   }
 
-  protected clearRoundContent(): void {}
+  protected clearRoundContent(): void {
+    this.promptStrip?.hide();
+  }
+
+  /** Shows a co-play prompt in the celebration window of the completed round. */
+  protected onCorrect(): void {
+    this.showCoPlayPrompt();
+  }
 }
