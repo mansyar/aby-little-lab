@@ -14,14 +14,14 @@
 - **Covers:** FR-1, FR-5, AC-1
 - **Touches:** `src/game/coPlayPrompts.ts`, `src/__tests__/game/coPlayPrompts.test.ts`
 - **Verification:** `pnpm vitest run src/__tests__/game/coPlayPrompts.test.ts`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Curated pools** — covers: FR-1
-  - [ ] **P1.T1.1: Author 6–8 prompts per game** for `feelings-faces`, `story-order`, `how-many`, `add-it-up`, `pattern-builder`, `odd-one-out` — second-person, specific, never corrective
-  - [ ] **P1.T1.2: Copy screen** — every line reads well cold, fits the strip, and needs no game-state knowledge
-- [ ] **P1.T2: Seeded rotation** — covers: FR-1
-  - [ ] **P1.T2.1: `nextPrompt(gameId, rng)` deal logic** — shuffled bag per game per playthrough; reshuffle only when exhausted
-  - [ ] **P1.T2.2: Coverage guard** — pool keys equal exactly the six enumerated ids (test against `GAME_REGISTRY`)
+- [x] **P1.T1: Curated pools** — covers: FR-1
+  - [x] **P1.T1.1: Author 6–8 prompts per game** for `feelings-faces`, `story-order`, `how-many`, `add-it-up`, `pattern-builder`, `odd-one-out` — second-person, specific, never corrective
+  - [x] **P1.T1.2: Copy screen** — every line reads well cold, fits the strip, and needs no game-state knowledge
+- [x] **P1.T2: Seeded rotation** — covers: FR-1
+  - [x] **P1.T2.1: `nextPrompt(gameId, rng)` deal logic** — shuffled bag per game per playthrough; reshuffle only when exhausted
+  - [x] **P1.T2.2: Coverage guard** — pool keys equal exactly the six enumerated ids (test against `GAME_REGISTRY`)
 
 ## Phase 2: Prompt strip component and scene wiring
 
@@ -30,7 +30,7 @@
 - **Covers:** FR-2, FR-3, FR-4, FR-6, AC-2, AC-3, AC-4
 - **Touches:** `src/components/CoPlayPromptStrip.ts`, `src/scenes/{FeelingsFaces,StoryOrder,HowMany,AddItUp,PatternBuilder,OddOneOut}Scene.ts`, `src/__tests__/components/coPlayPromptStrip.test.ts`, `src/__tests__/scenes/*`
 - **Verification:** `pnpm vitest run src/__tests__/components/coPlayPromptStrip.test.ts src/__tests__/scenes/` (in-scope suites) and `pnpm typecheck`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Strip component** — covers: FR-3, FR-4
   - [ ] **P2.T1.1: `show(prompt)` / `hide()`** — adult-facing text line + `SpeakerButton` tap-to-hear; never auto-speaks
