@@ -6,7 +6,7 @@
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-11T10:00:00+11:00",
-  "updated_at": "2026-12-11T09:28:13+11:00",
+  "updated_at": "2026-12-11T09:57:37+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261210-child-sticker-album",
@@ -14,9 +14,9 @@
   "base_sha": "a5c36ae4977bcb9df0119b0ba3411224be596274",
   "progress": {
     "phases_total": 3,
-    "phases_verified": 1,
+    "phases_verified": 2,
     "tasks_total": 7,
-    "tasks_done": 2
+    "tasks_done": 4
   },
   "last_checkpoint": null,
   "review_verdict": null,

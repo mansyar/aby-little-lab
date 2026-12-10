@@ -30,14 +30,14 @@
 - **Covers:** FR-1, FR-4, FR-5, FR-6, AC-2, AC-4
 - **Touches:** `src/scenes/HubScene.ts`, `src/components/ProfileChip.ts` (retire if Hub-only), `src/__tests__/scenes/hubScene.test.ts`, `src/__tests__/components/ProfileChip.test.ts` (retire/relocate if unused)
 - **Verification:** `pnpm vitest run src/__tests__/scenes/hubScene.test.ts` and parent-album/shelf suites; `pnpm typecheck`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Replace the chip** — covers: FR-1
-  - [ ] **P2.T1.1: Album tile at top-left** — same placement/inset the chip occupied; tap opens the album view
-  - [ ] **P2.T1.2: ProfileChip disposition** — remove from Hub; delete component + tests if no other consumer remains, otherwise leave the component unused-by-Hub and note why
-- [ ] **P2.T2: Album wiring** — covers: FR-4, FR-5, FR-6
-  - [ ] **P2.T2.1: Open/back** — board replaced by album on open, restored on back; contents re-derive on every open
-  - [ ] **P2.T2.2: Tap routing** — earned tap pops then launches the game scene via existing Hub nav (at most once during the pop); silhouette tap wiggles in place; shelf and parent album untouched
+- [x] **P2.T1: Replace the chip** — covers: FR-1
+  - [x] **P2.T1.1: Album tile at top-left** — same placement/inset the chip occupied; tap opens the album view
+  - [x] **P2.T1.2: ProfileChip disposition** — remove from Hub; delete component + tests if no other consumer remains, otherwise leave the component unused-by-Hub and note why
+- [x] **P2.T2: Album wiring** — covers: FR-4, FR-5, FR-6
+  - [x] **P2.T2.1: Open/back** — board replaced by album on open, restored on back; contents re-derive on every open
+  - [x] **P2.T2.2: Tap routing** — earned tap pops then launches the game scene via existing Hub nav (at most once during the pop); silhouette tap wiggles in place; shelf and parent album untouched
 
 ## Phase 3: Journeys and docs sync
 
