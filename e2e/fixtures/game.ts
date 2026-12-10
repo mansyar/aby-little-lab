@@ -481,11 +481,18 @@ export async function waitForRoundIndex(
     .toBe(filled);
 }
 
+/** Whether the active scene is mid watch-me demonstration (taps are consumed meanwhile). */
+export function watchMeDemoPlaying(page: Page): Promise<boolean> {
+  return page.evaluate(() => window.__abyE2E?.watchMeDemoPlaying() ?? false);
+}
+
 /**
  * Polls until the given round is on the board with targets to act on.
  *
  * `targets` never lies about what is clickable, so this is also the wait that
  * covers the game's own between-round delay — no sleeping on 700 ms or 1.2 s.
+ * A playing watch-me demonstration also holds the wait: its consumed taps
+ * would swallow a journey's first tap exactly as they swallow a child's.
  */
 export async function waitForPlayableRound(
   page: Page,
@@ -496,6 +503,7 @@ export async function waitForPlayableRound(
     .poll(
       async () => {
         const geometry = await roundGeometry(page);
+        if (await watchMeDemoPlaying(page)) return false;
         return geometry !== null && geometry.round === round && geometry.targets.length > 0;
       },
       {

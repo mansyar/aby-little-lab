@@ -64,6 +64,7 @@ export type {
  */
 interface E2ESceneProbe {
   completedRounds?: number;
+  watchMeDemo?: { readonly isPlaying: boolean } | null;
   e2eRoundGeometry?: () => E2ERoundGeometry | null;
   e2eHubTiles?: () => E2ERoundTarget[];
   e2eHubRibbonTiles?: () => E2ERoundTarget[];
@@ -156,6 +157,7 @@ export function initE2EBridge(game: Phaser.Game): void {
     profileCount: () => getProfiles().length,
     stickerCount: earnedStickers,
     roundIndex: () => completedRounds(probeOf(activeScene(game))),
+    watchMeDemoPlaying: () => probeOf(activeScene(game))?.watchMeDemo?.isPlaying ?? false,
     roundGeometry: () => {
       const probe = probeOf(activeScene(game));
       const hook = probe?.e2eRoundGeometry;
