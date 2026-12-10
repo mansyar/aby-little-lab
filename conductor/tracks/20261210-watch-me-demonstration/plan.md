@@ -64,9 +64,9 @@
 - **Covers:** AC-6
 - **Touches:** `docs/PRD.md`, `docs/TDD.md`, `conductor/product.md`, `README.md` (only where behavior is described), `conductor/tracks/20261210-watch-me-demonstration/verification/`
 - **Verification:** `pnpm verify` and `node scripts/validate-docs.js`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P4.T1: Doc sync** — covers: AC-6
-  - [ ] **P4.T1.1: PRD/TDD/product.md** — watch-me behavior, triggers, coverage set, component contract
-- [ ] **P4.T2: Integrated verification** — covers: AC-6
-  - [ ] **P4.T2.1: `pnpm verify`** green incl. bundle budget; evidence recorded under `verification/integrated.md`
+- [x] **P4.T1: Doc sync** — covers: AC-6
+  - [x] **P4.T1.1: PRD/TDD/product.md** — watch-me behavior, triggers, coverage set, component contract
+- [x] **P4.T2: Integrated verification** — covers: AC-6
+  - [x] **P4.T2.1: `pnpm verify`** green incl. bundle budget; evidence recorded under `verification/integrated.md`
