@@ -31,7 +31,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | RM-21 | Run the December dependency-majors sweep | chore | medium | — | — | user |
 | RM-25 | Add gentle co-play prompts for grown-up and child | feature | medium | [20261210-co-play-prompts](./archive/20261210-co-play-prompts/index.md) | - | user |
-| RM-26 | Give the child a sticker album on the Hub | feature | medium | [20261210-child-sticker-album](./tracks/20261210-child-sticker-album/index.md) | — | user |
+| RM-26 | Give the child a sticker album on the Hub | feature | medium | [20261210-child-sticker-album](./archive/20261210-child-sticker-album/index.md) | — | user |
 | RM-27 | Keep 28 days of activity so Progress can show a trend | feature | medium | — | — | user |
 | RM-28 | Explore one open-ended creative studio game | feature | low | RM-23 | — | user |
 
