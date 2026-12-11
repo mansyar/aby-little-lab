@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 29 -->
+<!-- next-rm-id: 41 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -18,6 +18,9 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
+| RM-36 | Fix the Thinking hub board overlapping the theme chips | bug | high | — | — | user |
+| RM-34 | Cut a release carrying the December tracks | chore | high | RM-36, RM-37 | — | user |
+| RM-37 | Fix hub first-run card tap-through, album contrast, and blank Go button | bug | medium | — | — | user |
 
 ## Next
 
