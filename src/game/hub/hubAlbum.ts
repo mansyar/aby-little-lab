@@ -58,7 +58,7 @@ export function createHubAlbum(deps: HubAlbumDeps): HubAlbumController {
   /** At-most-once launch guard for earned album taps (reset on open). */
   let albumLaunchSent = false;
 
-  /** Emblem texture for the album tile: the newest earned sticker, else the first slot's. */
+  /** Emblem texture for the album tile: the first earned slot's sticker, else the first slot's. */
   function albumTileTextureKey(): string {
     const slots = deriveAlbumSlots(deps.getActiveProfile());
     const earned = slots.find((slot) => slot.earned);
@@ -83,7 +83,6 @@ export function createHubAlbum(deps: HubAlbumDeps): HubAlbumController {
     const centre = ALBUM_TILE_INSET + ALBUM_TILE_HIT / 2;
     const tile = scene.add
       .image(centre, centre, textureKey)
-      .setDisplaySize(ALBUM_TILE_DISPLAY, ALBUM_TILE_DISPLAY)
       .setScale(displayScale(textureKey, ALBUM_TILE_DISPLAY))
       .setInteractive({
         // Hit areas live in texture-frame space, so the 96px world target

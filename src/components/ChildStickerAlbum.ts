@@ -183,7 +183,7 @@ export class ChildStickerAlbum {
         onPointerUp: (): void => {
           // A release only counts as a tap when this sticker took the press:
           // Phaser fires `pointerup` for any release over the object, even
-          // one that began on the previous screen (the ProfileChip guard).
+          // one that began on the previous screen (the album-tile guard).
           if (this.destroyed || !this.shown || !record.pressed) return;
           record.pressed = false;
           this.handleTap(record);
