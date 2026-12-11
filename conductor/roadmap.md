@@ -18,7 +18,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-36 | Fix the Thinking hub board overlapping the theme chips | bug | high | — | [20261211-thinking-hub-overlap-fix](./tracks/20261211-thinking-hub-overlap-fix/index.md) | user |
+| RM-36 | Fix the Thinking hub board overlapping the theme chips | bug | high | — | [20261211-thinking-hub-overlap-fix](./archive/20261211-thinking-hub-overlap-fix/index.md) | user |
 | RM-34 | Cut a release carrying the December tracks | chore | high | RM-36, RM-37 | — | user |
 | RM-37 | Fix hub first-run card tap-through, album contrast, and blank Go button | bug | medium | — | — | user |
 
