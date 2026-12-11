@@ -979,9 +979,12 @@ describe("HubScene profile and hierarchy cohesion", () => {
     if (!silhouette) throw new Error("silhouette sticker image not found");
     expect(silhouette.setAlpha).toHaveBeenCalledWith(CHILD_ALBUM_SILHOUETTE_ALPHA);
 
-    // Back closes the album and tears its objects down.
+    // Back closes the album and tears its objects down. The press must
+    // start on the control (a lone release over the corner opens nothing
+    // and closes nothing), so drive pointerdown first.
     const back = getAlbumBack();
     if (!back) throw new Error("album back control not found");
+    fireAll(back, "pointerdown");
     fireAll(back, "pointerup");
     expect(getAlbumBack()).toBeUndefined();
     expect(albumStickerImage(firstMark, slot.stickerKey)).toBeUndefined();

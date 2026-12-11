@@ -1,7 +1,6 @@
 import Phaser from "phaser";
 import { AudioManager } from "../audio/AudioManager";
 import { getVoiceAvailability, subscribeVoiceAvailability } from "../audio/voiceAvailability";
-import { CHILD_ALBUM_STAR_DEPTH, ChildStickerAlbum } from "../components/ChildStickerAlbum";
 import { createGameLoadCue } from "../components/GameLoadCue";
 import { ParentGuideCard } from "../components/ParentGuideCard";
 import { ParentLock } from "../components/ParentLock";
@@ -10,7 +9,6 @@ import { PwaToasts } from "../components/PwaToasts";
 import { SettingsPanel } from "../components/SettingsPanel";
 import type { HelpTopicId } from "../components/settings/helpContent";
 import { queueArtTexture } from "../game/art/registry";
-import { deriveAlbumSlots } from "../game/childStickerAlbum";
 import type {
   E2EHubGroups,
   E2EHubPlayTime,
@@ -19,13 +17,14 @@ import type {
   E2ERoundTarget,
   E2ESettingsState,
 } from "../game/e2eBridge";
-import { GAME_REGISTRY, stickerKeyForGame } from "../game/gameRegistry";
+import { GAME_REGISTRY } from "../game/gameRegistry";
 import { createArtResolver } from "../game/hub/artGroups";
 import {
   createGameLaunch,
   type GameLaunchController,
   type GameLaunchCue,
 } from "../game/hub/gameLaunch";
+import { createHubAlbum, type HubAlbumController } from "../game/hub/hubAlbum";
 import { createHubAttract, type HubAttractController } from "../game/hub/hubAttract";
 import type { HubE2EState } from "../game/hub/hubE2E";
 import { fallbackE2ESettings, getHubPublishers } from "../game/hub/hubE2ERegistry";
@@ -37,7 +36,7 @@ import {
 } from "../game/hub/playTimeUi";
 import type { ArtKeyEntry } from "../game/hub/prewarm";
 import { createReplayCue } from "../game/hub/replayCue";
-import { buildRibbonRow } from "../game/hub/ribbonRow";
+import { buildRibbonRow, wireRibbonTileGesture } from "../game/hub/ribbonRow";
 import {
   applyTimeUpLock as dimTilesForTimeUp,
   restoreTiles as restoreDimmedTiles,
@@ -48,7 +47,6 @@ import { selectionSpokenName } from "../game/hubGroups";
 import { GAME_TILES } from "../game/hubTiles";
 import { endPlaySession, startPlaySession } from "../game/playTimeLogic";
 import { availableVoiceOptions, DEFAULT_VOICE_LABEL } from "../game/voiceLogic";
-import type { GameId } from "../types";
 import { isReducedMotion } from "../utils/motion";
 import { attachPressFeedback } from "../utils/pressFeedback";
 import { sceneEntrance, transitionToScene } from "../utils/sceneTransitions";
@@ -63,18 +61,8 @@ import {
   recordGamePlay,
   recordPlayTime,
 } from "../utils/storage";
-import { displayScale } from "../utils/textureTiers";
 import { textStyle } from "../utils/typography";
 import { loadSceneWithRetry, sceneLoaders } from "./sceneRegistry";
-
-/** Displayed size of the album-tile emblem (the chip's old top-left spot). */
-const ALBUM_TILE_DISPLAY = 72;
-/** Kid-tappable hit box around the album tile, in game pixels. */
-const ALBUM_TILE_HIT = 96;
-/** Inset of the album tile's hit box from the screen corner. */
-const ALBUM_TILE_INSET = 20;
-/** Depth of the album's back control: above the backdrop, stickers and stars. */
-const ALBUM_BACK_DEPTH = CHILD_ALBUM_STAR_DEPTH + 1;
 
 /** Hub scene: game-tile grid, sticker shelf and parental-gated settings. */
 export class HubScene extends Phaser.Scene {
@@ -92,16 +80,8 @@ export class HubScene extends Phaser.Scene {
   private readonly attract: HubAttractController;
   /** Lock flag, indicator, nudge and visibility hook, owned by `playTimeUi.ts`. */
   private readonly playTime: PlayTimeUiController;
-  /** Child sticker album view, opened from the top-left tile (FR-1). */
-  private readonly album: ChildStickerAlbum;
-  /** Top-left album tile emblem image; recreated each visit. */
-  private albumTile: Phaser.GameObjects.Image | null = null;
-  /** Album back control, created on open and removed on close. */
-  private albumBack: Phaser.GameObjects.Text | null = null;
-  /** Album-tile press guard: a lone release never opens the album. */
-  private albumTilePressed = false;
-  /** At-most-once launch guard for earned album taps (reset on open). */
-  private albumLaunchSent = false;
+  /** Child sticker album: tile, view, back and launch, owned by `hubAlbum.ts`. */
+  private readonly hubAlbum: HubAlbumController;
   /** PWA lifecycle toast wiring (update/offline). */
   private pwaToasts: PwaToasts;
   /** Launch flow (single-flight flag, visit token, retry cue). */
@@ -140,9 +120,21 @@ export class HubScene extends Phaser.Scene {
 
   constructor() {
     super({ key: "Hub" });
-    this.album = new ChildStickerAlbum({
+    this.hubAlbum = createHubAlbum({
       scene: this,
-      onEarnedTap: (gameId) => this.launchFromAlbum(gameId),
+      getActiveProfile: () => getActiveProfile(),
+      onOpen: () => {
+        // The album is front-most: no retry cue may survive behind it (FR-6).
+        this.hideLoadCue();
+        this.startAudioFn();
+      },
+      activateGame: (gameId) => {
+        if (this.playTime.isTimeUp()) return;
+        const tileIndex = GAME_TILES.findIndex((tile) => tile.gameId === gameId);
+        if (tileIndex < 0) return;
+        this.grid.navLocked = true;
+        this.launcher.activateTile(tileIndex);
+      },
     });
     this.pwaToasts = new PwaToasts(this);
     this.attract = createHubAttract({
@@ -172,7 +164,7 @@ export class HubScene extends Phaser.Scene {
       isTimeUp: () => this.playTime.isTimeUp(),
       activateTile: (tileIndex, tile) => this.activateTile(tileIndex, tile),
       onUserGesture: () => this.attract.resetIdleAttract(),
-      gestureBlocked: () => Boolean(this.album.isOpen() || this.settingsPanel?.e2eOpen()),
+      gestureBlocked: () => Boolean(this.hubAlbum.isOpen() || this.settingsPanel?.e2eOpen()),
       onBoardChange: () => {
         this.hideLoadCue();
         this.replayCue.refreshCue();
@@ -322,7 +314,7 @@ export class HubScene extends Phaser.Scene {
     attachPressFeedback(settingsButton);
     settingsButton.on("pointerdown", startAudio);
 
-    this.createAlbumTile();
+    this.hubAlbum.createTile();
 
     // The guide card is created before the toasts are wired: both sit
     // top-centre, and the engine's hit test prefers the later-created
@@ -343,10 +335,7 @@ export class HubScene extends Phaser.Scene {
       this.settingsPanel?.destroy();
       this.settingsPanel = undefined;
       this.settingsButton = undefined;
-      this.album.destroy();
-      this.albumTile?.destroy();
-      this.albumTile = null;
-      this.destroyAlbumBack();
+      this.hubAlbum.teardown();
       this.playTime.destroy();
       // A prewarm belongs to its visit: drop pending slots (FR-5).
       this.cancelPrewarm();
@@ -415,7 +404,7 @@ export class HubScene extends Phaser.Scene {
     this.settingsPanel?.destroy();
     this.settingsPanel = new SettingsPanel(this, undefined, () => {
       this.grid.rerenderStickerShelf();
-      this.refreshAlbumTile();
+      this.hubAlbum.refreshTile();
       this.playTime.refreshPlayTimeState();
     });
     if (topicId !== undefined) {
@@ -440,106 +429,6 @@ export class HubScene extends Phaser.Scene {
     this.launcher.activateTile(tileIndex, tile);
   }
 
-  /** Emblem texture for the album tile: the newest earned sticker, else the first slot's. */
-  private albumTileTextureKey(): string {
-    const profile = getActiveProfile();
-    const slots = deriveAlbumSlots(profile);
-    const earned = slots.find((slot) => slot.earned);
-    return stickerKeyForGame((earned ?? slots[0]).gameId);
-  }
-
-  /** Creates the top-left album tile in the spot the profile chip occupied. */
-  private createAlbumTile(): void {
-    const textureKey = this.albumTileTextureKey();
-    const centre = ALBUM_TILE_INSET + ALBUM_TILE_HIT / 2;
-    const tile = this.add
-      .image(centre, centre, textureKey)
-      .setDisplaySize(ALBUM_TILE_DISPLAY, ALBUM_TILE_DISPLAY)
-      .setScale(displayScale(textureKey, ALBUM_TILE_DISPLAY))
-      .setInteractive({
-        hitArea: new Phaser.Geom.Rectangle(0, 0, ALBUM_TILE_HIT, ALBUM_TILE_HIT),
-        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-      });
-    this.albumTile = tile;
-    attachPressFeedback(tile);
-    // A press must start on the tile: Phaser fires pointerup for releases
-    // begun in the previous scene, and a lone release must not open here.
-    tile.on("pointerdown", () => {
-      this.albumTilePressed = true;
-    });
-    tile.on("pointerup", () => {
-      if (!this.albumTilePressed) return;
-      this.albumTilePressed = false;
-      this.openAlbum();
-    });
-    tile.on("pointerout", () => {
-      // Press feedback shrinks the tile; pointerout must not cancel the press.
-    });
-  }
-
-  /** Refreshes the album-tile emblem after a settings progress reset. */
-  private refreshAlbumTile(): void {
-    const tile = this.albumTile;
-    if (!tile?.scene) return;
-    const textureKey = this.albumTileTextureKey();
-    tile.setTexture(textureKey);
-    tile.setScale(displayScale(textureKey, ALBUM_TILE_DISPLAY));
-  }
-
-  /** Opens the album: board replaced, slots re-derived from the active profile. */
-  private openAlbum(): void {
-    // The album is front-most: no retry cue may survive behind it (FR-6).
-    this.hideLoadCue();
-    this.startAudioFn();
-    this.albumLaunchSent = false;
-    this.album.show(deriveAlbumSlots(getActiveProfile()));
-    this.createAlbumBack();
-  }
-
-  /** Closes the album and restores the board exactly as it was left. */
-  private closeAlbum(): void {
-    this.album.hide();
-    this.destroyAlbumBack();
-  }
-
-  /** Creates the album's back control above the album layers. */
-  private createAlbumBack(): void {
-    this.destroyAlbumBack();
-    const back = this.add
-      .text(ALBUM_TILE_INSET, ALBUM_TILE_INSET, "← Back", textStyle({ fontSize: "20px" }))
-      .setOrigin(0, 0)
-      .setDepth(ALBUM_BACK_DEPTH)
-      .setInteractive({
-        hitArea: new Phaser.Geom.Rectangle(0, 0, ALBUM_TILE_HIT, ALBUM_TILE_HIT),
-        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-      });
-    attachPressFeedback(back);
-    back.on("pointerup", () => this.closeAlbum());
-    this.albumBack = back;
-  }
-
-  /** Removes the album back control if present. */
-  private destroyAlbumBack(): void {
-    this.albumBack?.destroy();
-    this.albumBack = null;
-  }
-
-  /**
-   * Earned album tap (the view already popped): launch at most once through
-   * the existing Hub navigation. The album hides first so a load failure's
-   * retry cue is visible on the board, not buried under the backdrop.
-   */
-  private launchFromAlbum(gameId: GameId): void {
-    if (this.albumLaunchSent) return;
-    this.albumLaunchSent = true;
-    this.closeAlbum();
-    if (this.playTime.isTimeUp()) return;
-    const tileIndex = GAME_TILES.findIndex((tile) => tile.gameId === gameId);
-    if (tileIndex < 0) return;
-    this.grid.navLocked = true;
-    this.launcher.activateTile(tileIndex);
-  }
-
   /**
    * (Re)builds the Today's-picks ribbon (see ribbonRow) from stored
    * progress, derived fresh on every Hub show. Hidden while a group
@@ -554,7 +443,18 @@ export class HubScene extends Phaser.Scene {
         getProgress(),
         GAME_TILES.map((tile) => tile.gameId),
       ),
-      (tile, tileIndex) => this.wireRibbonGesture(tile, tileIndex),
+      (tile, tileIndex) =>
+        wireRibbonTileGesture(tile, tileIndex, {
+          isTimeUp: () => this.playTime.isTimeUp(),
+          gestureBlocked: () => this.grid.deps.gestureBlocked(),
+          isNavLocked: () => this.grid.navLocked,
+          lockNav: () => {
+            this.grid.navLocked = true;
+          },
+          isSwiping: () => this.grid.swipes.swiping,
+          isFiltered: () => this.grid.filtered,
+          activateTile: (index, ribbonTile) => this.activateTile(index, ribbonTile),
+        }),
     );
     this.ribbonTiles = row.tiles;
     this.ribbonGameIds = row.gameIds;
@@ -575,38 +475,6 @@ export class HubScene extends Phaser.Scene {
   private syncRibbonRow(): void {
     if (this.grid.filtered) this.destroyRibbonRow();
     else this.createRibbonRow();
-  }
-
-  /**
-   * The grid tile gesture, replicated for ribbon tiles against this scene's
-   * own state: a release navigates only after a matching press, and never
-   * while time is up, navigation is locked, a swipe is in flight, a group
-   * filter is active, or the picker/Settings owns gestures. An approved
-   * release takes the identical launch path as a grid tile tap.
-   */
-  private wireRibbonGesture(tile: Phaser.GameObjects.Rectangle, tileIndex: number): void {
-    let pressed = false;
-    let releaseBlocked = false;
-    tile.on("pointerdown", () => {
-      pressed = true;
-      releaseBlocked = this.grid.deps.gestureBlocked();
-    });
-    for (const event of ["pointerout", "pointercancel"] as const) {
-      tile.on(event, () => {
-        pressed = false;
-        releaseBlocked = false;
-      });
-    }
-    tile.on("pointerup", () => {
-      const hadPress = pressed;
-      pressed = false;
-      if (!hadPress) return;
-      if (this.playTime.isTimeUp()) return;
-      if (this.grid.navLocked || this.grid.swipes.swiping || this.grid.filtered) return;
-      if (releaseBlocked || this.grid.deps.gestureBlocked()) return;
-      this.grid.navLocked = true;
-      this.activateTile(tileIndex, tile);
-    });
   }
 
   /** Removes the retry cue, if one is up. Safe to call at any time. */

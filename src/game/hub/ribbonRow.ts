@@ -74,3 +74,56 @@ export function buildRibbonRow(
   });
   return { tiles, gameIds, objects };
 }
+
+/** Live Hub state the ribbon gesture reads at press/release time. */
+export interface RibbonGestureDeps {
+  /** Whether the daily budget currently locks every launch. */
+  isTimeUp: () => boolean;
+  /** Whether the board picker/Settings/album owns gestures right now. */
+  gestureBlocked: () => boolean;
+  /** Whether navigation is already locked by an in-flight launch. */
+  isNavLocked: () => boolean;
+  /** Locks navigation (single-flight) before an approved launch. */
+  lockNav: () => void;
+  /** Whether a board swipe is in flight. */
+  isSwiping: () => boolean;
+  /** Whether a group filter owns the board (ribbon hidden then). */
+  isFiltered: () => boolean;
+  /** Takes an approved release down the identical grid-tile launch path. */
+  activateTile: (tileIndex: number, tile: Phaser.GameObjects.Rectangle) => void;
+}
+
+/**
+ * The grid tile gesture, replicated for ribbon tiles against live Hub
+ * state: a release navigates only after a matching press, and never while
+ * time is up, navigation is locked, a swipe is in flight, a group filter
+ * is active, or the picker/Settings owns gestures.
+ */
+export function wireRibbonTileGesture(
+  tile: Phaser.GameObjects.Rectangle,
+  tileIndex: number,
+  deps: RibbonGestureDeps,
+): void {
+  let pressed = false;
+  let releaseBlocked = false;
+  tile.on("pointerdown", () => {
+    pressed = true;
+    releaseBlocked = deps.gestureBlocked();
+  });
+  for (const event of ["pointerout", "pointercancel"] as const) {
+    tile.on(event, () => {
+      pressed = false;
+      releaseBlocked = false;
+    });
+  }
+  tile.on("pointerup", () => {
+    const hadPress = pressed;
+    pressed = false;
+    if (!hadPress) return;
+    if (deps.isTimeUp()) return;
+    if (deps.isNavLocked() || deps.isSwiping() || deps.isFiltered()) return;
+    if (releaseBlocked || deps.gestureBlocked()) return;
+    deps.lockNav();
+    deps.activateTile(tileIndex, tile);
+  });
+}

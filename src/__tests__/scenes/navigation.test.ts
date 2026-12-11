@@ -485,7 +485,7 @@ function albumTileOf(scene: HubScene): Record<string, MockFn> | undefined {
 
 /** Whether the Hub's sticker album view is currently open. */
 function albumIsOpen(scene: HubScene): boolean {
-  return (scene as unknown as { album: { isOpen(): boolean } }).album.isOpen();
+  return (scene as unknown as { hubAlbum: { isOpen(): boolean } }).hubAlbum.isOpen();
 }
 
 /** Opens the album with a full tile press (all handlers, in dispatch order). */
@@ -529,6 +529,9 @@ describe("Hub sticker album", () => {
 
     const back = getTextObject(scene, "Back");
     if (!back) throw new Error("album back control not created");
+    // A full press, like the tile's: a lone release must not close the album
+    // (the release that opened it lands over this same corner).
+    fireAllObjectEvents(back, "pointerdown");
     fireAllObjectEvents(back, "pointerup");
 
     expect(albumIsOpen(scene)).toBe(false);

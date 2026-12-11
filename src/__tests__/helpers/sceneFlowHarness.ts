@@ -342,15 +342,19 @@ export function getRectangles(scene: unknown): Array<Record<string, MockFn>> {
   return rectangleMock.mock.results.map((result) => result.value as Record<string, MockFn>);
 }
 
-/** Returns image objects created with sticker_* texture keys (Hub shelf thumbnails). */
+/**
+ * Returns image objects created with sticker_* texture keys (Hub shelf
+ * thumbnails). The Hub's top-left album tile also renders sticker art (at
+ * 68, 68); it is not a shelf thumbnail and is excluded here.
+ */
 export function getStickerImages(
   scene: unknown,
 ): Array<{ obj: Record<string, MockFn>; key: string }> {
   const imageMock = getMockFn((scene as { add: Record<string, unknown> }).add.image);
   const stickers: Array<{ obj: Record<string, MockFn>; key: string }> = [];
   for (let i = 0; i < imageMock.mock.calls.length; i++) {
-    const key = imageMock.mock.calls[i][2] as string;
-    if (typeof key === "string" && key.startsWith("sticker_")) {
+    const [x, y, key] = imageMock.mock.calls[i] as [number, number, string];
+    if (typeof key === "string" && key.startsWith("sticker_") && !(x === 68 && y === 68)) {
       stickers.push({ obj: imageMock.mock.results[i].value as Record<string, MockFn>, key });
     }
   }
