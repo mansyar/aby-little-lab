@@ -34,10 +34,16 @@
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
 | RM-21 | Run the December dependency-majors sweep | chore | medium | — | — | user |
-| RM-25 | Add gentle co-play prompts for grown-up and child | feature | medium | [20261210-co-play-prompts](./archive/20261210-co-play-prompts/index.md) | - | user |
-| RM-26 | Give the child a sticker album on the Hub | feature | medium | [20261210-child-sticker-album](./archive/20261210-child-sticker-album/index.md) | — | user |
 | RM-27 | Keep 28 days of activity so Progress can show a trend | feature | medium | — | — | user |
+| RM-29 | Make CI retry the Playwright system-dependency install | chore | medium | — | — | user |
+| RM-31 | Add co-play prompts for the remaining talk-rich games | feature | medium | — | — | user |
+| RM-32 | Show 28-day activity trends in parent Progress | feature | medium | RM-27 | — | user |
+| RM-33 | Deepen Shadow Match and Animal Trace content pools | feature | medium | — | — | user |
+| RM-38 | Raise hub tile icon legibility and label the picks ribbon | chore | medium | — | — | user |
+| RM-40 | Run an all-assets fidelity pass across art, sound, and speech | chore | medium | RM-38 | — | user |
 | RM-28 | Explore one open-ended creative studio game | feature | low | RM-23 | — | user |
+| RM-35 | Explore a fourth mastery tier | feature | low | — | — | user |
+| RM-39 | Improve narrow-theme board layout for small groups | refactor | low | RM-36 | — | user |
 
 ## Dropped
 
