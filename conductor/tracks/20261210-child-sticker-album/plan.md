@@ -46,11 +46,11 @@
 - **Covers:** AC-3, AC-5
 - **Touches:** `e2e/journeys/hub*.spec.ts` (hub journey equivalent), `docs/PRD.md`, `docs/TDD.md`, `conductor/product.md`, `README.md` (only where Hub/profile-chip behaviour is described), `conductor/tracks/20261210-child-sticker-album/verification/`
 - **Verification:** `pnpm playwright test e2e/journeys/<hub journey>`, `pnpm verify`, `node scripts/validate-docs.js`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: E2E journey** — covers: AC-3
-  - [ ] **P3.T1.1: Fixture profile with earned stickers at mixed tiers** — open album from top-left tile, assert colour/stars vs silhouettes, tap an earned sticker and assert its game scene loads, go back
-- [ ] **P3.T2: Doc sync** — covers: AC-5
-  - [ ] **P3.T2.1: PRD/TDD/product.md** — child album behaviour, chip retirement from Hub, read-only derivation contract
-- [ ] **P3.T3: Integrated verification** — covers: AC-5
-  - [ ] **P3.T3.1: `pnpm verify`** green incl. bundle budget; evidence recorded under `verification/integrated.md`
+- [x] **P3.T1: E2E journey** — covers: AC-3
+  - [x] **P3.T1.1: Fixture profile with earned stickers at mixed tiers** — open album from top-left tile, assert colour/stars vs silhouettes, tap an earned sticker and assert its game scene loads, go back
+- [x] **P3.T2: Doc sync** — covers: AC-5
+  - [x] **P3.T2.1: PRD/TDD/product.md** — child album behaviour, chip retirement from Hub, read-only derivation contract
+- [x] **P3.T3: Integrated verification** — covers: AC-5
+  - [x] **P3.T3.1: `pnpm verify`** green incl. bundle budget; evidence recorded under `verification/integrated.md`
