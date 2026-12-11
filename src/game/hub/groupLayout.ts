@@ -61,7 +61,9 @@ export function chipCenter(index: number, canvasWidth = 1024): { x: number; y: n
  * One to three tiles sit in a single row of that many columns; four or more wrap
  * at three columns. Every row is centred inside the board and the board is
  * centred on the canvas, so a short last row (a 4-tile group's second row, a
- * 5-tile group's pair) reads as deliberate rather than left-aligned.
+ * 5-tile group's pair) reads as deliberate rather than left-aligned — unless
+ * centring would intrude into the chip band, in which case the board is anchored
+ * at the band's bottom edge instead (the 9-tile Thinking board).
  */
 export function groupTilePosition(
   index: number,
@@ -73,7 +75,8 @@ export function groupTilePosition(
   const cols = Math.min(tiles, GROUP_MAX_COLS);
   const rows = Math.ceil(tiles / cols);
   const boardHeight = rows * GROUP_TILE_HEIGHT + (rows - 1) * GROUP_TILE_SPACING;
-  const startY = (canvasHeight - boardHeight) / 2;
+  const chipBandBottom = CHIP_ROW_CENTER_Y + CHIP_HEIGHT / 2;
+  const startY = Math.max(chipBandBottom, (canvasHeight - boardHeight) / 2);
 
   const row = Math.floor(index / cols);
   const col = index % cols;
