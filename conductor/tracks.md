@@ -322,4 +322,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 - [x] **Track: Watch-me demonstration for silent or first-round play** - [20261210-watch-me-demonstration](./archive/20261210-watch-me-demonstration/index.md) - feature - medium
 - [x] **Track: Co-play prompts for grown-up and child** - [20261210-co-play-prompts](./archive/20261210-co-play-prompts/index.md) - feature - medium
 - [x] **Track: Give the child a sticker album on the Hub** - [20261210-child-sticker-album](./archive/20261210-child-sticker-album/index.md) - feature - medium
+- [ ] **Track: Fix the Thinking hub board overlapping the theme chips** — [20261211-thinking-hub-overlap-fix](./tracks/20261211-thinking-hub-overlap-fix/index.md) — bug — high
 
