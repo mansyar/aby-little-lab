@@ -5,7 +5,6 @@ import { createGameLoadCue } from "../components/GameLoadCue";
 import { ParentGuideCard } from "../components/ParentGuideCard";
 import { ParentLock } from "../components/ParentLock";
 import type { PlayTimeNudge } from "../components/PlayTimeIndicator";
-import { ProfileChip } from "../components/ProfileChip";
 import { PwaToasts } from "../components/PwaToasts";
 import { SettingsPanel } from "../components/SettingsPanel";
 import type { HelpTopicId } from "../components/settings/helpContent";
@@ -25,6 +24,7 @@ import {
   type GameLaunchController,
   type GameLaunchCue,
 } from "../game/hub/gameLaunch";
+import { createHubAlbum, type HubAlbumController } from "../game/hub/hubAlbum";
 import { createHubAttract, type HubAttractController } from "../game/hub/hubAttract";
 import type { HubE2EState } from "../game/hub/hubE2E";
 import { fallbackE2ESettings, getHubPublishers } from "../game/hub/hubE2ERegistry";
@@ -36,7 +36,7 @@ import {
 } from "../game/hub/playTimeUi";
 import type { ArtKeyEntry } from "../game/hub/prewarm";
 import { createReplayCue } from "../game/hub/replayCue";
-import { buildRibbonRow } from "../game/hub/ribbonRow";
+import { buildRibbonRow, wireRibbonTileGesture } from "../game/hub/ribbonRow";
 import {
   applyTimeUpLock as dimTilesForTimeUp,
   restoreTiles as restoreDimmedTiles,
@@ -80,8 +80,8 @@ export class HubScene extends Phaser.Scene {
   private readonly attract: HubAttractController;
   /** Lock flag, indicator, nudge and visibility hook, owned by `playTimeUi.ts`. */
   private readonly playTime: PlayTimeUiController;
-  /** Profile chip + picker: active avatar, switch UI (top-left, kid-tappable). */
-  private profileChip: ProfileChip;
+  /** Child sticker album: tile, view, back and launch, owned by `hubAlbum.ts`. */
+  private readonly hubAlbum: HubAlbumController;
   /** PWA lifecycle toast wiring (update/offline). */
   private pwaToasts: PwaToasts;
   /** Launch flow (single-flight flag, visit token, retry cue). */
@@ -120,22 +120,20 @@ export class HubScene extends Phaser.Scene {
 
   constructor() {
     super({ key: "Hub" });
-    this.profileChip = new ProfileChip({
+    this.hubAlbum = createHubAlbum({
       scene: this,
+      getActiveProfile: () => getActiveProfile(),
       onOpen: () => {
-        // The picker is front-most: no retry cue may survive behind it (FR-6).
+        // The album is front-most: no retry cue may survive behind it (FR-6).
         this.hideLoadCue();
         this.startAudioFn();
       },
-      onSwitch: () => {
-        // switchProfile has run: start this profile's visit empty and re-derive.
-        this.replayCue.resetForProfile(getActiveProfile().id);
-        this.grid.rerenderStickerShelf();
-        this.syncRibbonRow(); // picks derive from the new profile's progress
-        this.playTime.refreshPlayTimeState();
-        this.attract.resetForVisit();
-        this.attract.resetIdleAttract();
-        this.restartPrewarm(); // prewarm order is recency-first per profile
+      activateGame: (gameId) => {
+        if (this.playTime.isTimeUp()) return;
+        const tileIndex = GAME_TILES.findIndex((tile) => tile.gameId === gameId);
+        if (tileIndex < 0) return;
+        this.grid.navLocked = true;
+        this.launcher.activateTile(tileIndex);
       },
     });
     this.pwaToasts = new PwaToasts(this);
@@ -166,7 +164,7 @@ export class HubScene extends Phaser.Scene {
       isTimeUp: () => this.playTime.isTimeUp(),
       activateTile: (tileIndex, tile) => this.activateTile(tileIndex, tile),
       onUserGesture: () => this.attract.resetIdleAttract(),
-      gestureBlocked: () => Boolean(this.profileChip.isOpen() || this.settingsPanel?.e2eOpen()),
+      gestureBlocked: () => Boolean(this.hubAlbum.isOpen() || this.settingsPanel?.e2eOpen()),
       onBoardChange: () => {
         this.hideLoadCue();
         this.replayCue.refreshCue();
@@ -316,7 +314,7 @@ export class HubScene extends Phaser.Scene {
     attachPressFeedback(settingsButton);
     settingsButton.on("pointerdown", startAudio);
 
-    this.profileChip.create();
+    this.hubAlbum.createTile();
 
     // The guide card is created before the toasts are wired: both sit
     // top-centre, and the engine's hit test prefers the later-created
@@ -337,7 +335,7 @@ export class HubScene extends Phaser.Scene {
       this.settingsPanel?.destroy();
       this.settingsPanel = undefined;
       this.settingsButton = undefined;
-      this.profileChip.destroy();
+      this.hubAlbum.teardown();
       this.playTime.destroy();
       // A prewarm belongs to its visit: drop pending slots (FR-5).
       this.cancelPrewarm();
@@ -406,7 +404,7 @@ export class HubScene extends Phaser.Scene {
     this.settingsPanel?.destroy();
     this.settingsPanel = new SettingsPanel(this, undefined, () => {
       this.grid.rerenderStickerShelf();
-      this.profileChip.refresh();
+      this.hubAlbum.refreshTile();
       this.playTime.refreshPlayTimeState();
     });
     if (topicId !== undefined) {
@@ -445,7 +443,18 @@ export class HubScene extends Phaser.Scene {
         getProgress(),
         GAME_TILES.map((tile) => tile.gameId),
       ),
-      (tile, tileIndex) => this.wireRibbonGesture(tile, tileIndex),
+      (tile, tileIndex) =>
+        wireRibbonTileGesture(tile, tileIndex, {
+          isTimeUp: () => this.playTime.isTimeUp(),
+          gestureBlocked: () => this.grid.deps.gestureBlocked(),
+          isNavLocked: () => this.grid.navLocked,
+          lockNav: () => {
+            this.grid.navLocked = true;
+          },
+          isSwiping: () => this.grid.swipes.swiping,
+          isFiltered: () => this.grid.filtered,
+          activateTile: (index, ribbonTile) => this.activateTile(index, ribbonTile),
+        }),
     );
     this.ribbonTiles = row.tiles;
     this.ribbonGameIds = row.gameIds;
@@ -466,38 +475,6 @@ export class HubScene extends Phaser.Scene {
   private syncRibbonRow(): void {
     if (this.grid.filtered) this.destroyRibbonRow();
     else this.createRibbonRow();
-  }
-
-  /**
-   * The grid tile gesture, replicated for ribbon tiles against this scene's
-   * own state: a release navigates only after a matching press, and never
-   * while time is up, navigation is locked, a swipe is in flight, a group
-   * filter is active, or the picker/Settings owns gestures. An approved
-   * release takes the identical launch path as a grid tile tap.
-   */
-  private wireRibbonGesture(tile: Phaser.GameObjects.Rectangle, tileIndex: number): void {
-    let pressed = false;
-    let releaseBlocked = false;
-    tile.on("pointerdown", () => {
-      pressed = true;
-      releaseBlocked = this.grid.deps.gestureBlocked();
-    });
-    for (const event of ["pointerout", "pointercancel"] as const) {
-      tile.on(event, () => {
-        pressed = false;
-        releaseBlocked = false;
-      });
-    }
-    tile.on("pointerup", () => {
-      const hadPress = pressed;
-      pressed = false;
-      if (!hadPress) return;
-      if (this.playTime.isTimeUp()) return;
-      if (this.grid.navLocked || this.grid.swipes.swiping || this.grid.filtered) return;
-      if (releaseBlocked || this.grid.deps.gestureBlocked()) return;
-      this.grid.navLocked = true;
-      this.activateTile(tileIndex, tile);
-    });
   }
 
   /** Removes the retry cue, if one is up. Safe to call at any time. */
@@ -582,10 +559,5 @@ export class HubScene extends Phaser.Scene {
   /** Drops pending prewarm slots and any in-flight import's result. */
   private cancelPrewarm(): void {
     this.prewarmer.cancelPrewarm();
-  }
-
-  /** Restarts both passes so pending work takes a new order. */
-  private restartPrewarm(): void {
-    this.prewarmer.restartPrewarm();
   }
 }

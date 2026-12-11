@@ -2,14 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockFn } from "../helpers/phaserMock";
 import {
   completeFadeOuts,
-  findLastAddedImage,
   getMockFn,
   getRectangles,
   mockSettingsPanel,
   triggerAllPointerdowns,
   triggerAllPointerups,
   triggerPointerdownOn,
-  triggerPointerupOn,
 } from "../helpers/sceneFlowHarness";
 
 /**
@@ -357,13 +355,18 @@ describe("Hub play-time enforcement", () => {
     expect(moons).toHaveLength(1);
     const moon = moons[0];
 
-    const chip = findLastAddedImage(scene, "animal_cat");
-    if (!chip) throw new Error("chip not created");
-    triggerPointerdownOn(chip);
-    triggerPointerupOn(chip);
-    const dogAvatar = findLastAddedImage(scene, "animal_dog");
-    if (!dogAvatar) throw new Error("picker avatar not created");
-    triggerPointerupOn(dogAvatar);
+    // Profiles switch from Settings now (the kid-facing chip is retired):
+    // open the panel via the parental hold, switch in storage, then fire
+    // the panel's change callback, which re-reads the active profile.
+    triggerAllPointerdowns(scene);
+    const holdCallback = getMockFn(scene.time.delayedCall).mock.calls.find(
+      (call) => call[0] === 3000,
+    )?.[1] as () => void;
+    holdCallback();
+    const settingsArgs = mockSettingsPanel.mock.calls.at(-1) as unknown[];
+    const onSettingsChange = settingsArgs[2] as () => void;
+    switchProfile("p2");
+    onSettingsChange();
 
     expect(getActiveProfile().id).toBe("p2");
     for (const tile of tiles) {

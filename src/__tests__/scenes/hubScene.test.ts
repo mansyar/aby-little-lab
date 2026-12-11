@@ -229,10 +229,12 @@ vi.mock("../../utils/storage", async (importOriginal) => {
 });
 
 import { createArtLoadingCue } from "../../components/ArtLoadingCue";
+import { CHILD_ALBUM_SILHOUETTE_ALPHA } from "../../components/ChildStickerAlbum";
 import { SettingsPanel } from "../../components/SettingsPanel";
 import { music } from "../../game/art/music";
 import { preloadArtGroups } from "../../game/art/registry";
 import { shapes } from "../../game/art/shapes";
+import { deriveAlbumSlots } from "../../game/childStickerAlbum";
 import artGroupsSource from "../../game/hub/artGroups.ts?raw";
 import { wideGridOrigin, wideTileCenter } from "../../game/hub/gridLayout";
 import {
@@ -243,21 +245,16 @@ import {
   startArtPrewarm,
   startPrewarm,
 } from "../../game/hub/prewarm";
-import { SUGGESTION_RING_RADIUS } from "../../game/hub/replayCue";
 import { todaysPicks } from "../../game/hub/todaysPicks";
 import { pagedTilePosition } from "../../game/hubPaging";
 import { GAME_TILES } from "../../game/hubTiles";
-import { normalizeNarrationPace } from "../../game/narrationPace";
 import { HubScene } from "../../scenes/HubScene";
 import hubSceneSource from "../../scenes/HubScene.ts?raw";
 import { loadSceneWithRetry } from "../../scenes/sceneRegistry";
 import type { GameId } from "../../types";
 import {
-  addProfile,
   earnSticker,
   getActiveProfile,
-  getAvailableAvatars,
-  getProfiles,
   getProgress,
   recordGameResult,
   recordPlayTime,
@@ -681,15 +678,15 @@ describe("HubScene paged grid (narrow viewports)", () => {
     );
   });
 
-  it("ignores swipes while the profile picker overlay is open", () => {
+  it("ignores swipes while the sticker album overlay is open", () => {
     const scene = createNarrowHub();
-    // Open the picker by tapping the avatar chip (image at 68, 68).
+    // Open the album by tapping the album tile (image at 68, 68).
     const chip = mockRegistry.find(
       (obj) => obj.kind === "image" && obj.args?.[0] === 68 && obj.args?.[1] === 68,
     );
-    if (!chip) throw new Error("profile chip image not found");
+    if (!chip) throw new Error("album tile image not found");
     // Fire a full press (pointerdown + pointerup) in dispatch order, exactly as
-    // the engine reports a tap: the chip only opens on a release it took.
+    // the engine reports a tap: the tile only opens on a release it took.
     for (const { name, cb } of chip.allHandlers) {
       if (name === "pointerdown") cb();
     }
@@ -719,7 +716,7 @@ describe("HubScene paged grid (narrow viewports)", () => {
       grid: { deps: { gestureBlocked: () => boolean } };
     };
 
-    // The profile chip stays closed, so no overlay owns the gesture yet.
+    // The album stays closed, so no overlay owns the gesture yet.
     expect(probe.grid.deps.gestureBlocked()).toBe(false);
 
     const Panel = SettingsPanel as unknown as new () => {
@@ -900,22 +897,44 @@ describe("HubScene profile and hierarchy cohesion", () => {
     });
   }
 
-  function getChipImage(): MockObject {
-    const chip = mockRegistry.find(
+  function getAlbumTileImage(): MockObject {
+    const tile = mockRegistry.find(
       (obj) => obj.kind === "image" && obj.args?.[0] === 68 && obj.args?.[1] === 68,
     );
-    if (!chip) throw new Error("profile chip image not found");
-    return chip;
+    if (!tile) throw new Error("album tile image not found");
+    return tile;
   }
 
-  /** Small decorative/state rectangles (rings, badges) near a point. */
-  function getSmallRectsNear(cx: number, cy: number, tolerance = 2): MockObject[] {
-    return mockRegistry.filter((obj) => {
-      if (obj.kind !== "rectangle") return false;
-      const [x, y, w, h] = obj.args as number[];
-      if (w > 300 || h > 300) return false;
-      return Math.abs(x - cx) <= tolerance && Math.abs(y - cy) <= tolerance;
-    });
+  /** The album's live back control, or undefined while the album is closed. */
+  function getAlbumBack(): MockObject | undefined {
+    return mockRegistry.find(
+      (obj) =>
+        obj.kind === "text" &&
+        typeof obj.args?.[2] === "string" &&
+        (obj.args[2] as string).includes("Back") &&
+        obj.destroy.mock.calls.length === 0,
+    );
+  }
+
+  /** Opens the album by a full tile press, exactly as the engine reports a tap. */
+  function openAlbum(): void {
+    fireAll(getAlbumTileImage(), "pointerdown");
+    fireAll(getAlbumTileImage(), "pointerup");
+  }
+
+  /**
+   * Live album sticker image for a texture key among objects created since
+   * `mark` (the shelf shows the same textures, so board objects are excluded).
+   */
+  function albumStickerImage(mark: number, textureKey: string): MockObject | undefined {
+    return mockRegistry
+      .slice(mark)
+      .find(
+        (obj) =>
+          obj.kind === "image" &&
+          obj.args?.[2] === textureKey &&
+          obj.destroy.mock.calls.length === 0,
+      );
   }
 
   /** Fires every handler for an event, matching real Phaser dispatch order. */
@@ -925,65 +944,108 @@ describe("HubScene profile and hierarchy cohesion", () => {
     }
   }
 
-  it("marks the active-profile avatar chip with a persistent ring outline", () => {
-    setReducedMotion(false);
+  it("places the album tile at the top-left corner with the emblem sticker", () => {
     const scene = new HubScene();
     scene.create();
 
-    const chip = getChipImage();
-    expect(chip).toBeDefined();
+    const tile = getAlbumTileImage();
+    expect(tile).toBeDefined();
 
-    // A flat storybook ring centered on the chip (not scale alone).
-    const rings = getSmallRectsNear(chip.args?.[0] as number, chip.args?.[1] as number);
-    expect(rings.length).toBeGreaterThan(0);
-    const ring = rings[0];
-    if (!ring) throw new Error("chip ring rectangle not found");
-    const [, , rw, rh] = ring.args as number[];
-    expect(rw).toBeGreaterThanOrEqual(72); // AVATAR_CHIP_DISPLAY
-    expect(rh).toBeGreaterThanOrEqual(72);
+    // No earned sticker yet: the emblem is the first slot's sticker texture.
+    const firstSlot = deriveAlbumSlots(getActiveProfile())[0];
+    if (!firstSlot) throw new Error("album has no first slot");
+    expect(tile.args?.[2]).toBe(firstSlot.stickerKey);
+
+    // A lone release (begun in the previous scene) must not open the album.
+    fireAll(tile, "pointerup");
+    expect(getAlbumBack()).toBeUndefined();
   });
 
-  it("marks the active avatar inside the picker with a ring while keeping its larger scale", () => {
+  it("opens the album from the tile, re-derives on every open, and closes with back", () => {
     setReducedMotion(false);
     const scene = new HubScene();
     scene.create();
 
-    // Ensure at least two profiles so the picker has a real choice.
-    if (getProfiles().length < 2) {
-      addProfile(getAvailableAvatars()[0]);
-      mockRegistry.length = 0;
-      const fresh = new HubScene();
-      fresh.create();
-    }
+    const gameId: GameId = "animal-trace";
+    const slot = deriveAlbumSlots(getActiveProfile()).find((entry) => entry.gameId === gameId);
+    if (!slot) throw new Error("album slot not found");
 
-    const baseScale = 96 / 256; // PICKER_AVATAR_DISPLAY / AVATAR_TEXTURE_SIZE
-    const activeScale = baseScale * 1.15;
-    fireAll(getChipImage(), "pointerdown");
-    fireAll(getChipImage(), "pointerup");
+    const firstMark = mockRegistry.length;
+    openAlbum();
+    expect(getAlbumBack()).toBeDefined();
 
-    const avatars = mockRegistry.filter(
-      (obj) =>
-        obj.kind === "image" &&
-        obj.args?.[1] === 384 &&
-        obj.setScale.mock.calls.some((call) => call[0] === activeScale),
-    );
-    expect(avatars).toHaveLength(1);
-    const active = avatars[0];
-    if (!active) throw new Error("active picker avatar not found");
+    // Unearned: the slot renders as a silhouette.
+    const silhouette = albumStickerImage(firstMark, slot.stickerKey);
+    if (!silhouette) throw new Error("silhouette sticker image not found");
+    expect(silhouette.setAlpha).toHaveBeenCalledWith(CHILD_ALBUM_SILHOUETTE_ALPHA);
 
-    const rings = getSmallRectsNear(active.args?.[0] as number, 384);
-    expect(rings.length).toBeGreaterThan(0);
+    // Back closes the album and tears its objects down. The press must
+    // start on the control (a lone release over the corner opens nothing
+    // and closes nothing), so drive pointerdown first.
+    const back = getAlbumBack();
+    if (!back) throw new Error("album back control not found");
+    fireAll(back, "pointerdown");
+    fireAll(back, "pointerup");
+    expect(getAlbumBack()).toBeUndefined();
+    expect(albumStickerImage(firstMark, slot.stickerKey)).toBeUndefined();
 
-    // The larger scale remains as an additional cue (pin existing behavior).
-    expect(active.setScale).toHaveBeenCalledWith(activeScale);
-    const inactive = mockRegistry.filter(
-      (obj) =>
-        obj.kind === "image" &&
-        obj.args?.[1] === 384 &&
-        obj !== active &&
-        obj.setScale.mock.calls.some((call) => call[0] === baseScale),
-    );
-    expect(inactive.length).toBe(getProfiles().length - 1);
+    // Earning while closed shows up on the next open: contents re-derive.
+    earnSticker(gameId);
+    const secondMark = mockRegistry.length;
+    openAlbum();
+    const earned = albumStickerImage(secondMark, slot.stickerKey);
+    if (!earned) throw new Error("earned sticker image not found");
+    expect(earned.setAlpha).not.toHaveBeenCalledWith(CHILD_ALBUM_SILHOUETTE_ALPHA);
+  });
+
+  it("launches the earned game from the album exactly once", async () => {
+    // Reduced motion completes the pop immediately, so the launch hook fires.
+    setReducedMotion(true);
+    const scene = new HubScene();
+    scene.create();
+
+    const gameId: GameId = "animal-trace";
+    earnSticker(gameId);
+    mockRecordGamePlay.mockClear();
+    const slot = deriveAlbumSlots(getActiveProfile()).find((entry) => entry.gameId === gameId);
+    if (!slot) throw new Error("album slot not found");
+
+    const mark = mockRegistry.length;
+    openAlbum();
+    const sticker = albumStickerImage(mark, slot.stickerKey);
+    if (!sticker) throw new Error("earned sticker image not found");
+    fireAll(sticker, "pointerdown");
+    fireAll(sticker, "pointerup");
+    await settleLoad(loadSceneWithRetry);
+
+    expect(mockRecordGamePlay).toHaveBeenCalledWith(gameId);
+    // The album closed for the launch, so no album chrome survives the trip.
+    expect(getAlbumBack()).toBeUndefined();
+  });
+
+  it("wiggles a silhouette in place without launching", () => {
+    setReducedMotion(false);
+    const scene = new HubScene();
+    scene.create();
+    mockRecordGamePlay.mockClear();
+
+    const gameId: GameId = "animal-trace";
+    const slot = deriveAlbumSlots(getActiveProfile()).find((entry) => entry.gameId === gameId);
+    if (!slot) throw new Error("album slot not found");
+
+    const mark = mockRegistry.length;
+    openAlbum();
+    const sticker = albumStickerImage(mark, slot.stickerKey);
+    if (!sticker) throw new Error("silhouette sticker image not found");
+
+    const tweensBefore = (scene.tweens.add as MockFn).mock.calls.length;
+    fireAll(sticker, "pointerdown");
+    fireAll(sticker, "pointerup");
+
+    // The wiggle tween ran, nothing launched, and the album stayed open.
+    expect((scene.tweens.add as MockFn).mock.calls.length).toBeGreaterThan(tweensBefore);
+    expect(mockRecordGamePlay).not.toHaveBeenCalledWith(gameId);
+    expect(getAlbumBack()).toBeDefined();
   });
 
   it("keeps pressed-tile feedback without breaking navigation semantics", () => {
@@ -1140,7 +1202,9 @@ describe("HubScene profile and hierarchy cohesion", () => {
       (obj) =>
         obj.kind === "image" &&
         typeof obj.args?.[2] === "string" &&
-        (obj.args[2] as string).startsWith("sticker_"),
+        (obj.args[2] as string).startsWith("sticker_") &&
+        // The album tile at top-left also uses a sticker texture; it is not shelf.
+        !(obj.args[0] === 68 && obj.args[1] === 68),
     );
     expect(earned).toHaveLength(2);
 
@@ -1188,90 +1252,6 @@ describe("HubScene profile and hierarchy cohesion", () => {
         obj.fillStyle.mock.calls.some((call) => call[0] === 0xed8936), // HINT_WARM_COLOR
     );
     expect(arcs.length).toBeGreaterThan(0);
-  });
-
-  it("switches profiles from the picker and re-textures the chip", () => {
-    setReducedMotion(false);
-    mockSpeech.speakSentence.mockClear();
-    const scene = new HubScene();
-    scene.create();
-    let current = scene;
-    if (getProfiles().length < 2) {
-      addProfile(getAvailableAvatars()[0]);
-      mockRegistry.length = 0;
-      current = new HubScene();
-      current.create();
-    }
-
-    // AC-4: the entry cue is a static, textless ring on the suggested tile.
-    const initial = replayProbe(current).replayCue;
-    expect(initial.suggestion).not.toBeNull();
-    const ring = initial.ring as unknown as MockObject;
-    const suggested = replayProbe(current)
-      .grid.visibleGameEntries()
-      .find((entry) => entry.gameId === initial.suggestion);
-    expect(suggested).toBeDefined();
-    expect(ring.strokeCircle).toHaveBeenCalledWith(
-      suggested?.target.x,
-      suggested?.target.y,
-      SUGGESTION_RING_RADIUS,
-    );
-    expect(mockSpeech.speakSentence).not.toHaveBeenCalled();
-
-    // Make the outgoing visit non-empty so the reset is observable.
-    const sample = GAME_TILES.find((tile) => tile.gameId !== initial.suggestion);
-    if (!sample) throw new Error("no alternate game tile");
-    initial.recordPlay(sample.gameId);
-
-    function switchProfiles(): void {
-      fireAll(getChipImage(), "pointerdown");
-      fireAll(getChipImage(), "pointerup");
-      const baseScale = 96 / 256;
-      const other = mockRegistry.find(
-        (obj) =>
-          obj.kind === "image" &&
-          obj.args?.[1] === 384 &&
-          obj.destroy.mock.calls.length === 0 &&
-          obj.setScale.mock.calls.some((call) => call[0] === baseScale),
-      );
-      if (!other) throw new Error("inactive picker avatar not found");
-      fireAll(other, "pointerup");
-    }
-
-    const before = getActiveProfile().id;
-    switchProfiles();
-
-    expect(getActiveProfile().id).not.toBe(before);
-    // Pace follows the newly active profile, not the one the child just left.
-    expect(mockSpeech.setNarrationPace).toHaveBeenCalledWith(
-      normalizeNarrationPace(getActiveProfile().narrationPace),
-    );
-    // Picker closed: every picker avatar was destroyed.
-    for (const obj of mockRegistry.filter((o) => o.kind === "image" && o.args?.[1] === 384)) {
-      expect(obj.destroy.mock.calls.length).toBeGreaterThan(0);
-    }
-
-    // AC-7: the new profile starts empty and both cues are re-derived.
-    const after = replayProbe(current).replayCue;
-    expect(after.visit.played.size).toBe(0);
-    expect(after.visit.lastPlayed).toBeNull();
-    expect(after.suggestion).not.toBeNull();
-    const newRing = after.ring as unknown as MockObject;
-    expect(newRing).not.toBe(ring);
-    expect(newRing.strokeCircle).toHaveBeenCalled();
-    expect(mockSpeech.speakSentence).not.toHaveBeenCalled();
-    // AC-6/NFR-2: the shelf spotlight is re-derived as a static empty-slot cue.
-    expect(replayProbe(current).grid.spotlightGameId).toBeNull();
-    expect(replayProbe(current).grid.spotlightGraphics).toHaveLength(1);
-
-    // Switching back starts a fresh visit for the original profile too.
-    after.recordPlay(sample.gameId);
-    switchProfiles();
-    expect(getActiveProfile().id).toBe(before);
-    const back = replayProbe(current).replayCue;
-    expect(back.visit.played.size).toBe(0);
-    expect(back.visit.lastPlayed).toBeNull();
-    expect(back.suggestion).not.toBeNull();
   });
 
   it("adds no idle motion tweens under reduced motion while tiles stay tappable", () => {

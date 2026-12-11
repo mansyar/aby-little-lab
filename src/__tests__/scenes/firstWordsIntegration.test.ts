@@ -285,8 +285,12 @@ describe("First Words integration flows", () => {
     const hub = new HubScene();
     hub.create();
     const imageMock = getMockFn(hub.add.image);
-    const stickerCalls = imageMock.mock.calls.filter((call) =>
-      ["sticker_word_match", "sticker_word_builder"].includes(call[2] as string),
+    // The Hub album tile (68, 68) also renders the first earned sticker;
+    // it is not a shelf thumbnail and is excluded here.
+    const stickerCalls = imageMock.mock.calls.filter(
+      (call) =>
+        ["sticker_word_match", "sticker_word_builder"].includes(call[2] as string) &&
+        !(call[0] === 68 && call[1] === 68),
     );
     expect(stickerCalls.map((c) => c[2])).toEqual(
       expect.arrayContaining(["sticker_word_match", "sticker_word_builder"]),

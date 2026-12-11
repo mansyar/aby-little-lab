@@ -3,7 +3,6 @@ import type { MockFn } from "../helpers/phaserMock";
 import {
   completeFadeOuts,
   emitPwaEvent,
-  expectUsesDefaultFrameHitArea,
   findLastAddedImage,
   fireAllObjectEvents,
   getAllGameObjects,
@@ -96,6 +95,7 @@ vi.mock("../../scenes/sceneRegistry", async () => {
   };
 });
 
+import { deriveAlbumSlots } from "../../game/childStickerAlbum";
 import { GAME_TILES } from "../../game/hubTiles";
 import { HubScene } from "../../scenes/HubScene";
 import { PreloadScene, SHELL_ASSETS } from "../../scenes/PreloadScene";
@@ -291,7 +291,7 @@ describe("HubScene", () => {
     expect(mockSettingsPanel).toHaveBeenCalledWith(scene, undefined, expect.any(Function));
   });
 
-  it("refreshes the avatar chip when the settings panel reports a change", () => {
+  it("refreshes the album tile when the settings panel reports a change", () => {
     const scene = new HubScene();
     scene.create();
 
@@ -305,12 +305,12 @@ describe("HubScene", () => {
     // onProgressReset callback passed to the panel, then add a profile.
     const settingsArgs = mockSettingsPanel.mock.calls.at(-1) as unknown[];
     const onProgressReset = settingsArgs[2] as () => void;
+    const tile = albumTileOf(scene);
+    if (!tile) throw new Error("album tile not created");
     addProfile("dog");
     onProgressReset();
 
-    const chip = findLastAddedImage(scene, "animal_cat");
-    expect(chip).toBeDefined();
-    expect(getMockFn(chip?.setTexture)).toHaveBeenCalledWith("animal_dog");
+    expect(getMockFn(tile.setTexture)).toHaveBeenCalledWith(expect.stringMatching(/^sticker_/));
   });
 
   it("creates 7 game tiles", () => {
@@ -477,81 +477,76 @@ describe("HubScene", () => {
   });
 });
 
-describe("Hub profile switcher", () => {
-  it("renders the active profile's avatar as a 96px chip on the Hub", () => {
+/** The Hub's top-left album tile (emblem: the first slot's sticker texture). */
+function albumTileOf(scene: HubScene): Record<string, MockFn> | undefined {
+  const key = deriveAlbumSlots(getActiveProfile())[0]?.stickerKey;
+  return key ? findLastAddedImage(scene, key) : undefined;
+}
+
+/** Whether the Hub's sticker album view is currently open. */
+function albumIsOpen(scene: HubScene): boolean {
+  return (scene as unknown as { hubAlbum: { isOpen(): boolean } }).hubAlbum.isOpen();
+}
+
+/** Opens the album with a full tile press (all handlers, in dispatch order). */
+function openAlbumFromTile(scene: HubScene): void {
+  const tile = albumTileOf(scene);
+  if (!tile) throw new Error("album tile not created");
+  fireAllObjectEvents(tile, "pointerdown");
+  fireAllObjectEvents(tile, "pointerup");
+}
+
+describe("Hub sticker album", () => {
+  it("renders the album tile in the top-left corner of the Hub", () => {
     const scene = new HubScene();
     scene.create();
 
-    const chip = findLastAddedImage(scene, "animal_cat");
-    expect(chip).toBeDefined();
-    if (!chip) return;
-    // Frame-based default hit area covers the visible chip exactly.
-    expectUsesDefaultFrameHitArea(chip);
-    expect(getMockFn(chip.on).mock.calls.some((call) => call[0] === "pointerup")).toBe(true);
+    const tile = albumTileOf(scene);
+    expect(tile).toBeDefined();
+    if (!tile) return;
+    expect(getMockFn(tile.on).mock.calls.some((call) => call[0] === "pointerup")).toBe(true);
   });
 
-  it("opens the avatar picker on chip tap without a parental hold", () => {
+  it("opens the album on tile tap without a parental hold", () => {
     const scene = new HubScene();
     scene.create();
 
-    const chip = findLastAddedImage(scene, "animal_cat");
-    if (!chip) throw new Error("chip not created");
-    triggerPointerdownOn(chip);
-    triggerPointerupOn(chip);
+    openAlbumFromTile(scene);
 
-    expect((scene as unknown as { profileChip: { isOpen(): boolean } }).profileChip.isOpen()).toBe(
-      true,
-    );
+    expect(albumIsOpen(scene)).toBe(true);
     // No 3s parental hold involved: the 3000ms hold callback never fired.
     expect(getMockFn(scene.time.delayedCall).mock.calls.some((call) => call[0] === 3000)).toBe(
       false,
     );
-    // Both chip and picker avatar use the active profile's texture.
-    expect(
-      getMockFn((scene as unknown as { add: Record<string, unknown> }).add.image).mock.calls.filter(
-        (call) => call[2] === "animal_cat",
-      ),
-    ).toHaveLength(2);
   });
 
-  it("switching profiles re-renders the sticker shelf and closes the picker", () => {
+  it("closes the album from its back control", () => {
+    const scene = new HubScene();
+    scene.create();
+
+    openAlbumFromTile(scene);
+    expect(albumIsOpen(scene)).toBe(true);
+
+    const back = getTextObject(scene, "Back");
+    if (!back) throw new Error("album back control not created");
+    // A full press, like the tile's: a lone release must not close the album
+    // (the release that opened it lands over this same corner).
+    fireAllObjectEvents(back, "pointerdown");
+    fireAllObjectEvents(back, "pointerup");
+
+    expect(albumIsOpen(scene)).toBe(false);
+  });
+
+  it("swallows taps outside the album stickers without closing or switching", () => {
     addProfile("dog");
     const scene = new HubScene();
     scene.create();
 
-    const chip = findLastAddedImage(scene, "animal_dog");
-    if (!chip) throw new Error("chip not created");
-    triggerPointerdownOn(chip);
-    triggerPointerupOn(chip);
+    openAlbumFromTile(scene);
+    expect(albumIsOpen(scene)).toBe(true);
 
-    expect(getActiveProfile().id).toBe("p2");
-    const pickerAvatar = findLastAddedImage(scene, "animal_cat");
-    if (!pickerAvatar) throw new Error("picker avatar not created");
-    triggerPointerupOn(pickerAvatar);
-
-    expect(getActiveProfile().id).toBe("p1");
-    expect((scene as unknown as { profileChip: { isOpen(): boolean } }).profileChip.isOpen()).toBe(
-      false,
-    );
-    // Shelf re-rendered: 25 more sticker lookups after the initial 25.
-    expect(hasSticker).toHaveBeenCalledTimes(50);
-    // Chip re-textured to the newly active profile.
-    expect(getMockFn(chip.setTexture)).toHaveBeenCalledWith("animal_cat");
-  });
-
-  it("tapping outside the picker closes it without switching", () => {
-    addProfile("dog");
-    const scene = new HubScene();
-    scene.create();
-
-    const chip = findLastAddedImage(scene, "animal_dog");
-    if (!chip) throw new Error("chip not created");
-    triggerPointerdownOn(chip);
-    triggerPointerupOn(chip);
-
-    // The overlay is the full-screen (1024×768) rectangle added when the
-    // picker opened. Match by geometry: decorative rectangles such as the
-    // active-profile ring may be created after it.
+    // The backdrop is the full-screen (1024×768) rectangle added when the
+    // album opened. Match by geometry: decorative rectangles may come later.
     const rectangleMock = getMockFn(
       (scene as unknown as { add: Record<string, unknown> }).add.rectangle,
     );
@@ -559,14 +554,11 @@ describe("Hub profile switcher", () => {
       .map((r) => r.value as { args?: number[] } & Record<string, MockFn>)
       .filter((r) => r.args?.[2] === 1024)
       .at(-1);
-    if (!overlay) throw new Error("overlay not created");
+    if (!overlay) throw new Error("album backdrop not created");
     triggerPointerupOn(overlay);
 
     expect(getActiveProfile().id).toBe("p2");
-    expect((scene as unknown as { profileChip: { isOpen(): boolean } }).profileChip.isOpen()).toBe(
-      false,
-    );
-    expect(hasSticker).toHaveBeenCalledTimes(25);
+    expect(albumIsOpen(scene)).toBe(true);
   });
 
   it("renders the sticker shelf for the active profile only", () => {

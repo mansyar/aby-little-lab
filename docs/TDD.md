@@ -35,7 +35,7 @@
    - [5.3 ParentLock](#53-parentlock)
    - [5.4 SpeakerButton](#54-speakerbutton)
    - [5.5 SettingsPanel and the settings group](#55-settingspanel-and-the-settings-group)
-   - [5.6 ProfileChip and PlayTimeIndicator](#56-profilechip-and-playtimeindicator)
+   - [5.6 ChildStickerAlbum and PlayTimeIndicator](#56-childstickeralbum-and-playtimeindicator)
    - [5.7 PwaToast and PwaToasts](#57-pwatoast-and-pwatoasts)
    - [5.8 Typography and fonts](#58-typography-and-fonts)
    - [5.9 Local insights and the Overview page](#59-local-insights-and-the-overview-page)
@@ -199,7 +199,7 @@ src/
 │   ├── Mascot.ts
 │   ├── ParentLock.ts
 │   ├── PlayTimeIndicator.ts
-│   ├── ProfileChip.ts
+│   ├── ChildStickerAlbum.ts
 │   ├── PwaToast.ts
 │   ├── PwaToasts.ts
 │   ├── RoundNarrator.ts
@@ -709,7 +709,7 @@ timer.
 
 Every registry entry carries a `group` (`letters`, `numbers`, `thinking`, `play`, `stories`); the id type lives in `src/types/index.ts` and the words live in `src/game/hubGroups.ts`. That module owns the chip table (id, 14px word, spoken sentence, glyph key), `HUB_SELECTIONS` (All first, then the five declared groups), `visibleTileIndexes(selection)` — the registry indexes a chip shows, in registry order — and `selectionSpokenName`. `HUB_GROUPS` is `as const satisfies readonly HubGroup[]`, so a group id without a table row fails typecheck rather than drawing an empty board.
 
-`src/game/hub/groupLayout.ts` is the pure geometry both boards draw from. Chips are 96×84 with 10px between them, centred at `y = 66` in the top band: at 1024 wide their centres are `247, 353, 459, 565, 671, 777`, scaled from the live canvas width so the row clears the avatar chip at `x = 116` and Settings at `x = 908`. Filtered tiles are 176×196 with 20px spacing, `n` columns for `n ≤ 3` and three otherwise, each row centred on the canvas; six tiles land as 3×2, five as 3+2 and two as a centred pair. The All geometry (`hub/gridLayout.ts`) is untouched.
+`src/game/hub/groupLayout.ts` is the pure geometry both boards draw from. Chips are 96×84 with 10px between them, centred at `y = 66` in the top band: at 1024 wide their centres are `247, 353, 459, 565, 671, 777`, scaled from the live canvas width so the row clears the album tile's hit area (to `x = 116`) and Settings at `x = 908`. Filtered tiles are 176×196 with 20px spacing, `n` columns for `n ≤ 3` and three otherwise, each row centred on the canvas; six tiles land as 3×2, five as 3+2 and two as a centred pair. The All geometry (`hub/gridLayout.ts`) is untouched.
 
 `src/game/hub/groupChips.ts` builds the row once per grid lifetime: a cream plate, a glyph, a 14px word and a 96×84 hit `Zone` per chip. The tap goes through the zone rather than the plate so the row cannot be mistaken for a game tile by the launch tests or the browser bridge, and the selected state is fills and strokes only — no tween, because NFR-4 gives the chip row none. A chip tap calls `HubGrid.setGroup`, which repaints the row, rebuilds the board through `buildFilteredGrid`, hides the page dots on a narrow viewport and notifies the owner through `onBoardChange`; `HubScene` speaks the group's name through `speakSentence`, and the selection resets to All in `resetForVisit()`, so nothing is persisted.
 
@@ -864,9 +864,9 @@ While the panel is open `allowPinchZoom()` relaxes the `user-scalable=no` viewpo
 
 The page holds one tracker for its life. `initInstallPrompt()` runs in `src/main.ts` before `new Phaser.Game`, beside `initPwaBridge` ([§3.1](#31-phaser-configuration)), and `getInstallPromptTracker()` returns that stored instance, creating it lazily for an entry point that never called init; a second init reuses the instance, so a page registers one listener pair. `SettingsPanel` borrows it as its default and leaves `destroy()` alone, so closing Settings never stops the capture. `promptAvailable` means a captured, unused prompt exists: spending it clears the flag, only a fresh `beforeinstallprompt` sets it again, and a refused prompt ends as spent too.
 
-### 5.6 ProfileChip and PlayTimeIndicator
+### 5.6 ChildStickerAlbum and PlayTimeIndicator
 
-`src/components/ProfileChip.ts` is the kid-tappable avatar in the top-left: a 72 px avatar with a 96×96 hit area inset 20 px, opening a `PICKER_DEPTH = 20` picker of 96 px avatars spaced 40 px apart. Switching profiles triggers the Hub's `onSwitch`, which re-renders the sticker shelf and the play-time state.
+`src/components/ChildStickerAlbum.ts` is the kid-facing sticker album the Hub opens from its top-left tile: a 72 px emblem (the first earned sticker, else the first game's) with a 96×96 hit area inset 20 px, written in texture-frame space (`albumTileHitArea`) so the target stays 96 px at any raster tier. `HubScene.openAlbum()` re-derives the slots from the active profile on every open via `deriveAlbumSlots` (`src/game/childStickerAlbum.ts`): all 25 registered games in registry order, earned stickers in full colour with their tier stars (`★` × tier at 1/5/15 wins, `#b7791f`, 54 px below the sticker centre), unearned stickers as the same art tinted `0x2d3748` at 35% alpha. The view is a centred 5×5 grid (column pitch 176 px, row pitch 122 px) over a full-screen paper backdrop (`0xfffaf0`; depths 50/51/52) that swallows stray taps; the Hub's own "← Back" control (depth 53) closes it and restores the board as left. An earned tap pops the sticker (160 ms yoyo, or reports immediately under reduced motion) and then launches the game through the existing Hub tile navigation; a silhouette tap only wiggles it. Every control requires the press to start on it — Phaser delivers a release over objects created mid-tap at the same spot, so the tile, the stickers and Back all guard on their own `pointerdown`. The derivation is read-only (no storage or schema change), and the parent Learning Progress album and the Hub sticker shelf are unchanged. The former `ProfileChip` kid profile-switcher is retired: profiles are switched, created and deleted from Settings behind the parental hold.
 
 `src/components/PlayTimeIndicator.ts` renders the active profile's remaining budget as a textless arc: `HINT_ARC_RADIUS = 12`, cool `0x68d391` turning warm `0xed8936` within five minutes of the limit, replaced by a moon badge once the limit is reached. `PlayTimeNudge` is the pre-launch delay: `NUDGE_DELAY = 2000` ms at `NUDGE_DEPTH = 20`.
 
@@ -1403,13 +1403,13 @@ Vitest on happy-dom, `globals: true`, one include pattern (`src/__tests__/**/*.t
 
 ### 10.2 Suite shape
 
-186 test files, 3,941 tests (verified 2026-12-10). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
+187 test files, 3,960 tests (verified 2026-12-11). The 7,013-line `navigation.test.ts` was split into focused files: Hub integration in `navigation`, `hubEngagement` and `hubPlayTime`; lifecycle in `sceneLifecycle` and `bootScene`; each game's flows co-located as `<game>Flow.test.ts`; assets, audio, components, game logic, scenes and utils each in their own folder.
 
 Per-scene flow suites drive a scene through a whole playthrough with the mocked Phaser surface, asserting round counts, correct/incorrect handling, progress dots, completion, sticker award and shutdown cleanup. Logic suites assert invariants over the pure modules. Both slides of each signature pair are exercised with seeded RNGs in the game-logic suites and in the matching scene/flow suites, so a test pins the slide instead of leaving it to chance; the thin story and shape fallback paths are asserted there as well. The Watch Me demo is covered by `src/__tests__/components/watchMeDemo.test.ts` (component contract, silent-autoplay gate, glyph and reduced-motion variant — [§5.10](#510-watchmedemo)) and `src/__tests__/scenes/watchMeDemoScenes.test.ts` (the twelve-game coverage guard against `GAME_REGISTRY` — [§4.3](#43-choiceroundscene)).
 
 ### 10.3 Coverage gates
 
-Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 186 files and 3,941 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
+Thresholds (lines 95 / functions 88 / branches 85 / statements 90) live in `vite.config.ts` and fail `pnpm test:coverage`. Current coverage (verified 2026-11-27) is statements 97.1 %, branches 91.09 %, functions 96.35 % and lines 98.19 % across 187 files and 3,960 tests; per-run coverage instrumentation varies by a fraction of a point between identical runs.
 
 `src/main.ts` and `src/types/**` are excluded from the coverage denominator — the former is a config object plus two side effects, the latter is type-only. `src/scenes/sceneRegistry.ts` is fully covered (100 % on all four metrics) because its loaders are exercised through injected stubs. The lowest file is `src/game/decodeLogic.ts` at 75 % lines, 74.54 % statements, 83.33 % functions and 59.37 % branches; its uncovered lines 66–80 are the fallback distractor path, which a pool of 60 words never forces.
 

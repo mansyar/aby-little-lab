@@ -1,0 +1,31 @@
+{
+  "id": "20261210-child-sticker-album",
+  "title": "Give the child a sticker album on the Hub",
+  "type": "feature",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-11T10:00:00+11:00",
+  "updated_at": "2026-12-11T11:18:07+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261210-child-sticker-album",
+  "base_branch": "master",
+  "base_sha": "a5c36ae4977bcb9df0119b0ba3411224be596274",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 7,
+    "tasks_done": 7
+  },
+  "last_checkpoint": "17d99ceeacd7e3a8f529fdeb3aa44cabf8b09477",
+  "review_verdict": "PASS WITH FINDINGS",
+  "review_rounds": 1,
+  "doc_sync": "done",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/126",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-11T11:18:07+11:00",
+  "archive_path": "conductor/archive/20261210-child-sticker-album"
+}
