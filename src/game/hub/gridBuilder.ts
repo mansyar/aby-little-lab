@@ -268,8 +268,9 @@ export function buildPageGrid(grid: HubGrid, page: number, slideFrom: number | n
  * Builds the filtered board: the selected group's tiles at the larger group
  * geometry, in both layouts (spec FR-4, D3).
  *
- * The board is deliberately layout-independent — one group is at most six tiles,
- * so it needs no paging and no slide — and it is built into the paged object
+ * The board is deliberately layout-independent — it is placed wholly below the
+ * chip band (see `groupTilePosition`), so at current group sizes (at most nine
+ * tiles) it needs no paging and no slide — and it is built into the paged object
  * list, so one teardown covers the wide and paged cases alike. Tiles keep their
  * registry index for the tap callback, which is the identity the launch flow and
  * the bridge both use.

@@ -11,6 +11,7 @@ import {
   GROUP_TILE_WIDTH,
   groupTilePosition,
 } from "../../../game/hub/groupLayout";
+import { ALL_GROUP_ID, HUB_SELECTIONS, visibleTileIndexes } from "../../../game/hubGroups";
 import { fitDisplayScale } from "../../../game/hubPaging";
 
 /**
@@ -127,6 +128,25 @@ describe("groupLayout — filtered board", () => {
         expect(x + GROUP_TILE_WIDTH / 2).toBeLessThanOrEqual(CANVAS.width);
         expect(y - GROUP_TILE_HEIGHT / 2).toBeGreaterThanOrEqual(108); // chip band bottom
         expect(y + GROUP_TILE_HEIGHT / 2).toBeLessThanOrEqual(620); // corner mascot band
+      }
+    }
+  });
+
+  it("keeps every real group size wholly below the chip band and inside the canvas", () => {
+    const chipBandBottom = CHIP_ROW_CENTER_Y + CHIP_HEIGHT / 2;
+    const realCounts = HUB_SELECTIONS.filter((selection) => selection !== ALL_GROUP_ID).map(
+      (selection) => visibleTileIndexes(selection).length,
+    );
+    // The Thinking group is the largest real group (9 tiles); pinning its
+    // presence keeps this sweep honest if the registry changes underneath it.
+    expect(realCounts).toContain(9);
+    const counts = new Set<number>([...realCounts, 1, 2, 3, 4, 5, 6]);
+    for (const count of counts) {
+      for (const [x, y] of centres(count)) {
+        expect(x - GROUP_TILE_WIDTH / 2).toBeGreaterThanOrEqual(0);
+        expect(x + GROUP_TILE_WIDTH / 2).toBeLessThanOrEqual(CANVAS.width);
+        expect(y - GROUP_TILE_HEIGHT / 2).toBeGreaterThanOrEqual(chipBandBottom);
+        expect(y + GROUP_TILE_HEIGHT / 2).toBeLessThanOrEqual(CANVAS.height);
       }
     }
   });
