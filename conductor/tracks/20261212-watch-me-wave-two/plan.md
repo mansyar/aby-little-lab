@@ -54,9 +54,9 @@
 - **Verification:** `pnpm test -- --run src/__tests__/scenes/watchMeDemoScenes.test.ts && pnpm typecheck`
 - **Status:** pending
 
-- [ ] **P4.T1: Wire Memory Match + Musical Memory** — covers: FR-1, FR-2
-- [ ] **P4.T2: Wire Robot Path + Fix-It Machine + Repeat Machine** — covers: FR-1, FR-2
-- [ ] **P4.T3: Wire Pop Freeze** — covers: FR-1, FR-2
+- [x] **P4.T1: Wire Memory Match + Musical Memory** - covers: FR-1, FR-2
+- [x] **P4.T2: Wire Robot Path + Fix-It Machine + Repeat Machine** - covers: FR-1, FR-2
+- [x] **P4.T3: Wire Pop Freeze** - covers: FR-1, FR-2
 
 ## Phase 5: Caption fallback in every game
 
