@@ -16,10 +16,10 @@
 - **Verification:** `pnpm test -- --run src/__tests__/components/watchMeDemo.test.ts && pnpm typecheck`
 - **Status:** pending
 
-- [ ] **P1.T1: Extend WatchMeDemo gesture forms** — covers: FR-2
-  - [ ] **P1.T1.1: Waypoint drag/trace form (press → move → release) with tap-consumption preserved**
-  - [ ] **P1.T1.2: Reduced-motion static form for the drag gesture**
-- [ ] **P1.T2: Inventory demo hooks for the 13 wave-2 scenes** — covers: FR-1, FR-2
+- [x] **P1.T1: Extend WatchMeDemo gesture forms** — covers: FR-2
+  - [x] **P1.T1.1: Waypoint drag/trace form (press → move → release) with tap-consumption preserved**
+  - [x] **P1.T1.2: Reduced-motion static form for the drag gesture**
+- [x] **P1.T2: Inventory demo hooks for the 13 wave-2 scenes** — covers: FR-1, FR-2
 
 ## Phase 2: Wire drag/trace scenes
 
