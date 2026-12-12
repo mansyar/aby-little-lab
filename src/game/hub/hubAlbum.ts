@@ -138,7 +138,12 @@ export function createHubAlbum(deps: HubAlbumDeps): HubAlbumController {
   function createAlbumBack(): void {
     destroyAlbumBack();
     const back = scene.add
-      .text(ALBUM_TILE_INSET, ALBUM_TILE_INSET, "← Back", textStyle({ fontSize: "20px" }))
+      .text(
+        ALBUM_TILE_INSET,
+        ALBUM_TILE_INSET,
+        "← Back",
+        textStyle({ color: "#2d3748", fontSize: "20px" }),
+      )
       .setOrigin(0, 0)
       .setDepth(ALBUM_BACK_DEPTH)
       .setInteractive({
