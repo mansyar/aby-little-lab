@@ -77,6 +77,11 @@ export class DecodeItScene extends ChoiceRoundScene {
     return "decode-it";
   }
 
+  /** Opts into the shared Watch Me demo lifecycle (silent autoplay + glyph). */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
   protected isChoiceCorrect(index: number): boolean {
     return isCorrect(this.rounds[this.roundIndex], index);
   }
