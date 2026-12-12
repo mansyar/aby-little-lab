@@ -18,7 +18,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-34 | Cut a release carrying the December tracks | chore | high | RM-36, RM-37 | — | user |
+| RM-34 | Cut a release carrying the December tracks | chore | high | RM-36, RM-37 | [20261212-release-v1-29-0](./tracks/20261212-release-v1-29-0/index.md) | user |
 
 ## Next
 
