@@ -1,21 +1,23 @@
 import type Phaser from "phaser";
 import { getVoiceAvailability, subscribeVoiceAvailability } from "../audio/voiceAvailability";
 import { isReducedMotion } from "../utils/motion";
-import { attachPressFeedback } from "../utils/pressFeedback";
 import { getSettings } from "../utils/storage";
 import { displayScale } from "../utils/textureTiers";
+import {
+  hasWatchMeDemoPathMethod,
+  resolveWatchMeDemoPath,
+  resolveWatchMeDemoPoint,
+  WATCH_ME_HAND_TEXTURE_KEY,
+  WatchMeDemoGlyph,
+  type WatchMeWatchAgainGlyphOptions,
+} from "./watchMeDemoGlyph";
 
-/** Texture key of the ghost hand, registered in `PreloadScene`'s shell set. */
-export const WATCH_ME_HAND_TEXTURE_KEY = "icon_hand";
-
-/**
- * Texture key of the persistent watch-again glyph. It reuses the ghost-hand
- * art (the only non-speaker icon in the shell set), so no new art is needed.
- */
-export const WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY = WATCH_ME_HAND_TEXTURE_KEY;
-
-/** Display size (px) of the watch-again glyph; well above the 44px touch floor. */
-export const WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE = 96;
+export type { WatchMeWatchAgainGlyphOptions } from "./watchMeDemoGlyph";
+export {
+  WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE,
+  WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY,
+} from "./watchMeDemoGlyph";
+export { WATCH_ME_HAND_TEXTURE_KEY };
 
 /** A point in scene coordinates the hand should demonstrate tapping. */
 export interface WatchMeDemoPoint {
@@ -82,36 +84,6 @@ export interface WatchMeDemoOptions {
   readonly depth?: number;
 }
 
-/** Placement and behavior of the persistent watch-again glyph. */
-export interface WatchMeWatchAgainGlyphOptions {
-  /** Scene coordinates of the glyph's center. */
-  readonly x: number;
-  /** Scene coordinates of the glyph's center. */
-  readonly y: number;
-  /**
-   * Reads the current round's demo target at tap time (a defensive copy is
-   * played). Return `null` when there is no valid target; the tap is then a
-   * no-op.
-   */
-  readonly getTarget: () => WatchMeDemoPoint | null;
-  /**
-   * Optional live waypoint path read at tap time. When it yields at least
-   * one usable point the glyph replays the waypoint (drag/trace) form;
-   * when it is absent, throws, or yields no usable point, the glyph keeps
-   * the point-tap behaviour above.
-   */
-  readonly getPath?: () => readonly WatchMeDemoPoint[] | null;
-  /**
-   * Whether a round transition is in progress right now; while `true`, a
-   * glyph tap is a no-op. Defaults to never transitioning.
-   */
-  readonly isRoundTransitioning?: () => boolean;
-  /** Glyph display size in px; defaults to `WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE`. */
-  readonly displaySize?: number;
-  /** Render depth; defaults one above the demo hand's depth. */
-  readonly depth?: number;
-}
-
 /**
  * Whether speech cannot be heard right now: the SFX toggle is off, or the
  * settled voice availability is `"unavailable"`. A `"pending"` voice read is
@@ -120,11 +92,6 @@ export interface WatchMeWatchAgainGlyphOptions {
  */
 export function isSpeechSilent(): boolean {
   return !getSettings().sfxEnabled || getVoiceAvailability() === "unavailable";
-}
-
-/** Whether `target` carries a callable live waypoint-path read. */
-function hasWatchMeDemoPathMethod(target: object): target is WatchMeDemoPathProvider {
-  return "getWatchMeDemoPath" in target && typeof target.getWatchMeDemoPath === "function";
 }
 
 /** Whether `target` carries a callable live target-point read. */
@@ -184,10 +151,8 @@ export class WatchMeDemo {
   private silentAutoplayFired = false;
   /** True once the child has given their first answer for this scene entry. */
   private firstAnswerGiven = false;
-  /** The persistent watch-again glyph image, once attached. */
-  private watchAgainGlyphImage: Phaser.GameObjects.Image | null = null;
-  /** Defensive copy of the options the attached glyph reads at tap time. */
-  private watchAgainGlyphOptions: WatchMeWatchAgainGlyphOptions | null = null;
+  /** Watch-again glyph controller; owns the glyph image and its tap replay. */
+  private readonly watchAgainGlyphController: WatchMeDemoGlyph;
 
   constructor(scene: Phaser.Scene, options: WatchMeDemoOptions = {}) {
     this.scene = scene;
@@ -201,6 +166,13 @@ export class WatchMeDemo {
       .setDepth(options.depth ?? DEFAULT_DEPTH)
       .setAlpha(0)
       .setVisible(false);
+    this.watchAgainGlyphController = new WatchMeDemoGlyph(scene, {
+      defaultDepth: (this.options.depth ?? DEFAULT_DEPTH) + 1,
+      isDestroyed: () => this.destroyed,
+      isPlaying: () => this.playingNow,
+      play: (point) => void this.play(point),
+      playPath: (path) => void this.playPath(path),
+    });
     scene.events?.on("shutdown", this.handleShutdown);
   }
 
@@ -260,26 +232,26 @@ export class WatchMeDemo {
     }
     const armed = this.silentAutoplayTarget;
     if (Array.isArray(armed)) {
-      if (this.resolvePath(armed) === null) {
+      if (resolveWatchMeDemoPath(armed) === null) {
         return false;
       }
       void this.playPath(armed);
       return true;
     }
-    if (hasWatchMeDemoPathMethod(armed) && this.resolvePath(armed) !== null) {
+    if (hasWatchMeDemoPathMethod(armed) && resolveWatchMeDemoPath(armed) !== null) {
       void this.playPath(armed);
       return true;
     }
     if ("x" in armed && "y" in armed) {
       // A fixed copied point: the only armed shape carrying coordinates.
       const point = { x: armed.x, y: armed.y };
-      if (this.resolvePoint(point) === null) {
+      if (resolveWatchMeDemoPoint(point) === null) {
         return false;
       }
       void this.play(point);
       return true;
     }
-    if (hasWatchMeDemoPointMethod(armed) && this.resolvePoint(armed) !== null) {
+    if (hasWatchMeDemoPointMethod(armed) && resolveWatchMeDemoPoint(armed) !== null) {
       void this.play(armed);
       return true;
     }
@@ -299,89 +271,17 @@ export class WatchMeDemo {
 
   /** The attached watch-again glyph image, or `null` when none is attached. */
   get watchAgainGlyph(): Phaser.GameObjects.Image | null {
-    return this.watchAgainGlyphImage;
+    return this.watchAgainGlyphController.image;
   }
 
-  /**
-   * Attaches (creating on first call) the persistent, textless watch-again
-   * glyph at `options.x/y`: an always-visible interactive image following
-   * the `SpeakerButton` pattern — engine default hit area over a display
-   * size well above the 44px touch floor, plus standard press feedback.
-   * Re-attaching replaces (and destroys) any previous glyph. Tapping it
-   * replays the demo for the current round's target (see
-   * `tryReplayWatchAgain`); it is not an answer surface. Returns `null`
-   * and creates nothing when this component is already destroyed.
-   */
+  /** Attaches the persistent watch-again glyph; see `WatchMeDemoGlyph.attach`. */
   attachWatchAgainGlyph(options: WatchMeWatchAgainGlyphOptions): Phaser.GameObjects.Image | null {
-    if (this.destroyed) {
-      return null;
-    }
-    this.destroyWatchAgainGlyph();
-    const displaySize = options.displaySize ?? WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE;
-    const depth = options.depth ?? (this.options.depth ?? DEFAULT_DEPTH) + 1;
-    const glyph = this.scene.add
-      .image(options.x, options.y, WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY)
-      .setDisplaySize(displaySize, displaySize)
-      .setOrigin(0.5, 0.5)
-      .setDepth(depth)
-      .setVisible(true)
-      .setInteractive();
-    glyph.on("pointerdown", this.handleWatchAgainGlyphPointerDown);
-    attachPressFeedback(glyph);
-    this.watchAgainGlyphImage = glyph;
-    this.watchAgainGlyphOptions = { ...options };
-    return glyph;
+    return this.watchAgainGlyphController.attach(options);
   }
 
-  /**
-   * The glyph tap's logic (also run by the glyph's `pointerdown` handler):
-   * replays the demo at the current target and returns `true`. It is a
-   * complete no-op returning `false` while a demo is already playing
-   * (never a restart), while a round transition is in progress, when there
-   * is no attached glyph or no usable current target, or after destroy.
-   * A glyph tap never answers a question underneath it.
-   */
+  /** Replays the demo at the glyph's current target; see `WatchMeDemoGlyph.tryReplay`. */
   tryReplayWatchAgain(): boolean {
-    if (this.destroyed || this.playingNow || this.watchAgainGlyphOptions === null) {
-      return false;
-    }
-    const options = this.watchAgainGlyphOptions;
-    let transitioning = false;
-    try {
-      transitioning = options.isRoundTransitioning?.() ?? false;
-    } catch {
-      return false;
-    }
-    if (transitioning) {
-      return false;
-    }
-    if (options.getPath !== undefined) {
-      let rawPath: readonly WatchMeDemoPoint[] | null = null;
-      let pathRead = true;
-      try {
-        rawPath = options.getPath();
-      } catch {
-        pathRead = false;
-      }
-      const resolvedPath = pathRead ? this.resolvePathPoints(rawPath) : null;
-      if (resolvedPath !== null) {
-        void this.playPath(resolvedPath);
-        return true;
-      }
-      // No usable path (absent, throwing, or empty): fall through to the
-      // point tap below, exactly as a glyph without `getPath` behaves.
-    }
-    let point: WatchMeDemoPoint | null;
-    try {
-      point = options.getTarget();
-    } catch {
-      return false;
-    }
-    if (point === null || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-      return false;
-    }
-    void this.play({ x: point.x, y: point.y });
-    return true;
+    return this.watchAgainGlyphController.tryReplay();
   }
 
   /**
@@ -395,7 +295,7 @@ export class WatchMeDemo {
     if (this.destroyed) {
       return Promise.resolve("stopped");
     }
-    const point = this.resolvePoint(target);
+    const point = resolveWatchMeDemoPoint(target);
     if (point === null) {
       return Promise.resolve("stopped");
     }
@@ -422,7 +322,7 @@ export class WatchMeDemo {
     if (this.destroyed) {
       return Promise.resolve("stopped");
     }
-    const points = this.resolvePath(path);
+    const points = resolveWatchMeDemoPath(path);
     if (points === null) {
       return Promise.resolve("stopped");
     }
@@ -484,24 +384,13 @@ export class WatchMeDemo {
       this.endPlay("stopped", false, false);
     }
     this.scene.events?.off("shutdown", this.handleShutdown);
-    this.destroyWatchAgainGlyph();
+    this.watchAgainGlyphController.destroyGlyph();
     this.hand.destroy();
   }
 
   private readonly handlePointerDown = (): void => {
     this.tryConsumeTap();
   };
-
-  private readonly handleWatchAgainGlyphPointerDown = (): void => {
-    this.tryReplayWatchAgain();
-  };
-
-  private destroyWatchAgainGlyph(): void {
-    const glyph = this.watchAgainGlyphImage;
-    this.watchAgainGlyphImage = null;
-    this.watchAgainGlyphOptions = null;
-    glyph?.destroy();
-  }
 
   private readonly handleShutdown = (): void => {
     this.destroy();
@@ -528,19 +417,6 @@ export class WatchMeDemo {
     const unsubscribe = this.unsubscribeVoiceFlips;
     this.unsubscribeVoiceFlips = null;
     unsubscribe?.();
-  }
-
-  /** Reads the target defensively: providers are called, points are copied. */
-  private resolvePoint(target: WatchMeDemoTarget): WatchMeDemoPoint | null {
-    try {
-      const point = "getWatchMeDemoPoint" in target ? target.getWatchMeDemoPoint() : target;
-      if (point === null || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-        return null;
-      }
-      return { x: point.x, y: point.y };
-    } catch {
-      return null;
-    }
   }
 
   /**
@@ -577,42 +453,6 @@ export class WatchMeDemo {
         .setVisible(true);
       this.startGlide(point, () => this.startPress(() => this.startFade(FADE_DURATION_MS)));
     }
-  }
-
-  /** Reads the path defensively: providers are called, points are copied. Null when unusable. */
-  private resolvePath(path: WatchMeDemoPath): WatchMeDemoPoint[] | null {
-    try {
-      const raw = Array.isArray(path)
-        ? path
-        : hasWatchMeDemoPathMethod(path)
-          ? path.getWatchMeDemoPath()
-          : null;
-      return this.resolvePathPoints(raw);
-    } catch {
-      return null;
-    }
-  }
-
-  /** Copies `raw` into fresh points, or returns `null` when empty or any point is unusable. */
-  private resolvePathPoints(
-    raw: readonly WatchMeDemoPoint[] | null,
-  ): WatchMeDemoPoint[] | null {
-    if (raw === null || !Array.isArray(raw) || raw.length === 0) {
-      return null;
-    }
-    const points: WatchMeDemoPoint[] = [];
-    for (const point of raw) {
-      if (
-        point === null ||
-        point === undefined ||
-        !Number.isFinite(point.x) ||
-        !Number.isFinite(point.y)
-      ) {
-        return null;
-      }
-      points.push({ x: point.x, y: point.y });
-    }
-    return points;
   }
 
   private startGlide(point: WatchMeDemoPoint, next: () => void): void {
