@@ -324,5 +324,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 - [x] **Track: Give the child a sticker album on the Hub** - [20261210-child-sticker-album](./archive/20261210-child-sticker-album/index.md) - feature - medium
 - [x] **Track: Fix the Thinking hub board overlapping the theme chips** — [20261211-thinking-hub-overlap-fix](./archive/20261211-thinking-hub-overlap-fix/index.md) — bug — high
 - [x] **Track: Fix hub first-run card tap-through, album contrast, and blank Go button** - [20261212-hub-card-tap-through-fixes](./archive/20261212-hub-card-tap-through-fixes/index.md) - bug - medium (Archived)
-- [ ] **Track: Release v1.29.0** — [20261212-release-v1-29-0](./tracks/20261212-release-v1-29-0/index.md) — chore — high
+- [~] **Track: Release v1.29.0** — [20261212-release-v1-29-0](./tracks/20261212-release-v1-29-0/index.md) — chore — high
 
