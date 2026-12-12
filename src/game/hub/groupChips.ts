@@ -132,10 +132,26 @@ export function createGroupChips(grid: HubGrid): void {
     paint(selected);
 
     // Release-to-select, like a game tile. The hit target is its own object, so
-    // a tap test can address the chip without confusing it for a nav tile.
+    // a tap test can address the chip without confusing it for a nav tile. The
+    // press must start on the chip: a release begun elsewhere selects nothing,
+    // so a tap that dismisses an overlay above the chip mid-press (its own
+    // pointerup happens after the overlay is gone) cannot fall through here.
     const zone = scene.add.zone(x, y, CHIP_WIDTH, CHIP_HEIGHT);
     zone.setInteractive();
-    zone.on("pointerup", () => grid.setGroup(selection));
+    let chipPressed = false;
+    zone.on("pointerdown", () => {
+      chipPressed = true;
+    });
+    for (const event of ["pointerout", "pointercancel"] as const) {
+      zone.on(event, () => {
+        chipPressed = false;
+      });
+    }
+    zone.on("pointerup", () => {
+      if (!chipPressed) return;
+      chipPressed = false;
+      grid.setGroup(selection);
+    });
     objects.push(zone);
 
     grid.chips.push(...objects);

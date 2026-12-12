@@ -1,5 +1,5 @@
 import { HubScene } from "../../scenes/HubScene";
-import { mockRegistry } from "../helpers/phaserMock";
+import { type MockObject, mockRegistry } from "../helpers/phaserMock";
 
 const hoisted = vi.hoisted(() => {
   const guideState = { seen: false };
@@ -132,6 +132,62 @@ function createHub(): HubScene {
   return scene;
 }
 
+/**
+ * Whether a mock object is a live, interactive hit at a point, following
+ * the shapes the Hub wires: centred rectangles and zones, plus texts whose
+ * hit area is centred on the object (`centredHitArea`). Images and other
+ * shapes never overlap the card's tap points in these tests.
+ */
+function coversPoint(object: MockObject, px: number, py: number): boolean {
+  if (object.setInteractive.mock.calls.length === 0) return false;
+  if (object.destroy.mock.calls.length > 0) return false;
+  const [x, y, width, height] = object.args ?? [];
+  if (object.kind === "rectangle" || object.kind === "zone") {
+    if (typeof x !== "number" || typeof y !== "number") return false;
+    if (typeof width !== "number" || typeof height !== "number") return false;
+    return Math.abs(px - x) <= width / 2 && Math.abs(py - y) <= height / 2;
+  }
+  if (object.kind === "text") {
+    const config = object.setInteractive.mock.calls[0]?.[0] as
+      | { hitArea?: { x: number; y: number; width: number; height: number } }
+      | undefined;
+    const hitArea = config?.hitArea;
+    if (!hitArea || typeof x !== "number" || typeof y !== "number") return false;
+    // centredHitArea encodes the hit box centred on the object position.
+    if (hitArea.x !== -hitArea.width / 2 || hitArea.y !== -hitArea.height / 2) return false;
+    return Math.abs(px - x) <= hitArea.width / 2 && Math.abs(py - y) <= hitArea.height / 2;
+  }
+  return false;
+}
+
+/**
+ * Dispatches a tap the way Phaser's topOnly hit test does: the topmost
+ * (latest-created) live interactive object under the point takes the
+ * pointerdown, then the topmost under the point at release takes the
+ * pointerup — so a control destroyed by its own pointerdown hands the
+ * release to whatever lies beneath it.
+ */
+function tapAt(px: number, py: number): void {
+  for (const event of ["pointerdown", "pointerup"]) {
+    const target = [...mockRegistry].reverse().find((object) => coversPoint(object, px, py));
+    if (!target) continue;
+    for (const handler of target.allHandlers.filter((entry) => entry.name === event)) {
+      handler.cb();
+    }
+  }
+}
+
+/** The current fill of the chip at `index` (selection order), from its plate. */
+function chipFill(index: number): unknown {
+  const plates = mockRegistry.filter(
+    (object) => object.kind === "rectangle" && object.args?.[2] === 96 && object.args?.[3] === 84,
+  );
+  const plate = plates[index];
+  if (!plate) throw new Error(`chip plate ${index} was not created`);
+  const calls = plate.setFillStyle.mock.calls;
+  return calls[calls.length - 1]?.[0];
+}
+
 beforeEach(() => {
   mockRegistry.length = 0;
   localStorage.clear();
@@ -249,5 +305,37 @@ describe("Hub parent guide card", () => {
 
     expect(hoisted.voiceState.unsubscribe).toHaveBeenCalled();
     expect(hoisted.voiceState.listeners.size).toBe(0);
+  });
+
+  it("keeps a panel-body tap over a chip on the card, activating nothing beneath", () => {
+    createHub();
+    const created = mockRegistry.length;
+
+    // The Play chip's centre (671, 66) sits inside the card panel but
+    // outside both card controls, so the tap lands on the panel body.
+    tapAt(671, 66);
+
+    expect(chipFill(0)).toBe(0x2b6cb0);
+    expect(chipFill(4)).toBe(0xfff8e7);
+    expect(mockRegistry.length).toBe(created);
+  });
+
+  it("dismisses on a full tap without letting the release reach the chip beneath", () => {
+    createHub();
+    const dismiss = mockRegistry.find(
+      (object) => object.kind === "text" && object.args?.[2] === "Got it",
+    );
+    if (!dismiss) throw new Error("dismiss control was not created");
+    const [px, py] = dismiss.args ?? [];
+    if (typeof px !== "number" || typeof py !== "number") {
+      throw new Error("dismiss point unknown");
+    }
+    const created = mockRegistry.length;
+
+    tapAt(px, py);
+
+    expect(hoisted.markParentGuideSeen).toHaveBeenCalledTimes(1);
+    expect(chipFill(4)).toBe(0xfff8e7);
+    expect(mockRegistry.length).toBe(created);
   });
 });

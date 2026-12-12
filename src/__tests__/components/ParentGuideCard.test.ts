@@ -44,6 +44,15 @@ function dismissObject(): MockObject {
   return object;
 }
 
+/** The panel rectangle (the full-width first rectangle the card draws). */
+function panelObject(): MockObject {
+  const object = mockRegistry.find(
+    (candidate) => candidate.kind === "rectangle" && candidate.args?.[2] === 560,
+  );
+  if (!object) throw new Error("panel was not created");
+  return object;
+}
+
 /** Fires the card's own pointerdown handler (press feedback registers a second). */
 function pressDismiss(): void {
   const entry = dismissObject().allHandlers.find((handler) => handler.name === "pointerdown");
@@ -112,6 +121,30 @@ describe("ParentGuideCard", () => {
       | undefined;
     expect(hitArea?.hitArea.width).toBeGreaterThanOrEqual(64);
     expect(hitArea?.hitArea.height).toBeGreaterThanOrEqual(64);
+  });
+
+  it("makes the panel an interactive sink created before its controls", () => {
+    const { scene } = createScene();
+    createCard(scene, "available", undefined, { onOpenGuide: vi.fn() });
+
+    const panel = panelObject();
+    expect(panel.setInteractive).toHaveBeenCalled();
+    expect(mockRegistry.indexOf(panel)).toBeLessThan(mockRegistry.indexOf(dismissObject()));
+  });
+
+  it("swallows panel-body presses without activating the card controls", () => {
+    const { scene } = createScene();
+    const onOpenGuide = vi.fn();
+    const { onDismiss } = createCard(scene, "available", undefined, { onOpenGuide });
+
+    const panel = panelObject();
+    for (const name of ["pointerdown", "pointerup"]) {
+      const entry = panel.allHandlers.find((handler) => handler.name === name);
+      expect(entry, `panel ${name} handler`).toBeDefined();
+      entry?.cb();
+    }
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(onOpenGuide).not.toHaveBeenCalled();
   });
 
   it("keeps the guide card's controls clear of chip, toast and tile centres", () => {

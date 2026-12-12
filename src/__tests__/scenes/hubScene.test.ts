@@ -1883,19 +1883,25 @@ describe("HubScene e2e hub tiles", () => {
     });
   }
 
+  /** Fires a full press on a chip zone: `pointerdown`, then `pointerup`. */
+  function tapChip(zone: MockObject | undefined): void {
+    zone?.handlers.pointerdown?.();
+    zone?.handlers.pointerup?.();
+  }
+
   it("speaks the selected group's name with the live SFX flag", () => {
     const scene = new HubScene();
     scene.create();
     mockSpeech.speakSentence.mockClear();
 
-    chipZones()[2]?.handlers.pointerup?.();
+    tapChip(chipZones()[2]);
 
     expect(mockSpeech.speakSentence).toHaveBeenCalledWith("Numbers and counting", true);
 
     // The parent can flip the toggle between chips; the flag is read per tap.
     updateSettings({ sfxEnabled: false });
     mockSpeech.speakSentence.mockClear();
-    chipZones()[0]?.handlers.pointerup?.();
+    tapChip(chipZones()[0]);
 
     // FR-8 passes the flag rather than skipping the call: the wrapper is what
     // stays silent, so the same path serves a voiceless device.
@@ -1906,12 +1912,12 @@ describe("HubScene e2e hub tiles", () => {
     const scene = new HubScene();
     scene.create();
 
-    chipZones()[2]?.handlers.pointerup?.();
+    tapChip(chipZones()[2]);
     mockSpeech.speakSentence.mockClear();
 
     // The board is already this group's; the child wanting the name again is
     // the reason the announcement is per tap, not per change.
-    chipZones()[2]?.handlers.pointerup?.();
+    tapChip(chipZones()[2]);
 
     expect(mockSpeech.speakSentence).toHaveBeenCalledTimes(1);
     expect(mockSpeech.speakSentence).toHaveBeenCalledWith("Numbers and counting", true);
@@ -1932,7 +1938,7 @@ describe("HubScene e2e hub tiles", () => {
       { id: "stories", x: 777, y: 66 },
     ]);
 
-    chipZones()[3]?.handlers.pointerup?.();
+    tapChip(chipZones()[3]);
 
     expect(scene.e2eHubGroups().selected).toBe("thinking");
   });
@@ -1941,7 +1947,7 @@ describe("HubScene e2e hub tiles", () => {
     const scene = new HubScene();
     scene.create();
 
-    chipZones()[2]?.handlers.pointerup?.();
+    tapChip(chipZones()[2]);
 
     // The five Numbers games, in registry order — the identity a journey loops.
     expect(scene.e2eHubTiles().map((tile) => tile.id)).toEqual(["10", "12", "15", "16", "19"]);
@@ -1950,7 +1956,7 @@ describe("HubScene e2e hub tiles", () => {
   it("keeps registry indexes as tile ids on a filtered paged board", () => {
     const scene = createNarrowHub();
 
-    chipZones()[5]?.handlers.pointerup?.();
+    tapChip(chipZones()[5]);
 
     // A filtered paged board draws its group on one page, so the page count no
     // longer decides which ids are published. Stories still holds two games.

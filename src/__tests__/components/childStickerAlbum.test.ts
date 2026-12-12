@@ -37,6 +37,7 @@ import {
 } from "../../components/ChildStickerAlbum";
 import { type ChildStickerAlbumSlot, deriveAlbumSlots } from "../../game/childStickerAlbum";
 import { GAME_REGISTRY } from "../../game/gameRegistry";
+import { createHubAlbum } from "../../game/hub/hubAlbum";
 import { createDefaultProfile } from "../../game/profileLogic";
 import { displayScale } from "../../utils/textureTiers";
 
@@ -383,5 +384,46 @@ describe("ChildStickerAlbum teardown", () => {
     tap(stickerImages()[slots.length + 2]);
     expect(onSilhouetteTap).toHaveBeenCalledTimes(1);
     expect(tweenConfigs(scene)).toHaveLength(1);
+  });
+});
+
+describe("Hub album back label", () => {
+  beforeEach(() => {
+    stubMatchMedia(false);
+    mockRegistry.length = 0;
+    mockAudio.playPop.mockClear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("gives the Back label the dark ink colour used on light backdrops", () => {
+    const scene = new MockScene();
+    const profile = createDefaultProfile("p1", "cat", NOW);
+    const controller = createHubAlbum({
+      scene: scene as unknown as Parameters<typeof createHubAlbum>[0]["scene"],
+      getActiveProfile: () => profile,
+      onOpen: vi.fn(),
+      activateGame: vi.fn(),
+    });
+    controller.createTile();
+    const tile = mockRegistry.find(
+      (obj) => obj.kind === "image" && obj.args?.[0] === 68 && obj.args?.[1] === 68,
+    );
+    if (!tile) throw new Error("album tile was not created");
+
+    tap(tile);
+
+    const back = mockRegistry.find((obj) => obj.kind === "text" && obj.args?.[2] === "← Back");
+    if (!back) throw new Error("album Back label was not created");
+    const style = back.args?.[3] as { color?: string } | undefined;
+    expect(style?.color).toBe("#2d3748");
+    const hit = back.setInteractive.mock.calls[0]?.[0] as
+      | { hitArea: { width: number; height: number } }
+      | undefined;
+    expect(hit?.hitArea.width).toBe(96);
+    expect(hit?.hitArea.height).toBe(96);
   });
 });
