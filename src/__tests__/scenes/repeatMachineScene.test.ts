@@ -191,6 +191,29 @@ function pressGo(scene: unknown): void {
   fire(rect.value, "pointerdown");
 }
 
+interface GoLabel {
+  text: string;
+  style: { color?: string } | undefined;
+  object: Record<string, MockFn>;
+}
+
+/** Every text drawn at the Go centre (912, 628), with its mock object. */
+function goLabels(scene: unknown): GoLabel[] {
+  const textFn = getMockFn(addOf(scene).text);
+  const labels: GoLabel[] = [];
+  textFn.mock.calls.forEach((call, index) => {
+    if (call[0] !== 912 || call[1] !== 628) return;
+    const result = textFn.mock.results[index] as { value: Record<string, MockFn> } | undefined;
+    if (!result) return;
+    labels.push({
+      text: String(call[2] ?? ""),
+      style: call[3] as { color?: string } | undefined,
+      object: result.value,
+    });
+  });
+  return labels;
+}
+
 /** Runs every scheduled callback, including the ones those callbacks schedule. */
 function flushTimers(scene: unknown): void {
   const time = internals(scene).time;
@@ -256,6 +279,25 @@ describe("RepeatMachineScene shell", () => {
     expect(internals(scene).countRects).toHaveLength(3);
     expect(internals(scene).rounds).toHaveLength(6);
     expect(internals(scene).inputLocked).toBe(false);
+  });
+
+  it("labels the Go control at its centre, once, without intercepting its tap", () => {
+    const scene = new RepeatMachineScene(mulberry32(1234));
+    scene.create();
+
+    let labels = goLabels(scene);
+    expect(labels).toHaveLength(1);
+    expect(labels[0]?.text).toBe("Go");
+    expect(labels[0]?.style?.color).toBe("#2d3748");
+    expect(labels[0]?.object.setOrigin).toHaveBeenCalledWith(0.5);
+    expect(labels[0]?.object.setInteractive).not.toHaveBeenCalled();
+
+    authorAndRun(scene, currentRound(scene).target);
+    expect(internals(scene).roundIndex).toBe(1);
+
+    labels = goLabels(scene);
+    expect(labels).toHaveLength(1);
+    expect(labels[0]?.text).toBe("Go");
   });
 
   it("shows and speaks the rule once when the game opens", () => {

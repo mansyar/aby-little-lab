@@ -189,6 +189,13 @@ export class RepeatMachineScene extends ChoiceRoundScene {
     go.setInteractive();
     go.on("pointerdown", () => this.run());
     attachPressFeedback(go);
+    // Centred label, like the action/count cards: drawn after the hit rect
+    // but never interactive, so the rect keeps the whole 112px tap target.
+    // Authoring builds once per visit, so round rebuilds neither clear nor
+    // duplicate it.
+    this.add
+      .text(GO_X, GO_Y, "Go", textStyle({ fontSize: "30px", color: "#2d3748" }))
+      .setOrigin(0.5);
   }
 
   /** Draws the target dots and the machine for the current round. */
