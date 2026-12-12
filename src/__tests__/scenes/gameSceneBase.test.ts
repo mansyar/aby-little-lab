@@ -668,6 +668,18 @@ describe("GameSceneBase scaffold", () => {
   describe("createSpokenInstruction", () => {
     const COPY = "Drag each shape into its hole.";
 
+    beforeEach(() => {
+      // Settled voice: the caption fallback stays voiced, so the instruction
+      // is announced (the SFX-off test below still captions and stays silent).
+      vi.stubGlobal("speechSynthesis", {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
     /** Returns the add.* mock for a factory name (text/image/...). */
     function addMock(scene: unknown, factory: "text" | "image"): MockFn {
       return getMockFn((scene as { add: Record<string, unknown> }).add[factory]);
@@ -724,7 +736,9 @@ describe("GameSceneBase scaffold", () => {
       const scene = new TestScene();
       scene.testCreateSpokenInstruction(COPY);
 
-      expect(mockSpeech.speakSentence).toHaveBeenCalledWith(COPY, false);
+      // Caption fallback owns the silent path: with SFX off the narrator
+      // captions instead of announcing, so nothing is spoken at all.
+      expect(mockSpeech.speakSentence).not.toHaveBeenCalled();
       const glyph = instructionGlyph(scene);
       expect(getMockFn(glyph.setTint)).toHaveBeenCalledWith(0xa0aec0);
       expect(getMockFn(glyph.setAlpha)).toHaveBeenCalledWith(0.6);

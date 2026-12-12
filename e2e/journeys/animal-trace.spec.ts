@@ -4,6 +4,7 @@ import {
   launchGame,
   openHub,
   roundIndex,
+  seedVoicedEngine,
   waitForPlayableRound,
   waitForRoundIndex,
 } from "../fixtures/game";
@@ -21,6 +22,7 @@ test("Animal Trace completes three traced rounds", async ({ page }) => {
   test.setTimeout(180_000);
 
   const errors = collectErrors(page);
+  await seedVoicedEngine(page);
   await openHub(page);
   await launchGame(page, 1, "AnimalTrace");
   expect(await roundIndex(page)).toBe(0);

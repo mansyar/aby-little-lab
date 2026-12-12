@@ -76,6 +76,11 @@ import { earnSticker, hasSticker } from "../../utils/storage";
 import { mulberry32 } from "../helpers/randomHelper";
 
 beforeEach(() => {
+  // Keep a settled voice available so the scene's Watch Me silent autoplay
+  // never starts in these flow tests (mirrors shadowMatchFlow.test.ts).
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
   vi.stubGlobal("screen", {
     orientation: {
       lock: vi.fn().mockResolvedValue(undefined),
@@ -289,6 +294,11 @@ describe("PopFreezeScene tap interaction", () => {
   it("uses a reduced-motion wake wobble when requested", () => {
     vi.stubGlobal("window", {
       matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach: replacing `window` wholesale
+      // would otherwise read as voice-unavailable and start silent autoplay.
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
     });
 
     const scene = new PopFreezeScene(mulberry32(1234));
@@ -351,6 +361,11 @@ describe("PopFreezeScene tap interaction", () => {
   it("uses reduced-motion droplet timing when requested", () => {
     vi.stubGlobal("window", {
       matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach: replacing `window` wholesale
+      // would otherwise read as voice-unavailable and start silent autoplay.
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
     });
 
     const scene = new PopFreezeScene(mulberry32(1234));
@@ -410,6 +425,11 @@ describe("PopFreezeScene tap interaction", () => {
   it("skips the breathing loop under reduced motion", () => {
     vi.stubGlobal("window", {
       matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach: replacing `window` wholesale
+      // would otherwise read as voice-unavailable and start silent autoplay.
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
     });
 
     const scene = new PopFreezeScene(mulberry32(1234));
@@ -653,9 +673,19 @@ describe("PopFreezeScene completion and sticker flow", () => {
 describe("PopFreezeScene spoken instruction", () => {
   beforeEach(() => {
     localStorage.clear();
+    // Settled voice: the caption fallback stays voiced, so the rule is spoken.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
+    mockSpeech.isSpeechSupported.mockImplementation(() => true);
     for (const fn of Object.values(mockSpeech)) {
       fn.mockClear();
     }
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    mockSpeech.isSpeechSupported.mockImplementation(() => false);
   });
 
   it("shows and speaks the rule when the round starts", () => {

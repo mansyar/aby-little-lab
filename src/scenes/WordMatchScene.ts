@@ -9,6 +9,7 @@ import { sceneEntrance } from "../utils/sceneTransitions";
 import { speakWord } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
 import { ChoiceRoundScene } from "./ChoiceRoundScene";
+import type { CaptionGuidance } from "./GameSceneBase";
 
 /** Number of rounds per playthrough. */
 const ROUND_COUNT = 6;
@@ -36,6 +37,9 @@ const CARD_ROW_Y_OFFSETS = [110, 270] as const;
 
 /** Horizontal offset of the two card columns from screen center (px). */
 const CARD_COL_X_OFFSET = 210;
+
+/** Vertical offset of the caption line below the prompt picture (px). */
+const CAPTION_Y_OFFSET = -90;
 
 /**
  * Find the Word scene — a picture is shown and its word is spoken aloud, and
@@ -146,6 +150,17 @@ export class WordMatchScene extends ChoiceRoundScene {
   }
 
   protected clearRoundContent(): void {}
+
+  /** Caption fallback: the spoken target word, written below the picture. */
+  protected override captionGuidance(): CaptionGuidance | null {
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+    return {
+      text: round.target,
+      x: this.cameras.main.centerX,
+      y: this.cameras.main.centerY + CAPTION_Y_OFFSET,
+    };
+  }
 
   /** A splash bursts at the tapped card on a correct answer. */
   protected onCorrect(index: number): void {

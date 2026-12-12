@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import type { WatchMeDemoPoint } from "../components/WatchMeDemo";
 import type { E2EFixItMachineState } from "../game/e2eBridge";
 import { preloadFixItMachineArt } from "../game/fixItMachineArt";
 import {
@@ -128,6 +129,33 @@ export class FixItMachineScene extends ChoiceRoundScene {
     return false;
   }
 
+  /** Opts Fix-It Machine into the Watch Me demo; the shared lifecycle does the rest. */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
+  /** A run in flight is a transition: the playing tape has no demo target. */
+  protected override watchMeDemoIsTransitioning(): boolean {
+    return this.inputLocked || this.running;
+  }
+
+  /**
+   * The next repair gesture: the bug card while the tray is shut, the correct
+   * tool card once it opens, and Go once the tape is solved. Pure reads over
+   * live state — the hint ladder's lifted bug card stays within its slot, so
+   * the base tape point remains the card's centre.
+   */
+  protected override watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+
+    if (isSolved(round, this.tape)) return { x: 896, y: 664 };
+    if (!this.trayOpen) return tapePoint(round.bugIndex);
+    const index = this.trayActions.indexOf(correctAction(round));
+    return index >= 0 ? trayPoint(index) : null;
+  }
+
   /** Draws the goal, the machine and the tape for the current round. */
   protected buildRoundContent(): void {
     const round = this.rounds[this.roundIndex];
@@ -233,10 +261,14 @@ export class FixItMachineScene extends ChoiceRoundScene {
    * tray is where answering happens, and the hint ladder still counts the miss.
    */
   private tapCard(index: number): void {
+    // A tap landing while a demo plays is the demo's tap, never an answer;
+    // the first real tap closes the silent-autoplay gate.
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || this.running) return;
     const round = this.rounds[this.roundIndex];
     if (!round) return;
     if (index >= this.tape.length) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     if (isWrongCard(round, index)) {
       // Naming the bug card is the round's correct diagnosis (spec FR-10).
@@ -253,10 +285,12 @@ export class FixItMachineScene extends ChoiceRoundScene {
 
   /** A tray tap: the right tool repairs the card, anything else bounces. */
   private tapCandidate(index: number): void {
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || !this.trayOpen) return;
     const round = this.rounds[this.roundIndex];
     const action = this.trayActions[index];
     if (!round || !action) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     if (action === correctAction(round)) {
       // Choosing the tool the job needs is the second correct result (FR-10).
@@ -300,6 +334,7 @@ export class FixItMachineScene extends ChoiceRoundScene {
 
   /** Plays the tape: one card at a time, then either solve or funny failure. */
   private run(): void {
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || this.running) return;
     const round = this.rounds[this.roundIndex];
     if (!round) return;
@@ -308,6 +343,7 @@ export class FixItMachineScene extends ChoiceRoundScene {
       speakSentence(RULE, getSettings().sfxEnabled);
       return;
     }
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     // The run gates taps through its own flag, not the base's input lock:
     // `resolveWholeRound` refuses to fire while `inputLocked` is set, and this

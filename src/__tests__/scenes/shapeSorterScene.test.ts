@@ -164,12 +164,18 @@ function createScene(): ShapeSorterScene {
 
 describe("ShapeSorterScene multi-round sessions", () => {
   beforeEach(() => {
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay locks the board ahead of the drops under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     vi.clearAllMocks();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("renders three dimmed progress dots on create", () => {

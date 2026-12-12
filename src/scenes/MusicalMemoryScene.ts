@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { WatchMeDemo, type WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { music } from "../game/art/music";
 import {
   appendNote,
@@ -55,6 +56,9 @@ const BOUNCE_REDUCED_DURATION = 120;
 /** Number of progress dots (one per round: lengths 2→6). */
 const PROGRESS_DOT_COUNT = 5;
 
+/** Inset (px) of the watch-again glyph centre from the top-right corner. */
+const WATCH_AGAIN_GLYPH_INSET = 64;
+
 /** Ripple ring radius (px). */
 const RIPPLE_RADIUS = 40;
 
@@ -101,6 +105,8 @@ export class MusicalMemoryScene extends GameSceneBase {
   private winTarget = WIN_TARGET;
   /** Guards overlapping sequence playbacks so a stale completion cannot clear the speaker. */
   private sequencePlayId = 0;
+  /** The scene's Watch Me demo for this entry; created lazily. */
+  private watchMeDemo: WatchMeDemo | null = null;
 
   constructor(rng: Rng = Math.random) {
     super("MusicalMemory", rng);
@@ -118,6 +124,12 @@ export class MusicalMemoryScene extends GameSceneBase {
     this.createFrogs();
     this.createReplayButton();
     this.createProgressDots(PROGRESS_DOT_COUNT);
+
+    // A relaunched session builds a fresh demo with a fresh autoplay gate;
+    // clear any predecessor that never saw this entry's shutdown.
+    this.watchMeDemo?.destroy();
+    this.watchMeDemo = null;
+    this.ensureWatchMeDemo();
 
     const startLength = startLengthFor(getAdaptiveBandShift("musical-memory"));
     this.winTarget = winLengthFor(startLength);
@@ -180,6 +192,10 @@ export class MusicalMemoryScene extends GameSceneBase {
    * during playback and unlocked after the last note.
    */
   private playSequence(): void {
+    // Any demo belongs to the input phase being torn down (round start,
+    // replay, or a wrong-tap re-listen); stop it before playback locks input.
+    this.watchMeDemo?.stop();
+    this.refreshCaptionFallback();
     this.inputLocked = true;
     this.sequencePlayId++;
     const id = this.sequencePlayId;
@@ -197,8 +213,59 @@ export class MusicalMemoryScene extends GameSceneBase {
       if (this.sequencePlayId === id) {
         this.narrator?.setActive(false);
         this.inputLocked = false;
+        // Silent autoplay is armed only once playback completes and input
+        // unlocks: the demo is visual-only (a hand glide to the next frog),
+        // never a scored frog tap or note. Arming is a no-op once the gate
+        // has fired or the first answer has been given.
+        const demo = this.ensureWatchMeDemo();
+        demo.armSilentAutoplay({
+          getWatchMeDemoPoint: () => this.watchMeDemoTargetPoint(),
+        });
+        demo.checkSilentAutoplay();
       }
     });
+  }
+
+  /**
+   * Creates the scene's demo (and its watch-again glyph) on first use. The
+   * demo destroys itself on shutdown; the entry-scoped handler here
+   * additionally drops the reference so the next entry starts with a fresh
+   * gate.
+   */
+  private ensureWatchMeDemo(): WatchMeDemo {
+    if (this.watchMeDemo) return this.watchMeDemo;
+    const demo = new WatchMeDemo(this);
+    this.watchMeDemo = demo;
+    this.events.once("shutdown", () => {
+      if (this.watchMeDemo === demo) this.watchMeDemo = null;
+      demo.destroy();
+    });
+    demo.attachWatchAgainGlyph({
+      x: this.cameras.main.width - WATCH_AGAIN_GLYPH_INSET,
+      y: WATCH_AGAIN_GLYPH_INSET,
+      getTarget: () => this.watchMeDemoTargetPoint(),
+      isRoundTransitioning: () => this.watchMeDemoIsTransitioning(),
+    });
+    return demo;
+  }
+
+  /** Whether sequence playback is in progress, during which the demo has no valid target. */
+  private watchMeDemoIsTransitioning(): boolean {
+    return this.inputLocked;
+  }
+
+  /**
+   * Centre of the next frog to tap (`frogs[sequence[inputIndex]]`), or `null`
+   * while playback locks input. Pure read over live sequence state — the demo
+   * glides there visually and never plays the frog's note or advances input.
+   */
+  private watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const frogIndex = this.sequence[this.inputIndex];
+    if (frogIndex === undefined) return null;
+    const frog = this.frogs[frogIndex];
+    if (!frog) return null;
+    return { x: frog.x, y: frog.y };
   }
 
   /** Plays a frog's note, emits a ripple ring, and triggers a scale-up bounce animation. */
@@ -242,7 +309,11 @@ export class MusicalMemoryScene extends GameSceneBase {
    * the input is validated, and correct/wrong handling follows.
    */
   private handleFrogTap(frogIndex: number): void {
+    // A tap landing while a demo plays is the demo's tap, never a scored
+    // answer; the first real tap closes the silent-autoplay gate.
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     this.animateFrog(frogIndex);
 

@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import type { WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { glyphs } from "../game/art/glyphs";
 import type {
   E2ERepeatMachineChoice,
@@ -149,6 +150,37 @@ export class RepeatMachineScene extends ChoiceRoundScene {
     return false;
   }
 
+  /** Opts Repeat Machine into the Watch Me demo; the shared lifecycle does the rest. */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
+  /** A replay in flight is a transition: the performing machine has no demo target. */
+  protected override watchMeDemoIsTransitioning(): boolean {
+    return this.inputLocked || this.running;
+  }
+
+  /**
+   * The next authoring gesture: a move card while no action is picked, the
+   * target-count card while no count is picked, and Go once both are set.
+   * `runProgram` accepts any move (only the count decides the win), so the
+   * demo offers the round's dealt move as a representative valid choice.
+   */
+  protected override watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+
+    if (this.program.action === null) {
+      const index = MOVE_ACTIONS.indexOf(round.action);
+      return index >= 0 ? actionPoint(index) : null;
+    }
+    if (this.program.count === null) {
+      return countPoint(round.target - 2);
+    }
+    return { x: GO_X, y: GO_Y };
+  }
+
   /** Builds the four move cards, three count cards and Go, once per visit. */
   private buildAuthoring(): void {
     // A revisit must not stack a second set of cards over the first one.
@@ -295,17 +327,23 @@ export class RepeatMachineScene extends ChoiceRoundScene {
 
   /** Chooses a move; the authored count, if any, stays as it was. */
   private tapAction(index: number): void {
+    // A tap landing while a demo plays is the demo's tap, never an answer;
+    // the first real tap closes the silent-autoplay gate.
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || this.running) return;
     const action = MOVE_ACTIONS[index];
     if (!action) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
     this.program = { ...this.program, action };
     this.highlight(this.actionRects, index, this.SUCCESS_COLOR);
   }
 
   /** Chooses a repeat count from 2 to 4; the chosen move stays as it was. */
   private tapCount(count: number): void {
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || this.running) return;
     if (!isValidCount(count)) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
     this.program = { ...this.program, count };
     this.highlight(this.countRects, count - 2, this.SUCCESS_COLOR);
   }
@@ -331,6 +369,7 @@ export class RepeatMachineScene extends ChoiceRoundScene {
    * scene only times what it returns.
    */
   private run(): void {
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || this.running) return;
     const round = this.rounds[this.roundIndex];
     if (!round) return;
@@ -341,6 +380,7 @@ export class RepeatMachineScene extends ChoiceRoundScene {
       speakSentence(result.issue ?? RULE, getSettings().sfxEnabled);
       return;
     }
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     this.running = true;
     this.runToken += 1;

@@ -12,6 +12,7 @@ import { sceneEntrance } from "../utils/sceneTransitions";
 import { speakWord } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
 import { ChoiceRoundScene } from "./ChoiceRoundScene";
+import type { CaptionGuidance } from "./GameSceneBase";
 
 /** Number of rounds per playthrough (3 per band). */
 const ROUND_COUNT = 6;
@@ -40,6 +41,9 @@ const SWATCH_Y_OFFSET = 155;
 
 /** Corner radius of the prompt swatch (px). */
 const SWATCH_RADIUS = 24;
+
+/** Caption y (px canvas space), between the progress dots and the swatch. */
+const CAPTION_Y = 115;
 
 /**
  * Color Match scene — a large swatch shows a color (with its name spoken
@@ -136,6 +140,17 @@ export class ColorMatchScene extends ChoiceRoundScene {
   }
 
   protected clearRoundContent(): void {}
+
+  /** Caption fallback: the spoken color name, written above the swatch. */
+  protected override captionGuidance(): CaptionGuidance | null {
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+    return {
+      text: promptFor(round.targetColorId),
+      x: this.cameras.main.centerX,
+      y: CAPTION_Y,
+    };
+  }
 
   /** Draws the prompt swatch filled with the target color of the current round. */
   private drawSwatch(round: ColorMatchRound): void {

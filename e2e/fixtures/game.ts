@@ -689,6 +689,49 @@ export async function seedWinsProfile(page: Page, gameId: string, wins: number):
   );
 }
 
+/**
+ * Seeds a settled voiced session before the first navigation: the stubbed
+ * speech engine always reports one installed voice, so voice availability
+ * reads `available` from the first check.
+ *
+ * Journeys that assert their very first gesture lands were written against
+ * voiced sessions. In a real silent session (sound off or no voice engine)
+ * the Watch Me demo autoplays and that first tap is legitimately consumed
+ * as the demo-skip tap (RM-24), which under a headless engine without
+ * voices made those assertions race the demo. Seeding voiced restores the
+ * conditions the journeys intend; silent-session behaviour stays covered by
+ * the unit suites.
+ */
+export async function seedVoicedEngine(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const voice = {
+      name: "Journey Voice",
+      lang: "en-US",
+      voiceURI: "journey-voice",
+      default: true,
+      localService: true,
+    };
+    const listeners = new Set<(event: Event) => void>();
+    const synth = {
+      getVoices: () => [voice],
+      speak: () => {},
+      cancel: () => {},
+      pause: () => {},
+      resume: () => {},
+      speaking: false,
+      pending: false,
+      paused: false,
+      addEventListener: (_type: string, listener: (event: Event) => void) => {
+        listeners.add(listener);
+      },
+      removeEventListener: (_type: string, listener: (event: Event) => void) => {
+        listeners.delete(listener);
+      },
+    };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: synth });
+  });
+}
+
 /** The stored lifetime win count for one game, or null before any save. */
 export async function storedWins(page: Page, gameId: string): Promise<number | null> {
   const stored = await readStoredV2(page);

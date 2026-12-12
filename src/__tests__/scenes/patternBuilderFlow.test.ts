@@ -82,6 +82,11 @@ beforeEach(() => {
       unlock: vi.fn(),
     },
   });
+  // Watch Me (RM-24 wave two): a settled voice keeps these flows voiced, so
+  // no silent autoplay locks/consumes the first tap under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
   localStorage.clear();
   vi.clearAllMocks();
 });
@@ -400,9 +405,19 @@ describe("PatternBuilderScene round flow", () => {
 describe("PatternBuilderScene spoken instruction", () => {
   beforeEach(() => {
     localStorage.clear();
+    // Settled voice: the caption fallback stays voiced, so the rule is spoken.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
+    mockSpeech.isSpeechSupported.mockImplementation(() => true);
     for (const fn of Object.values(mockSpeech)) {
       fn.mockClear();
     }
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    mockSpeech.isSpeechSupported.mockImplementation(() => false);
   });
 
   it("shows and speaks the rule when the round starts", () => {

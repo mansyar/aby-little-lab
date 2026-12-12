@@ -23,7 +23,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-30 | Extend watch-me demos and captions to all games | feature | high | — | — | user |
+| RM-30 | Extend watch-me demos and captions to all games | feature | high | — | [20261212-watch-me-wave-two](./archive/20261212-watch-me-wave-two/index.md) | user |
 
 
 ## Later

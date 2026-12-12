@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { CoPlayPromptStrip } from "../components/CoPlayPromptStrip";
+import type { WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { pickVariantId, STORY_VARIANT_IDS } from "../game/contentVariants";
 import { type CoPlayPromptDealer, createCoPlayPromptDealer } from "../game/coPlayPrompts";
 import { type BoardPiece, DragBoard } from "../game/dragBoard";
@@ -87,7 +88,7 @@ export class StoryOrderScene extends ChoiceRoundScene {
       wrongAnswerBehavior: "retry-in-place",
       validationTiming: "round-full",
       tapWithdraw: true,
-      isLocked: () => this.inputLocked,
+      isLocked: () => this.inputLocked || this.watchMeDemo?.isPlaying === true,
       callbacks: {
         onValidate: (placedIds) => this.validateStrip(placedIds),
       },
@@ -143,6 +144,36 @@ export class StoryOrderScene extends ChoiceRoundScene {
   /** The filled strip is the answer; no single panel is ever "correct". */
   protected isChoiceCorrect(): boolean {
     return false;
+  }
+
+  /** Opts into the shared Watch Me demo lifecycle (silent autoplay + glyph). */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
+  /**
+   * Watch Me demos the next correct drag: the first slot not yet holding its
+   * solution panel, from that panel's current position to the slot. Read live
+   * at play time so a panel the child already moved is demoed from where it
+   * sits now.
+   */
+  protected override watchMeDemoPath(): readonly WatchMeDemoPoint[] | null {
+    const round = this.rounds[this.roundIndex];
+    const board = this.board;
+    if (!round || !board || this.inputLocked) return null;
+
+    const placed = board.placedIds();
+    for (let i = 0; i < round.solution.length; i++) {
+      if (placed[i] === round.solution[i]) continue;
+      const panel = this.panels.find((candidate) => candidate.key === round.solution[i]);
+      if (!panel) return null;
+      const slotPositions = this.rowPositions(round.solution.length, SLOT_SIZE, SLOT_GAP);
+      return [
+        { x: panel.container.x, y: panel.container.y },
+        { x: slotPositions[i], y: SLOT_Y },
+      ];
+    }
+    return null;
   }
 
   /** Renders the three ordinal slots above the shuffled tray of panels. */
@@ -206,6 +237,7 @@ export class StoryOrderScene extends ChoiceRoundScene {
    * round ends, so a failed destroy must not leave the rest behind.
    */
   protected override clearRound(): void {
+    this.clearCaptionFallback();
     for (const obj of this.roundObjects) {
       try {
         obj.destroy();

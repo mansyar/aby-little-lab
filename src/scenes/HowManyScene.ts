@@ -19,6 +19,7 @@ import { speakNumber } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
 import { textureSizeFor } from "../utils/textureTiers";
 import { ChoiceRoundScene } from "./ChoiceRoundScene";
+import type { CaptionGuidance } from "./GameSceneBase";
 
 /** Number of rounds per playthrough (2 per band). */
 const ROUND_COUNT = 6;
@@ -49,6 +50,24 @@ const ITEM_SIZE = 42;
 
 /** Maximum number of item copies per row inside a card. */
 const ITEMS_PER_ROW = 4;
+
+/**
+ * Number words for the counting range, mirroring `speakNumber` in
+ * `utils/speech` so the caption writes exactly what the round speaks.
+ */
+const NUMBER_WORDS = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+] as const;
 
 /** Gap between item copies inside a card (px). */
 const ITEM_GAP = 4;
@@ -176,6 +195,20 @@ export class HowManyScene extends ChoiceRoundScene {
 
   protected clearRoundContent(): void {
     this.promptStrip?.hide();
+  }
+
+  /**
+   * Caption fallback: the spoken number word, written beside the numeral
+   * (the band between numeral and cards is too narrow to hold the line).
+   */
+  protected override captionGuidance(): CaptionGuidance | null {
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+    return {
+      text: NUMBER_WORDS[round.target] ?? String(round.target),
+      x: this.cameras.main.centerX - TARGET_DISPLAY_SIZE,
+      y: this.cameras.main.centerY + TARGET_Y_OFFSET,
+    };
   }
 
   /** Shows a co-play prompt in the celebration window of the completed round. */

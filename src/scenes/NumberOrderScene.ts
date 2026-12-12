@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import type { WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { numerals } from "../game/art/numerals";
 import { type BoardPiece, DragBoard } from "../game/dragBoard";
 import { buildPlaythrough, isCorrect } from "../game/numberOrderLogic";
@@ -76,7 +77,7 @@ export class NumberOrderScene extends ChoiceRoundScene {
       // which is Story Order's timing — so the old pair is passed explicitly.
       bounceDuration: 250,
       bounceReducedDuration: 150,
-      isLocked: () => this.inputLocked,
+      isLocked: () => this.inputLocked || this.watchMeDemo?.isPlaying === true,
       callbacks: {
         onTap: (card) => speakNumber(card.numeral, getSettings().sfxEnabled),
         onValidate: (placedIds) => this.validateBoard(placedIds),
@@ -107,6 +108,36 @@ export class NumberOrderScene extends ChoiceRoundScene {
    */
   protected isChoiceCorrect(): boolean {
     return false;
+  }
+
+  /** Opts into the shared Watch Me demo lifecycle (silent autoplay + glyph). */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
+  /**
+   * Watch Me demos the next correct drag: the first empty/wrong slot, from
+   * the card holding that numeral at its current position to the slot. Read
+   * live at play time so a card the child already moved is demoed from where
+   * it sits now.
+   */
+  protected override watchMeDemoPath(): readonly WatchMeDemoPoint[] | null {
+    const round = this.rounds[this.roundIndex];
+    const board = this.board;
+    if (!round || !board || this.inputLocked) return null;
+
+    const placed = board.placedIds();
+    for (let i = 0; i < round.solution.length; i++) {
+      if (placed[i] === String(round.solution[i])) continue;
+      const card = this.cards.find((candidate) => candidate.numeral === round.solution[i]);
+      if (!card) return null;
+      const slotPositions = this.computePositions(round.solution.length, this.scale.width);
+      return [
+        { x: card.container.x, y: card.container.y },
+        { x: slotPositions[i], y: SLOT_Y },
+      ];
+    }
+    return null;
   }
 
   /** Renders the dashed slot row and the shuffled source cards above it. */
@@ -147,6 +178,7 @@ export class NumberOrderScene extends ChoiceRoundScene {
    * behind (the slot row is released first, then the cards).
    */
   protected override clearRound(): void {
+    this.clearCaptionFallback();
     for (const obj of this.roundObjects) {
       try {
         obj.destroy();

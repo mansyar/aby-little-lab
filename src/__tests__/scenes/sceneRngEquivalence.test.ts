@@ -142,6 +142,13 @@ const WORD_COUNT = 3;
 
 describe("scene rng equivalence — seeded scene output equals a direct builder replay (AC-3/AC-4)", () => {
   beforeEach(() => {
+    // Keep a settled voice available so the scenes' Watch Me silent autoplay
+    // never starts here and consumes a driven tap/pop (mirrors
+    // shadowMatchFlow.test.ts; Musical Memory and Pop & Freeze arm autoplay
+    // at round start).
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     stubMatchMedia(false);
     localStorage.clear();
     mockParentLockInstances.length = 0;

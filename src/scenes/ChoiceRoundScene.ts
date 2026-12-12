@@ -25,11 +25,14 @@ const WHOLE_ROUND = -1;
 const WATCH_AGAIN_GLYPH_INSET = 64;
 
 /**
- * The games wired to the Watch Me demo (RM-24 Phase 3). The ten choice-round
- * games opt in through the {@link ChoiceRoundScene} hook below (Add It Up and
- * Take Away via `GroupMathScene`); ShadowMatch and BigSmall wire the same
- * lifecycle individually. The coverage guard in `watchMeDemoScenes.test.ts`
- * proves this set behaviourally against the game registry.
+ * The games wired to the Watch Me demo: every game in the registry. The
+ * original twelve (RM-24) opt in through the {@link ChoiceRoundScene} hook
+ * below (Add It Up and Take Away via `GroupMathScene`; ShadowMatch and
+ * BigSmall wire the same lifecycle individually), and the thirteen wave-two
+ * games each wire their real gesture (drag/trace paths, next correct steps,
+ * phased targets) the same way. The coverage guard in
+ * `watchMeDemoScenes.test.ts` proves this set behaviourally against the
+ * game registry.
  */
 export const WATCH_ME_DEMO_GAME_IDS: readonly GameId[] = [
   "shadow-match",
@@ -44,6 +47,19 @@ export const WATCH_ME_DEMO_GAME_IDS: readonly GameId[] = [
   "add-it-up",
   "take-away",
   "feelings-faces",
+  "shape-sorter",
+  "animal-trace",
+  "story-order",
+  "number-order",
+  "word-builder",
+  "pattern-builder",
+  "decode-it",
+  "memory-match",
+  "musical-memory",
+  "robot-path",
+  "fix-it-machine",
+  "repeat-machine",
+  "pop-freeze",
 ];
 
 /** Shape overrides for a choice card whose content is not square. */
@@ -171,10 +187,22 @@ export abstract class ChoiceRoundScene extends GameSceneBase {
     return null;
   }
 
+  /**
+   * The current round's demo waypoint path for drag/trace scenes, or `null`
+   * (the default) for tap scenes. When it yields a usable path, the shared
+   * provider prefers the waypoint form for autoplay and glyph replay and
+   * falls back to {@link watchMeDemoTargetPoint}; scenes override this with
+   * a pure lookup of their own geometry.
+   */
+  protected watchMeDemoPath(): readonly WatchMeDemoPoint[] | null {
+    return null;
+  }
+
   /** The one live provider instance handed to the demo component. */
   private getWatchMeDemoProvider(): WatchMeDemoTargetProvider {
     this.watchMeDemoProvider ??= {
       getWatchMeDemoPoint: () => this.watchMeDemoTargetPoint(),
+      getWatchMeDemoPath: () => this.watchMeDemoPath(),
     };
     return this.watchMeDemoProvider;
   }
@@ -199,6 +227,7 @@ export abstract class ChoiceRoundScene extends GameSceneBase {
       x: position.x,
       y: position.y,
       getTarget: () => this.watchMeDemoTargetPoint(),
+      getPath: () => this.watchMeDemoPath(),
       isRoundTransitioning: () => this.watchMeDemoIsTransitioning(),
     });
     return demo;
@@ -228,6 +257,10 @@ export abstract class ChoiceRoundScene extends GameSceneBase {
     // its hand never points at cards that are about to be destroyed.
     this.watchMeDemo?.stop();
     this.clearRound();
+    // Caption decision first, before the round speaks: guidance is painted
+    // (or cleared) from the current round's data before `buildRoundContent`
+    // runs its speak call.
+    this.refreshCaptionFallback();
     this.buildRoundContent();
     const demo = this.ensureWatchMeDemo();
     if (demo) {
@@ -241,6 +274,7 @@ export abstract class ChoiceRoundScene extends GameSceneBase {
 
   /** Destroys every object tracked for the current round. */
   protected clearRound(): void {
+    this.clearCaptionFallback();
     for (const obj of this.roundDisplayObjects) {
       obj.destroy();
     }

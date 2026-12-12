@@ -144,6 +144,14 @@ function fireAutoReturn(scene: unknown): void {
   }
 }
 
+// Watch Me (RM-24 wave two): a settled voice keeps these flows voiced, so
+// no silent autoplay locks/consumes the first tap under test.
+beforeEach(() => {
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
+});
+
 describe("WordBuilderScene shell", () => {
   beforeEach(() => {
     stubMatchMedia(false);

@@ -105,6 +105,14 @@ function getCards(scene: unknown): Array<Record<string, MockFn>> {
   return containerMock.mock.results.map((r) => r.value as Record<string, MockFn>);
 }
 
+// Watch Me (RM-24 wave two): a settled voice keeps these flows voiced, so
+// no silent autoplay locks/consumes the first drag under test.
+beforeEach(() => {
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
+});
+
 describe("NumberOrderScene shell", () => {
   beforeEach(() => {
     stubMatchMedia(false);

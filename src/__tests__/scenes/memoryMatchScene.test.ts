@@ -86,6 +86,14 @@ function getMockFn(fn: unknown): MockFn {
   return fn as unknown as MockFn;
 }
 
+beforeEach(() => {
+  // Watch Me (RM-24): a settled voice keeps these flows voiced, so no silent
+  // autoplay consumes the taps under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
+});
+
 describe("MemoryMatchScene round flow", () => {
   let matchMediaMock: MatchMediaStub;
 
@@ -156,7 +164,10 @@ describe("MemoryMatchScene round flow", () => {
         typeof key !== "string" ||
         key === "mascot_idle" ||
         key === "card_back" ||
-        key === "icon_speaker"
+        key === "icon_speaker" ||
+        // The Watch Me demo hand is chrome, not a card face (added with the
+        // scene's demo wiring).
+        key === "icon_hand"
       ) {
         continue;
       }

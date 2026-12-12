@@ -14,6 +14,7 @@ import { sceneEntrance } from "../utils/sceneTransitions";
 import { speakLetter, speakWord } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
 import { ChoiceRoundScene } from "./ChoiceRoundScene";
+import type { CaptionGuidance } from "./GameSceneBase";
 
 /** Number of rounds per playthrough. */
 const ROUND_COUNT = 6;
@@ -35,6 +36,9 @@ const CARD_SPACING = 200;
 
 /** Vertical offset of the answer cards from screen center (px). */
 const CARDS_Y_OFFSET = 180;
+
+/** Vertical offset of the caption line between picture and cards (px). */
+const CAPTION_Y_OFFSET = 40;
 
 /**
  * Maps an uppercase letter to its preloaded SVG texture key (e.g. "A" → "letter_a").
@@ -140,6 +144,17 @@ export class FirstSoundsScene extends ChoiceRoundScene {
   }
 
   protected clearRoundContent(): void {}
+
+  /** Caption fallback: the spoken word, written between picture and cards. */
+  protected override captionGuidance(): CaptionGuidance | null {
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+    return {
+      text: round.word,
+      x: this.cameras.main.centerX,
+      y: this.cameras.main.centerY + CAPTION_Y_OFFSET,
+    };
+  }
 
   /**
    * Publishes the round for the e2e bridge: the correct letter card's id is the

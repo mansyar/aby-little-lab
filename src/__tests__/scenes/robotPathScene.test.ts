@@ -191,6 +191,14 @@ function programSolution(scene: unknown, length?: number): void {
   }
 }
 
+beforeEach(() => {
+  // Watch Me (RM-24): a settled voice keeps these flows voiced, so no silent
+  // autoplay consumes the taps under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
+});
+
 describe("RobotPathScene shell", () => {
   beforeEach(() => {
     stubMatchMedia(false);

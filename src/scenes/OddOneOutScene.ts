@@ -11,6 +11,7 @@ import { sceneEntrance } from "../utils/sceneTransitions";
 import { speakWord } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
 import { ChoiceRoundScene } from "./ChoiceRoundScene";
+import type { CaptionGuidance } from "./GameSceneBase";
 
 /** Number of rounds per playthrough (2 per band). */
 const ROUND_COUNT = 6;
@@ -26,6 +27,9 @@ const GRID_Y_OFFSET = 40;
 
 /** Display size of the item texture inside a card (px). */
 const ITEM_SIZE = 150;
+
+/** Caption y (px canvas space), clear of the progress dots and the grid. */
+const CAPTION_Y = 120;
 
 /**
  * Odd One Out scene — a 2x2 grid of cards shows three identical textures and
@@ -149,6 +153,17 @@ export class OddOneOutScene extends ChoiceRoundScene {
 
   protected clearRoundContent(): void {
     this.promptStrip?.hide();
+  }
+
+  /** Caption fallback: the spoken odd item's name, written above the grid. */
+  protected override captionGuidance(): CaptionGuidance | null {
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+    return {
+      text: promptFor(round.oddTexture),
+      x: this.cameras.main.centerX,
+      y: CAPTION_Y,
+    };
   }
 
   /** Shows a co-play prompt in the celebration window of the completed round. */

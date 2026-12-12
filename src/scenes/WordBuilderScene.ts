@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { WatchMeDemo, type WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { animals } from "../game/art/animals";
 import { food } from "../game/art/food";
 import { items } from "../game/art/items";
@@ -17,10 +18,13 @@ import { attachPressFeedback } from "../utils/pressFeedback";
 import { sceneEntrance } from "../utils/sceneTransitions";
 import { speakWord } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
-import { GameSceneBase } from "./GameSceneBase";
+import { type CaptionGuidance, GameSceneBase } from "./GameSceneBase";
 
 /** Number of words per playthrough. */
 const WORD_COUNT = 3;
+
+/** Inset (px) of the watch-again glyph centre from the top-right corner. */
+const WATCH_AGAIN_GLYPH_INSET = 64;
 
 /** Display size of the prompt picture (px). */
 const PICTURE_SIZE = 180;
@@ -30,6 +34,9 @@ const PICTURE_Y_OFFSET = -240;
 
 /** Y offset of the slot row from screen center. */
 const SLOT_Y_OFFSET = 40;
+
+/** Y offset of the caption line below the prompt picture. */
+const CAPTION_Y_OFFSET = -84;
 
 /** Side length of each empty word slot (px). */
 const SLOT_SIZE = 120;
@@ -95,6 +102,8 @@ export class WordBuilderScene extends GameSceneBase {
   private words: FirstWord[] = [];
   private wordIndex = 0;
   private filledSlots = 0;
+  /** The scene's Watch Me demo for this entry; created lazily on first round. */
+  private watchMeDemo: WatchMeDemo | null = null;
 
   constructor(rng: Rng = Math.random) {
     super("WordBuilder", rng);
@@ -109,6 +118,11 @@ export class WordBuilderScene extends GameSceneBase {
     this.createCornerMascot();
     this.createBackButton();
     this.createProgressDots(WORD_COUNT);
+
+    // A relaunched session builds a fresh demo with a fresh autoplay gate;
+    // clear any predecessor that never saw this entry's shutdown.
+    this.watchMeDemo?.destroy();
+    this.watchMeDemo = null;
 
     // "Hear it again" — re-speaks the current target word on demand.
     const centerX = this.cameras.main.centerX;
@@ -141,6 +155,8 @@ export class WordBuilderScene extends GameSceneBase {
    */
   private renderRound(): void {
     this.clearRound();
+    // Caption decision first, before the word is spoken.
+    this.refreshCaptionFallback();
 
     const word = this.words[this.wordIndex];
     speakWord(word.word, getSettings().sfxEnabled);
@@ -198,10 +214,81 @@ export class WordBuilderScene extends GameSceneBase {
       this.tileLetterValues.push(tileValues[i]);
       this.roundObjects.push(tile, letterImage);
     }
+
+    // Silent first-round autoplay of the next-letter tap. Arming is a no-op
+    // once the gate has fired or the first answer has been given, so
+    // re-arming per round cannot re-open the autoplay.
+    const demo = this.ensureWatchMeDemo();
+    demo.armSilentAutoplay({
+      getWatchMeDemoPoint: () => this.watchMeDemoTargetPoint(),
+    });
+    demo.checkSilentAutoplay();
+  }
+
+  /**
+   * Creates the scene's demo (and its watch-again glyph) on first use. The
+   * demo destroys itself on shutdown; the entry-scoped handler here
+   * additionally drops the reference so the next entry starts with a fresh
+   * gate.
+   */
+  private ensureWatchMeDemo(): WatchMeDemo {
+    if (this.watchMeDemo) return this.watchMeDemo;
+    const demo = new WatchMeDemo(this);
+    this.watchMeDemo = demo;
+    this.events.once("shutdown", () => {
+      if (this.watchMeDemo === demo) this.watchMeDemo = null;
+      demo.destroy();
+    });
+    demo.attachWatchAgainGlyph({
+      x: this.cameras.main.width - WATCH_AGAIN_GLYPH_INSET,
+      y: WATCH_AGAIN_GLYPH_INSET,
+      getTarget: () => this.watchMeDemoTargetPoint(),
+      isRoundTransitioning: () => this.watchMeDemoIsTransitioning(),
+    });
+    return demo;
+  }
+
+  /** Whether a round transition is in progress, during which the demo has no valid target. */
+  private watchMeDemoIsTransitioning(): boolean {
+    return this.inputLocked;
+  }
+
+  /**
+   * Centre of the next-letter tile, or `null` while transitioning or when no
+   * unblanked tile carries the expected letter. Pure read over live tile
+   * state: consumed tiles are blanked to `""`, so the first match is the
+   * tile to tap next (duplicate letters reuse their tile consistently).
+   */
+  private watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const word = this.words[this.wordIndex];
+    if (!word) return null;
+    const expected = word.word[this.filledSlots];
+    if (!expected) return null;
+    const tileIndex = this.tileLetterValues.indexOf(expected);
+    if (tileIndex < 0) return null;
+    const tile = this.tileRects[tileIndex];
+    if (!tile) return null;
+    return { x: tile.x, y: tile.y };
+  }
+
+  /** Caption fallback: the spoken word, written below the picture. */
+  protected override captionGuidance(): CaptionGuidance | null {
+    const word = this.words[this.wordIndex];
+    if (!word) return null;
+    return {
+      text: word.word,
+      x: this.cameras.main.centerX,
+      y: this.cameras.main.centerY + CAPTION_Y_OFFSET,
+    };
   }
 
   /** Destroys all objects of the current round and resets per-round state. */
   private clearRound(): void {
+    this.clearCaptionFallback();
+    // A demo still playing belongs to the round being torn down; stop it so
+    // its hand never points at tiles that are about to be destroyed.
+    this.watchMeDemo?.stop();
     for (const obj of this.roundObjects) {
       obj.destroy();
     }
@@ -220,7 +307,11 @@ export class WordBuilderScene extends GameSceneBase {
    * Input is locked while a transition is in flight.
    */
   private handleTile(tileIndex: number): void {
+    // A tap landing while a demo plays is the demo's tap, never an answer;
+    // the first real tap closes the silent-autoplay gate.
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     const word = this.words[this.wordIndex];
     const chosen = this.tileLetterValues[tileIndex];

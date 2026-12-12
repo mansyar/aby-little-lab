@@ -80,6 +80,11 @@ beforeEach(() => {
       unlock: vi.fn(),
     },
   });
+  // Watch Me (RM-24): a settled voice keeps these flows voiced, so no silent
+  // autoplay consumes the taps under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
   localStorage.clear();
   vi.clearAllMocks();
 });
@@ -296,6 +301,11 @@ describe("MusicalMemoryScene sequence playback and input", () => {
   it("uses a reduced-motion frog bounce when requested", () => {
     vi.stubGlobal("window", {
       matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach: replacing `window` wholesale
+      // would otherwise read as voice-unavailable and start silent autoplay.
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
     });
 
     const scene = new MusicalMemoryScene(mulberry32(1234));
@@ -498,7 +508,14 @@ describe("MusicalMemoryScene sequence playback and input", () => {
   });
 
   it("uses reduced-motion ripple timing when requested", () => {
-    vi.stubGlobal("window", { matchMedia: vi.fn(() => ({ matches: true })) });
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach: replacing `window` wholesale
+      // would otherwise read as voice-unavailable and start silent autoplay.
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
+    });
 
     const scene = new MusicalMemoryScene(mulberry32(1234));
     scene.create();
@@ -550,7 +567,14 @@ describe("MusicalMemoryScene sequence playback and input", () => {
   });
 
   it("skips lily pad drift under reduced motion", () => {
-    vi.stubGlobal("window", { matchMedia: vi.fn(() => ({ matches: true })) });
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach: replacing `window` wholesale
+      // would otherwise read as voice-unavailable and start silent autoplay.
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
+    });
 
     const scene = new MusicalMemoryScene(mulberry32(1234));
     scene.create();
@@ -725,7 +749,14 @@ describe("MusicalMemoryScene round progression and completion", () => {
   });
 
   it("uses a reduced-motion progress dot pop", () => {
-    vi.stubGlobal("window", { matchMedia: vi.fn(() => ({ matches: true })) });
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn(() => ({ matches: true })),
+      // Keep the settled voice from beforeEach: replacing `window` wholesale
+      // would otherwise read as voice-unavailable and start silent autoplay.
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
+    });
 
     const scene = new MusicalMemoryScene(mulberry32(1234));
     scene.create();

@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { WatchMeDemo, type WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { animals } from "../game/art/animals";
 import { glyphs } from "../game/art/glyphs";
 import { items } from "../game/art/items";
@@ -21,6 +22,9 @@ import { GameSceneBase } from "./GameSceneBase";
 
 /** Number of rounds per playthrough (2 per band). */
 const ROUND_COUNT = 6;
+
+/** Inset (px) of the watch-again glyph centre from the top-right corner. */
+const WATCH_AGAIN_GLYPH_INSET = 64;
 
 /** Horizontal and vertical gap between cards (px). */
 const GRID_SPACING = 18;
@@ -81,6 +85,8 @@ export class MemoryMatchScene extends GameSceneBase {
   private firstPick: number | null = null;
   private rounds: MemoryRound[] = [];
   private roundIndex = 0;
+  /** The scene's Watch Me demo for this entry; created lazily on first round. */
+  private watchMeDemo: WatchMeDemo | null = null;
 
   constructor(rng: Rng = Math.random) {
     super("MemoryMatch", rng);
@@ -96,6 +102,11 @@ export class MemoryMatchScene extends GameSceneBase {
     this.createBackButton();
     this.createProgressDots(ROUND_COUNT);
     this.createSpokenInstruction("Turn over two cards to find a pair.");
+
+    // A relaunched session builds a fresh demo with a fresh autoplay gate;
+    // clear any predecessor that never saw this entry's shutdown.
+    this.watchMeDemo?.destroy();
+    this.watchMeDemo = null;
 
     this.rounds = buildPlaythrough(getAdaptiveBandShift("memory-match"), this.rng);
     this.roundIndex = 0;
@@ -132,6 +143,7 @@ export class MemoryMatchScene extends GameSceneBase {
    */
   private renderRound(): void {
     this.clearRound();
+    this.refreshCaptionFallback();
 
     const round = this.rounds[this.roundIndex];
     const size = CARD_SIZE[round.band];
@@ -185,6 +197,74 @@ export class MemoryMatchScene extends GameSceneBase {
         });
       }
     }
+
+    // Silent first-round autoplay of flipping the next card. Arming is a
+    // no-op once the gate has fired or the first answer has been given, so
+    // re-arming per round cannot re-open the autoplay. Card rects are known
+    // synchronously, so the target is correct even during the deal.
+    const demo = this.ensureWatchMeDemo();
+    demo.armSilentAutoplay({
+      getWatchMeDemoPoint: () => this.watchMeDemoTargetPoint(),
+    });
+    demo.checkSilentAutoplay();
+  }
+
+  /**
+   * Creates the scene's demo (and its watch-again glyph) on first use. The
+   * demo destroys itself on shutdown; the entry-scoped handler here
+   * additionally drops the reference so the next entry starts with a fresh
+   * gate.
+   */
+  private ensureWatchMeDemo(): WatchMeDemo {
+    if (this.watchMeDemo) return this.watchMeDemo;
+    const demo = new WatchMeDemo(this);
+    this.watchMeDemo = demo;
+    this.events.once("shutdown", () => {
+      if (this.watchMeDemo === demo) this.watchMeDemo = null;
+      demo.destroy();
+    });
+    demo.attachWatchAgainGlyph({
+      x: this.cameras.main.width - WATCH_AGAIN_GLYPH_INSET,
+      y: WATCH_AGAIN_GLYPH_INSET,
+      getTarget: () => this.watchMeDemoTargetPoint(),
+      isRoundTransitioning: () => this.watchMeDemoIsTransitioning(),
+    });
+    return demo;
+  }
+
+  /** Whether a round transition is in progress, during which the demo has no valid target. */
+  private watchMeDemoIsTransitioning(): boolean {
+    return this.inputLocked;
+  }
+
+  /**
+   * Centre of the next card to flip: with a first pick pending, its unmatched
+   * twin (same face); otherwise the first unmatched card. Pure read over live
+   * card state; `null` while transitioning or when no unmatched card exists.
+   */
+  private watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+
+    if (this.firstPick !== null) {
+      const face = round.layout[this.firstPick];
+      for (let i = 0; i < round.layout.length; i++) {
+        if (i !== this.firstPick && !this.matched[i] && round.layout[i] === face) {
+          const rect = this.cardRects[i];
+          return rect ? { x: rect.x, y: rect.y } : null;
+        }
+      }
+      return null;
+    }
+
+    for (let i = 0; i < round.layout.length; i++) {
+      if (!this.matched[i]) {
+        const rect = this.cardRects[i];
+        return rect ? { x: rect.x, y: rect.y } : null;
+      }
+    }
+    return null;
   }
 
   /**
@@ -208,6 +288,9 @@ export class MemoryMatchScene extends GameSceneBase {
 
   /** Destroys all display objects created for the current round. */
   private clearRound(): void {
+    // A demo still playing belongs to the round being torn down; stop it so
+    // its hand never points at cards that are about to be destroyed.
+    this.watchMeDemo?.stop();
     for (const rect of this.cardRects) {
       rect.destroy();
     }
@@ -230,7 +313,11 @@ export class MemoryMatchScene extends GameSceneBase {
 
   /** Handles a tap on a face-down card: pairs it with the previous pick. */
   private handleTap(cardIndex: number): void {
+    // A tap landing while a demo plays is the demo's tap, never an answer;
+    // the first real tap closes the silent-autoplay gate.
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || this.revealed[cardIndex] || this.matched[cardIndex]) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
     this.audioManager.playPop();
     this.flipCard(cardIndex, true);
 

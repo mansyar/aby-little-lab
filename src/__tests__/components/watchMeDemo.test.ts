@@ -441,6 +441,186 @@ describe("WatchMeDemo", () => {
     await expect(second).resolves.toBe("stopped");
   });
 
+  describe("waypoint path form", () => {
+    const PATH = [
+      { x: 100, y: 100 },
+      { x: 300, y: 200 },
+      { x: 500, y: 200 },
+    ];
+
+    it("glides, presses, travels each waypoint, presses at the final point, then fades", async () => {
+      stubReducedMotion(false);
+      const { scene, image, tweensAdd } = createScene();
+      const onFinished = vi.fn();
+      const demo = new WatchMeDemo(scene, { onFinished });
+
+      const result = demo.playPath(PATH);
+
+      expect(demo.isPlaying).toBe(true);
+      // Enters from the neutral lower-right offset of the first point.
+      expect(image.setPosition).toHaveBeenCalledWith(240, 260);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 100, y: 100, alpha: 1, duration: 600 });
+
+      completeStage(tweensAdd, 0);
+      expect(tweenConfigs(tweensAdd)[1]).toMatchObject({
+        scale: BASE_SCALE * 0.85,
+        yoyo: true,
+        repeat: 1,
+      });
+
+      completeStage(tweensAdd, 1);
+      expect(tweenConfigs(tweensAdd)[2]).toMatchObject({ x: 300, y: 200, duration: 400 });
+      expect(tweenConfigs(tweensAdd)[2]).not.toHaveProperty("alpha");
+
+      completeStage(tweensAdd, 2);
+      expect(tweenConfigs(tweensAdd)[3]).toMatchObject({ x: 500, y: 200, duration: 400 });
+
+      completeStage(tweensAdd, 3);
+      expect(tweenConfigs(tweensAdd)[4]).toMatchObject({
+        scale: BASE_SCALE * 0.85,
+        yoyo: true,
+        repeat: 1,
+      });
+
+      completeStage(tweensAdd, 4);
+      expect(tweenConfigs(tweensAdd)[5]).toMatchObject({ alpha: 0, duration: 220 });
+
+      completeStage(tweensAdd, 5);
+      await expect(result).resolves.toBe("completed");
+      expect(demo.isPlaying).toBe(false);
+      expect(onFinished).toHaveBeenCalledWith("completed");
+    });
+
+    it("reads a provider path and defensively copies every point", async () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      const points = [
+        { x: 100, y: 100 },
+        { x: 400, y: 300 },
+      ];
+
+      const result = demo.playPath({ getWatchMeDemoPath: () => points });
+      points[0].x = 999;
+      points[1].x = 888;
+      points.push({ x: 1, y: 1 });
+
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 100, y: 100 });
+      completeStage(tweensAdd, 0);
+      completeStage(tweensAdd, 1);
+      expect(tweenConfigs(tweensAdd)[2]).toMatchObject({ x: 400, y: 300 });
+
+      demo.stop();
+      await expect(result).resolves.toBe("stopped");
+    });
+
+    it("a single-point path is exactly the tap form", async () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      const result = demo.playPath([{ x: 300, y: 200 }]);
+
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 300, y: 200, alpha: 1, duration: 600 });
+      completeStage(tweensAdd, 0);
+      expect(tweenConfigs(tweensAdd)[1]).toMatchObject({ scale: BASE_SCALE * 0.85 });
+      completeStage(tweensAdd, 1);
+      expect(tweenConfigs(tweensAdd)[2]).toMatchObject({ alpha: 0, duration: 220 });
+      completeStage(tweensAdd, 2);
+
+      await expect(result).resolves.toBe("completed");
+      expect(tweenConfigs(tweensAdd)).toHaveLength(3);
+    });
+
+    it("resolves stopped quietly for empty, null, non-finite, and throwing paths", async () => {
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      await expect(demo.playPath([])).resolves.toBe("stopped");
+      await expect(demo.playPath({ getWatchMeDemoPath: () => null })).resolves.toBe("stopped");
+      await expect(
+        demo.playPath([
+          { x: 100, y: 100 },
+          { x: Number.NaN, y: 5 },
+        ]),
+      ).resolves.toBe("stopped");
+      await expect(
+        demo.playPath({
+          getWatchMeDemoPath: () => {
+            throw new Error("boom");
+          },
+        }),
+      ).resolves.toBe("stopped");
+
+      expect(demo.isPlaying).toBe(false);
+      expect(tweensAdd).not.toHaveBeenCalled();
+    });
+
+    it("calling playPath while a tap plays stops the tap run, and play stops a path run", async () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      const tapResult = demo.play({ x: 300, y: 200 });
+      const pathResult = demo.playPath(PATH);
+      await expect(tapResult).resolves.toBe("stopped");
+      expect(tweenConfigs(tweensAdd)[1]).toMatchObject({ x: 100, y: 100 });
+
+      const nextTap = demo.play({ x: 600, y: 400 });
+      await expect(pathResult).resolves.toBe("stopped");
+      expect(tweenConfigs(tweensAdd)[2]).toMatchObject({ x: 600, y: 400 });
+
+      demo.stop();
+      await expect(nextTap).resolves.toBe("stopped");
+    });
+
+    it("consumes a tap mid-travel through the scene-input listener", async () => {
+      stubReducedMotion(false);
+      const { scene, input, tweensAdd } = createScene();
+      const onTapConsumed = vi.fn();
+      const demo = new WatchMeDemo(scene, { onTapConsumed });
+
+      const result = demo.playPath(PATH);
+      completeStage(tweensAdd, 0);
+      completeStage(tweensAdd, 1);
+      expect(tweenConfigs(tweensAdd)[2]).toMatchObject({ x: 300, y: 200 });
+
+      pointerDownHandler(input)();
+
+      await expect(result).resolves.toBe("skipped");
+      expect(onTapConsumed).toHaveBeenCalledTimes(1);
+      expect(demo.isPlaying).toBe(false);
+      expect(demo.tryConsumeTap()).toBe(false);
+    });
+
+    it("under reduced motion appears at the final point with no x/y travel tweens", async () => {
+      stubReducedMotion(true);
+      const { scene, image, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      const result = demo.playPath(PATH);
+
+      expect(image.setPosition).toHaveBeenCalledWith(500, 200);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({
+        scale: BASE_SCALE * 1.12,
+        yoyo: true,
+        repeat: 1,
+      });
+
+      completeStage(tweensAdd, 0);
+      expect(tweenConfigs(tweensAdd)[1]).toMatchObject({ alpha: 0, duration: 180 });
+
+      for (const config of tweenConfigs(tweensAdd)) {
+        expect(config).not.toHaveProperty("x");
+        expect(config).not.toHaveProperty("y");
+      }
+
+      completeStage(tweensAdd, 1);
+      await expect(result).resolves.toBe("completed");
+      expect(demo.isPlaying).toBe(false);
+    });
+  });
+
   describe("silent trigger", () => {
     it("isSpeechSilent is true only for sfx off or unavailable, never pending", () => {
       setSfxEnabled(true);
@@ -646,6 +826,92 @@ describe("WatchMeDemo", () => {
       expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 320, y: 210 });
       demo.destroy();
     });
+
+    it("autoplays a fixed path when speech is silent", () => {
+      stubReducedMotion(false);
+      setSfxEnabled(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+
+      demo.armSilentAutoplay([
+        { x: 100, y: 100 },
+        { x: 400, y: 300 },
+      ]);
+
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 100, y: 100 });
+      demo.destroy();
+    });
+
+    it("autoplays a live path provider when a pending voice settles unavailable", () => {
+      stubReducedMotion(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      let path: Array<{ x: number; y: number }> | null = null;
+
+      demo.armSilentAutoplay({ getWatchMeDemoPath: () => path });
+      expect(demo.isPlaying).toBe(false);
+
+      path = [
+        { x: 120, y: 140 },
+        { x: 420, y: 320 },
+      ];
+      flipVoiceAvailability("unavailable");
+
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 120, y: 140 });
+      demo.destroy();
+    });
+
+    it("stays armed for an unusable path, then fires on a later check", () => {
+      stubReducedMotion(false);
+      setSfxEnabled(false);
+      const { scene, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      let path: Array<{ x: number; y: number }> | null = null;
+
+      demo.armSilentAutoplay({ getWatchMeDemoPath: () => path });
+      expect(demo.isPlaying).toBe(false);
+      expect(demo.checkSilentAutoplay()).toBe(false);
+      expect(hoisted.voiceState.listeners.size).toBe(1);
+
+      path = [
+        { x: 150, y: 160 },
+        { x: 450, y: 340 },
+      ];
+      expect(demo.checkSilentAutoplay()).toBe(true);
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 150, y: 160 });
+      demo.destroy();
+    });
+
+    it("prefers a usable provider path over its point, and falls back to the point when the path is unusable", () => {
+      stubReducedMotion(false);
+      setSfxEnabled(false);
+
+      const first = createScene();
+      const pathDemo = new WatchMeDemo(first.scene);
+      pathDemo.armSilentAutoplay({
+        getWatchMeDemoPoint: () => ({ x: 999, y: 999 }),
+        getWatchMeDemoPath: () => [
+          { x: 100, y: 100 },
+          { x: 400, y: 300 },
+        ],
+      });
+      expect(pathDemo.isPlaying).toBe(true);
+      expect(tweenConfigs(first.tweensAdd)[0]).toMatchObject({ x: 100, y: 100 });
+      pathDemo.destroy();
+
+      const second = createScene();
+      const pointDemo = new WatchMeDemo(second.scene);
+      pointDemo.armSilentAutoplay({
+        getWatchMeDemoPoint: () => ({ x: 320, y: 210 }),
+        getWatchMeDemoPath: () => null,
+      });
+      expect(pointDemo.isPlaying).toBe(true);
+      expect(tweenConfigs(second.tweensAdd)[0]).toMatchObject({ x: 320, y: 210 });
+      pointDemo.destroy();
+    });
   });
 
   describe("watch-again glyph", () => {
@@ -815,6 +1081,62 @@ describe("WatchMeDemo", () => {
       flipVoiceAvailability("unavailable");
       expect(demo.isPlaying).toBe(false);
       expect(tweensAdd).toHaveBeenCalledTimes(1);
+      demo.destroy();
+    });
+
+    it("tap replays the waypoint path when getPath yields points, without reading the point target", () => {
+      stubReducedMotion(false);
+      const { scene, images, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      const getTarget = vi.fn(() => ({ x: 999, y: 999 }));
+      demo.attachWatchAgainGlyph({
+        x: 80,
+        y: 520,
+        getTarget,
+        getPath: () => [
+          { x: 100, y: 100 },
+          { x: 400, y: 300 },
+        ],
+      });
+
+      tapImage(images[1]);
+
+      expect(getTarget).not.toHaveBeenCalled();
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 100, y: 100 });
+      completeStage(tweensAdd, 0);
+      completeStage(tweensAdd, 1);
+      expect(tweenConfigs(tweensAdd)[2]).toMatchObject({ x: 400, y: 300 });
+      demo.destroy();
+    });
+
+    it("tap falls back to the point tap when getPath is empty or throws", () => {
+      stubReducedMotion(false);
+      const { scene, images, tweensAdd } = createScene();
+      const demo = new WatchMeDemo(scene);
+      let throwing = false;
+      demo.attachWatchAgainGlyph({
+        x: 80,
+        y: 520,
+        getTarget: () => ({ x: 300, y: 200 }),
+        getPath: () => {
+          if (throwing) {
+            throw new Error("boom");
+          }
+          return [];
+        },
+      });
+
+      tapImage(images[1]);
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[0]).toMatchObject({ x: 300, y: 200 });
+      demo.stop();
+      expect(demo.isPlaying).toBe(false);
+
+      throwing = true;
+      tapImage(images[1]);
+      expect(demo.isPlaying).toBe(true);
+      expect(tweenConfigs(tweensAdd)[1]).toMatchObject({ x: 300, y: 200 });
       demo.destroy();
     });
 

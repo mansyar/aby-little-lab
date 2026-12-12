@@ -1,21 +1,23 @@
 import type Phaser from "phaser";
 import { getVoiceAvailability, subscribeVoiceAvailability } from "../audio/voiceAvailability";
 import { isReducedMotion } from "../utils/motion";
-import { attachPressFeedback } from "../utils/pressFeedback";
 import { getSettings } from "../utils/storage";
 import { displayScale } from "../utils/textureTiers";
+import {
+  hasWatchMeDemoPathMethod,
+  resolveWatchMeDemoPath,
+  resolveWatchMeDemoPoint,
+  WATCH_ME_HAND_TEXTURE_KEY,
+  WatchMeDemoGlyph,
+  type WatchMeWatchAgainGlyphOptions,
+} from "./watchMeDemoGlyph";
 
-/** Texture key of the ghost hand, registered in `PreloadScene`'s shell set. */
-export const WATCH_ME_HAND_TEXTURE_KEY = "icon_hand";
-
-/**
- * Texture key of the persistent watch-again glyph. It reuses the ghost-hand
- * art (the only non-speaker icon in the shell set), so no new art is needed.
- */
-export const WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY = WATCH_ME_HAND_TEXTURE_KEY;
-
-/** Display size (px) of the watch-again glyph; well above the 44px touch floor. */
-export const WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE = 96;
+export type { WatchMeWatchAgainGlyphOptions } from "./watchMeDemoGlyph";
+export {
+  WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE,
+  WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY,
+} from "./watchMeDemoGlyph";
+export { WATCH_ME_HAND_TEXTURE_KEY };
 
 /** A point in scene coordinates the hand should demonstrate tapping. */
 export interface WatchMeDemoPoint {
@@ -30,10 +32,40 @@ export interface WatchMeDemoPoint {
  */
 export interface WatchMeDemoTargetProvider {
   readonly getWatchMeDemoPoint: () => WatchMeDemoPoint | null;
+  /**
+   * Optional live waypoint path for drag/trace demonstrations. A provider
+   * implementing both methods lets the silent autoplay and the watch-again
+   * glyph prefer the path when it yields a usable point and fall back to the
+   * point tap otherwise (see `armSilentAutoplay` / `tryReplayWatchAgain`).
+   */
+  readonly getWatchMeDemoPath?: () => readonly WatchMeDemoPoint[] | null;
 }
 
 /** What `play` accepts: a fixed point, or a provider read at play time. */
 export type WatchMeDemoTarget = WatchMeDemoPoint | WatchMeDemoTargetProvider;
+
+/**
+ * Anything that can supply the current demo waypoint path on demand, for
+ * press-move-release (drag) and multi-waypoint (trace) gestures. Scenes pass
+ * one of these — or a fixed point array — to `playPath` instead of scene
+ * internals.
+ */
+export interface WatchMeDemoPathProvider {
+  readonly getWatchMeDemoPath: () => readonly WatchMeDemoPoint[] | null;
+}
+
+/** What `playPath` accepts: a fixed point array, or a path provider read at play time. */
+export type WatchMeDemoPath = readonly WatchMeDemoPoint[] | WatchMeDemoPathProvider;
+
+/**
+ * What `armSilentAutoplay` accepts: any `play` target, any `playPath` input,
+ * or a provider implementing both point and path reads (the path wins when
+ * usable, otherwise the point tap plays).
+ */
+export type WatchMeDemoAutoplayTarget =
+  | WatchMeDemoTarget
+  | WatchMeDemoPathProvider
+  | readonly WatchMeDemoPoint[];
 
 /**
  * How a `play` run ended: `"completed"` is the full gesture, `"skipped"` is
@@ -52,29 +84,6 @@ export interface WatchMeDemoOptions {
   readonly depth?: number;
 }
 
-/** Placement and behavior of the persistent watch-again glyph. */
-export interface WatchMeWatchAgainGlyphOptions {
-  /** Scene coordinates of the glyph's center. */
-  readonly x: number;
-  /** Scene coordinates of the glyph's center. */
-  readonly y: number;
-  /**
-   * Reads the current round's demo target at tap time (a defensive copy is
-   * played). Return `null` when there is no valid target; the tap is then a
-   * no-op.
-   */
-  readonly getTarget: () => WatchMeDemoPoint | null;
-  /**
-   * Whether a round transition is in progress right now; while `true`, a
-   * glyph tap is a no-op. Defaults to never transitioning.
-   */
-  readonly isRoundTransitioning?: () => boolean;
-  /** Glyph display size in px; defaults to `WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE`. */
-  readonly displaySize?: number;
-  /** Render depth; defaults one above the demo hand's depth. */
-  readonly depth?: number;
-}
-
 /**
  * Whether speech cannot be heard right now: the SFX toggle is off, or the
  * settled voice availability is `"unavailable"`. A `"pending"` voice read is
@@ -83,6 +92,11 @@ export interface WatchMeWatchAgainGlyphOptions {
  */
 export function isSpeechSilent(): boolean {
   return !getSettings().sfxEnabled || getVoiceAvailability() === "unavailable";
+}
+
+/** Whether `target` carries a callable live target-point read. */
+function hasWatchMeDemoPointMethod(target: object): target is WatchMeDemoTargetProvider {
+  return "getWatchMeDemoPoint" in target && typeof target.getWatchMeDemoPoint === "function";
 }
 
 const DEFAULT_DISPLAY_SIZE = 96;
@@ -94,6 +108,8 @@ const FINGERTIP_ORIGIN_Y = 0.9;
 const ENTRY_OFFSET_X = 140;
 const ENTRY_OFFSET_Y = 160;
 const GLIDE_DURATION_MS = 600;
+/** Duration of one travel leg between consecutive waypoints in `playPath`. */
+const TRAVEL_DURATION_MS = 400;
 const PRESS_DURATION_MS = 160;
 const PRESS_SCALE = 0.85;
 const FADE_DURATION_MS = 220;
@@ -128,17 +144,15 @@ export class WatchMeDemo {
   private playingNow = false;
   private destroyed = false;
   /** Target armed for the silent first-round autoplay, if any. */
-  private silentAutoplayTarget: WatchMeDemoTarget | null = null;
+  private silentAutoplayTarget: WatchMeDemoAutoplayTarget | null = null;
   /** Unsubscriber for live voice-availability flips, while armed. */
   private unsubscribeVoiceFlips: (() => void) | null = null;
   /** True once any demo has actually started playing for this scene entry. */
   private silentAutoplayFired = false;
   /** True once the child has given their first answer for this scene entry. */
   private firstAnswerGiven = false;
-  /** The persistent watch-again glyph image, once attached. */
-  private watchAgainGlyphImage: Phaser.GameObjects.Image | null = null;
-  /** Defensive copy of the options the attached glyph reads at tap time. */
-  private watchAgainGlyphOptions: WatchMeWatchAgainGlyphOptions | null = null;
+  /** Watch-again glyph controller; owns the glyph image and its tap replay. */
+  private readonly watchAgainGlyphController: WatchMeDemoGlyph;
 
   constructor(scene: Phaser.Scene, options: WatchMeDemoOptions = {}) {
     this.scene = scene;
@@ -152,6 +166,13 @@ export class WatchMeDemo {
       .setDepth(options.depth ?? DEFAULT_DEPTH)
       .setAlpha(0)
       .setVisible(false);
+    this.watchAgainGlyphController = new WatchMeDemoGlyph(scene, {
+      defaultDepth: (this.options.depth ?? DEFAULT_DEPTH) + 1,
+      isDestroyed: () => this.destroyed,
+      isPlaying: () => this.playingNow,
+      play: (point) => void this.play(point),
+      playPath: (path) => void this.playPath(path),
+    });
     scene.events?.on("shutdown", this.handleShutdown);
   }
 
@@ -172,12 +193,19 @@ export class WatchMeDemo {
    * answer, or after `destroy` is a no-op. A fresh instance (a new scene
    * entry) has a fresh gate — no state persists between entries.
    */
-  armSilentAutoplay(target: WatchMeDemoTarget): void {
+  armSilentAutoplay(target: WatchMeDemoAutoplayTarget): void {
     if (this.destroyed || this.silentAutoplayFired || this.firstAnswerGiven) {
       return;
     }
-    this.silentAutoplayTarget =
-      "getWatchMeDemoPoint" in target ? target : { x: target.x, y: target.y };
+    if (Array.isArray(target)) {
+      // A fixed path is copied now, exactly like a fixed point, so later
+      // caller mutation cannot change what a deferred check will play.
+      this.silentAutoplayTarget = target.map((point) => ({ x: point.x, y: point.y }));
+    } else if ("x" in target && "y" in target) {
+      this.silentAutoplayTarget = { x: target.x, y: target.y };
+    } else {
+      this.silentAutoplayTarget = target;
+    }
     this.ensureVoiceFlipSubscription();
     this.checkSilentAutoplay();
   }
@@ -202,11 +230,32 @@ export class WatchMeDemo {
     ) {
       return false;
     }
-    if (this.resolvePoint(this.silentAutoplayTarget) === null) {
-      return false;
+    const armed = this.silentAutoplayTarget;
+    if (Array.isArray(armed)) {
+      if (resolveWatchMeDemoPath(armed) === null) {
+        return false;
+      }
+      void this.playPath(armed);
+      return true;
     }
-    void this.play(this.silentAutoplayTarget);
-    return true;
+    if (hasWatchMeDemoPathMethod(armed) && resolveWatchMeDemoPath(armed) !== null) {
+      void this.playPath(armed);
+      return true;
+    }
+    if ("x" in armed && "y" in armed) {
+      // A fixed copied point: the only armed shape carrying coordinates.
+      const point = { x: armed.x, y: armed.y };
+      if (resolveWatchMeDemoPoint(point) === null) {
+        return false;
+      }
+      void this.play(point);
+      return true;
+    }
+    if (hasWatchMeDemoPointMethod(armed) && resolveWatchMeDemoPoint(armed) !== null) {
+      void this.play(armed);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -222,73 +271,17 @@ export class WatchMeDemo {
 
   /** The attached watch-again glyph image, or `null` when none is attached. */
   get watchAgainGlyph(): Phaser.GameObjects.Image | null {
-    return this.watchAgainGlyphImage;
+    return this.watchAgainGlyphController.image;
   }
 
-  /**
-   * Attaches (creating on first call) the persistent, textless watch-again
-   * glyph at `options.x/y`: an always-visible interactive image following
-   * the `SpeakerButton` pattern — engine default hit area over a display
-   * size well above the 44px touch floor, plus standard press feedback.
-   * Re-attaching replaces (and destroys) any previous glyph. Tapping it
-   * replays the demo for the current round's target (see
-   * `tryReplayWatchAgain`); it is not an answer surface. Returns `null`
-   * and creates nothing when this component is already destroyed.
-   */
+  /** Attaches the persistent watch-again glyph; see `WatchMeDemoGlyph.attach`. */
   attachWatchAgainGlyph(options: WatchMeWatchAgainGlyphOptions): Phaser.GameObjects.Image | null {
-    if (this.destroyed) {
-      return null;
-    }
-    this.destroyWatchAgainGlyph();
-    const displaySize = options.displaySize ?? WATCH_ME_WATCH_AGAIN_GLYPH_DISPLAY_SIZE;
-    const depth = options.depth ?? (this.options.depth ?? DEFAULT_DEPTH) + 1;
-    const glyph = this.scene.add
-      .image(options.x, options.y, WATCH_ME_WATCH_AGAIN_GLYPH_TEXTURE_KEY)
-      .setDisplaySize(displaySize, displaySize)
-      .setOrigin(0.5, 0.5)
-      .setDepth(depth)
-      .setVisible(true)
-      .setInteractive();
-    glyph.on("pointerdown", this.handleWatchAgainGlyphPointerDown);
-    attachPressFeedback(glyph);
-    this.watchAgainGlyphImage = glyph;
-    this.watchAgainGlyphOptions = { ...options };
-    return glyph;
+    return this.watchAgainGlyphController.attach(options);
   }
 
-  /**
-   * The glyph tap's logic (also run by the glyph's `pointerdown` handler):
-   * replays the demo at the current target and returns `true`. It is a
-   * complete no-op returning `false` while a demo is already playing
-   * (never a restart), while a round transition is in progress, when there
-   * is no attached glyph or no usable current target, or after destroy.
-   * A glyph tap never answers a question underneath it.
-   */
+  /** Replays the demo at the glyph's current target; see `WatchMeDemoGlyph.tryReplay`. */
   tryReplayWatchAgain(): boolean {
-    if (this.destroyed || this.playingNow || this.watchAgainGlyphOptions === null) {
-      return false;
-    }
-    const options = this.watchAgainGlyphOptions;
-    let transitioning = false;
-    try {
-      transitioning = options.isRoundTransitioning?.() ?? false;
-    } catch {
-      return false;
-    }
-    if (transitioning) {
-      return false;
-    }
-    let point: WatchMeDemoPoint | null;
-    try {
-      point = options.getTarget();
-    } catch {
-      return false;
-    }
-    if (point === null || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-      return false;
-    }
-    void this.play({ x: point.x, y: point.y });
-    return true;
+    return this.watchAgainGlyphController.tryReplay();
   }
 
   /**
@@ -302,32 +295,54 @@ export class WatchMeDemo {
     if (this.destroyed) {
       return Promise.resolve("stopped");
     }
-    const point = this.resolvePoint(target);
+    const point = resolveWatchMeDemoPoint(target);
     if (point === null) {
       return Promise.resolve("stopped");
     }
-    if (this.playingNow) {
-      this.endPlay("stopped", false);
+    const outcome = this.beginRun();
+    this.showTapAt(point);
+    return outcome;
+  }
+
+  /**
+   * Plays the waypoint (press-move-release) form at `path` and resolves
+   * with its outcome, under the same contract as `play`: never rejects and
+   * never throws, an unusable path (no points, a provider returning `null`,
+   * or any non-finite coordinate) resolves `"stopped"` quietly, and calling
+   * it while playing stops the current run (resolved `"stopped"`) and
+   * starts the new one. The hand glides to the first point, presses, then
+   * travels each subsequent waypoint in order with one bounded tween per
+   * leg, presses at the final point, and fades to `"completed"`. A
+   * single-point path is exactly the `play` tap form. Under reduced motion
+   * the hand instead appears at the final point with the scale pulse and
+   * fade, with no x/y travel tweens. Points are defensively copied when
+   * the run starts, so later caller mutation cannot redirect it.
+   */
+  playPath(path: WatchMeDemoPath): Promise<WatchMeDemoOutcome> {
+    if (this.destroyed) {
+      return Promise.resolve("stopped");
     }
-    this.playingNow = true;
-    // A demo has now actually been shown for this scene entry, so a pending
-    // silent autoplay must never repeat it (see armSilentAutoplay).
-    this.silentAutoplayFired = true;
-    this.unsubscribeFromVoiceFlips();
-    const outcome = new Promise<WatchMeDemoOutcome>((resolve) => {
-      this.settle = resolve;
-    });
-    this.scene.input?.on("pointerdown", this.handlePointerDown);
+    const points = resolveWatchMeDemoPath(path);
+    if (points === null) {
+      return Promise.resolve("stopped");
+    }
+    const first = points[0];
+    const last = points[points.length - 1];
+    const outcome = this.beginRun();
+    if (points.length === 1) {
+      this.showTapAt(first);
+      return outcome;
+    }
     if (isReducedMotion()) {
-      this.hand.setPosition(point.x, point.y).setScale(this.baseScale).setAlpha(1).setVisible(true);
+      this.hand.setPosition(last.x, last.y).setScale(this.baseScale).setAlpha(1).setVisible(true);
       this.startPulse();
     } else {
       this.hand
-        .setPosition(point.x + ENTRY_OFFSET_X, point.y + ENTRY_OFFSET_Y)
+        .setPosition(first.x + ENTRY_OFFSET_X, first.y + ENTRY_OFFSET_Y)
         .setScale(this.baseScale)
         .setAlpha(0)
         .setVisible(true);
-      this.startGlide(point);
+      this.startGlide(first, () => this.startPress(() => this.startTravel(points, 1)));
     }
     return outcome;
   }
@@ -369,24 +384,13 @@ export class WatchMeDemo {
       this.endPlay("stopped", false, false);
     }
     this.scene.events?.off("shutdown", this.handleShutdown);
-    this.destroyWatchAgainGlyph();
+    this.watchAgainGlyphController.destroyGlyph();
     this.hand.destroy();
   }
 
   private readonly handlePointerDown = (): void => {
     this.tryConsumeTap();
   };
-
-  private readonly handleWatchAgainGlyphPointerDown = (): void => {
-    this.tryReplayWatchAgain();
-  };
-
-  private destroyWatchAgainGlyph(): void {
-    const glyph = this.watchAgainGlyphImage;
-    this.watchAgainGlyphImage = null;
-    this.watchAgainGlyphOptions = null;
-    glyph?.destroy();
-  }
 
   private readonly handleShutdown = (): void => {
     this.destroy();
@@ -415,20 +419,43 @@ export class WatchMeDemo {
     unsubscribe?.();
   }
 
-  /** Reads the target defensively: providers are called, points are copied. */
-  private resolvePoint(target: WatchMeDemoTarget): WatchMeDemoPoint | null {
-    try {
-      const point = "getWatchMeDemoPoint" in target ? target.getWatchMeDemoPoint() : target;
-      if (point === null || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-        return null;
-      }
-      return { x: point.x, y: point.y };
-    } catch {
-      return null;
+  /**
+   * Starts a run shared by `play` and `playPath`: stops any current run
+   * (resolved `"stopped"`), marks the silent-autoplay gate fired, registers
+   * the tap-consumption listener, and returns the outcome promise.
+   */
+  private beginRun(): Promise<WatchMeDemoOutcome> {
+    if (this.playingNow) {
+      this.endPlay("stopped", false);
+    }
+    this.playingNow = true;
+    // A demo has now actually been shown for this scene entry, so a pending
+    // silent autoplay must never repeat it (see armSilentAutoplay).
+    this.silentAutoplayFired = true;
+    this.unsubscribeFromVoiceFlips();
+    const outcome = new Promise<WatchMeDemoOutcome>((resolve) => {
+      this.settle = resolve;
+    });
+    this.scene.input?.on("pointerdown", this.handlePointerDown);
+    return outcome;
+  }
+
+  /** Shows the hand for the tap form at `point`: glide-and-press, or the reduced-motion static pulse. */
+  private showTapAt(point: WatchMeDemoPoint): void {
+    if (isReducedMotion()) {
+      this.hand.setPosition(point.x, point.y).setScale(this.baseScale).setAlpha(1).setVisible(true);
+      this.startPulse();
+    } else {
+      this.hand
+        .setPosition(point.x + ENTRY_OFFSET_X, point.y + ENTRY_OFFSET_Y)
+        .setScale(this.baseScale)
+        .setAlpha(0)
+        .setVisible(true);
+      this.startGlide(point, () => this.startPress(() => this.startFade(FADE_DURATION_MS)));
     }
   }
 
-  private startGlide(point: WatchMeDemoPoint): void {
+  private startGlide(point: WatchMeDemoPoint, next: () => void): void {
     const tween = this.scene.tweens.add({
       targets: this.hand,
       x: point.x,
@@ -437,13 +464,13 @@ export class WatchMeDemo {
       duration: GLIDE_DURATION_MS,
       ease: "Sine.inOut",
       onComplete: () => {
-        this.startPress();
+        next();
       },
     });
     this.tweens.push(tween);
   }
 
-  private startPress(): void {
+  private startPress(next: () => void): void {
     const tween = this.scene.tweens.add({
       targets: this.hand,
       scale: this.baseScale * PRESS_SCALE,
@@ -452,7 +479,31 @@ export class WatchMeDemo {
       repeat: 1,
       ease: "Sine.inOut",
       onComplete: () => {
-        this.startFade(FADE_DURATION_MS);
+        next();
+      },
+    });
+    this.tweens.push(tween);
+  }
+
+  /** Travels to `points[index]`, then on to the next leg or the final press-and-fade. */
+  private startTravel(points: readonly WatchMeDemoPoint[], index: number): void {
+    const point = points[index];
+    if (point === undefined) {
+      this.startPress(() => this.startFade(FADE_DURATION_MS));
+      return;
+    }
+    const tween = this.scene.tweens.add({
+      targets: this.hand,
+      x: point.x,
+      y: point.y,
+      duration: TRAVEL_DURATION_MS,
+      ease: "Sine.inOut",
+      onComplete: () => {
+        if (index + 1 < points.length) {
+          this.startTravel(points, index + 1);
+        } else {
+          this.startPress(() => this.startFade(FADE_DURATION_MS));
+        }
       },
     });
     this.tweens.push(tween);
