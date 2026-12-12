@@ -18,7 +18,7 @@ import { attachPressFeedback } from "../utils/pressFeedback";
 import { sceneEntrance } from "../utils/sceneTransitions";
 import { speakWord } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
-import { GameSceneBase, type CaptionGuidance } from "./GameSceneBase";
+import { type CaptionGuidance, GameSceneBase } from "./GameSceneBase";
 
 /** Number of words per playthrough. */
 const WORD_COUNT = 3;

@@ -177,7 +177,10 @@ export abstract class GameSceneBase extends Phaser.Scene {
     this.clearCaptionFallback();
     const wired = options.caption
       ? options
-      : { ...options, caption: { onChange: (captioning: boolean) => this.applyCaptionFallback(captioning) } };
+      : {
+          ...options,
+          caption: { onChange: (captioning: boolean) => this.applyCaptionFallback(captioning) },
+        };
     this.narrator = new RoundNarrator(this, wired);
     return this.narrator;
   }
@@ -198,7 +201,7 @@ export abstract class GameSceneBase extends Phaser.Scene {
     this.clearCaptionFallback();
     if (!captioning) return;
     const guidance = this.captionGuidance();
-    if (!guidance || !guidance.text) return;
+    if (!guidance?.text) return;
     this.captionText = this.add
       .text(
         guidance.x,
