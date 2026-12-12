@@ -323,5 +323,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 - [x] **Track: Co-play prompts for grown-up and child** - [20261210-co-play-prompts](./archive/20261210-co-play-prompts/index.md) - feature - medium
 - [x] **Track: Give the child a sticker album on the Hub** - [20261210-child-sticker-album](./archive/20261210-child-sticker-album/index.md) - feature - medium
 - [x] **Track: Fix the Thinking hub board overlapping the theme chips** — [20261211-thinking-hub-overlap-fix](./archive/20261211-thinking-hub-overlap-fix/index.md) — bug — high
-- [ ] **Track: Fix hub first-run card tap-through, album contrast, and blank Go button** — [20261212-hub-card-tap-through-fixes](./tracks/20261212-hub-card-tap-through-fixes/index.md) — bug — medium
+- [~] **Track: Fix hub first-run card tap-through, album contrast, and blank Go button** — [20261212-hub-card-tap-through-fixes](./tracks/20261212-hub-card-tap-through-fixes/index.md) — bug — medium
 
