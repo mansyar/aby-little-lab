@@ -77,22 +77,22 @@
 **Covers:** FR-6, FR-7, NFR-1, NFR-3, NFR-5
 **Touches:** `docs/release-notes-v1.29.0.md`, `docs/perf-baseline.md`, `conductor/tracks/20261212-release-v1-29-0/verification/**`
 **Verification:** `pnpm verify && node scripts/validate-docs.js`
-**Status:** pending
+**Status:** verified
 
 ### P4.T1 Cross-check notes, baseline, and README against the candidate
-- [ ] Reconcile the Phase 1 inventory, the notes sections, the README row, and the perf-baseline against the final candidate diff; fix any drift in-branch.
+- [x] Reconcile the Phase 1 inventory, the notes sections, the README row, and the perf-baseline against the final candidate diff; fix any drift in-branch.
 
 ### P4.T2 Build the open-issue closure inventory
-- [ ] List every currently open issue whose fix shipped in this release from live issue state, with the fixing PR per issue; prepare the evidence comment text for each. Close nothing in this phase.
+- [x] List every currently open issue whose fix shipped in this release from live issue state, with the fixing PR per issue; prepare the evidence comment text for each. Close nothing in this phase.
 
 ### P4.T3 Prepare the strict-review evidence pack and PR body
-- [ ] Record the strict-review evidence pack (diff summary, gate results, first-tap facts, known gaps) under `verification/`.
-- [ ] Draft the PR body titled `chore(release): ship v1.29.0` with changelog link, test plan, and risk notes (docs-only CI classification expected).
+- [x] Record the strict-review evidence pack (diff summary, gate results, first-tap facts, known gaps) under `verification/`.
+- [x] Draft the PR body titled `chore(release): ship v1.29.0` with changelog link, test plan, and risk notes (expected CI tier per Phase 3 evidence: code tier, CI authoritative).
 
 ### P4.T4 Record the merge, closure, and tag runbook boundaries
-- [ ] Record in phase evidence: merge only after the user answers "Merge now" (tower asks at `awaiting-merge`), the configured merge method, branch cleanup steps, and the prepared issue-closure comments.
+- [x] Record in phase evidence: merge only after the user answers "Merge now" (tower asks at `awaiting-merge`), the configured merge method, branch cleanup steps, and the prepared issue-closure comments.
 - Subtasks:
-  - [ ] Confirm no production source, asset, dependency, or schema file changed across the whole candidate diff.
+  - [x] Confirm no production source, asset, dependency, or schema file changed across the whole candidate diff.
 
 ## Phase 5: Post-merge ship runbook (no external mutation in this phase)
 
