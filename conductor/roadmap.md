@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 42 -->
+<!-- next-rm-id: 43 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -40,6 +40,7 @@
 | RM-38 | Raise hub tile icon legibility and label the picks ribbon | chore | medium | — | — | user |
 | RM-40 | Run an all-assets fidelity pass across art, sound, and speech | chore | medium | RM-38 | — | user |
 | RM-41 | Fix product.md drift: missing Repeat Machine entry and stale narrator/adaptive lists | chore | medium | — | — | user |
+| RM-42 | Keep the shell bundle inside the 190 kB watch (191.9 kB at v1.29.0 candidate) | chore | medium | — | — | user |
 | RM-28 | Explore one open-ended creative studio game | feature | low | RM-23 | — | user |
 | RM-35 | Explore a fourth mastery tier | feature | low | — | — | user |
 | RM-39 | Improve narrow-theme board layout for small groups | refactor | low | RM-36 | — | user |

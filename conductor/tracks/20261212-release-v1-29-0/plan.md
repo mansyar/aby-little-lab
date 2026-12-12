@@ -49,26 +49,26 @@
 **Covers:** FR-4, FR-5, NFR-2, NFR-4
 **Touches:** `scripts/measure-first-tap.mjs`, `docs/perf-baseline.md`, `docs/release-notes-v1.29.0.md`, `conductor/tracks/20261212-release-v1-29-0/verification/**`
 **Verification:** `pnpm verify`, plus the headed run `TAP_HEADED=1 TAP_INERT_IDLE=1 node scripts/measure-first-tap.mjs --with-preview --json --warm-aware --samples 10` (50 cold / 0 warm, worst cold ≤400 ms)
-**Status:** pending
+**Status:** verified
 
 ### P3.T1 Run the full gate on the final candidate and retain the log
-- [ ] Run `pnpm verify` (check, typecheck, tests, coverage, build, bundle/module-size/texture/PWA/docs validators) on the final candidate; retain the raw log under `verification/`.
-- [ ] Record the measured shell bundle figure from the build/validator output as phase evidence.
+- [x] Run `pnpm verify` (check, typecheck, tests, coverage, build, bundle/module-size/texture/PWA/docs validators) on the final candidate; retain the raw log under `verification/`.
+- [x] Record the measured shell bundle figure from the build/validator output as phase evidence.
 - Subtasks:
-  - [ ] One vitest worker-crash rerun is permitted; a repeat failure blocks the phase.
+  - [x] One vitest worker-crash rerun is permitted; a repeat failure blocks the phase.
 
 ### P3.T2 Run the headed first-tap refresh
-- [ ] Run the headed measurement with `--samples 10` (50 cold / 0 warm); confirm worst cold ≤400 ms.
-- [ ] Retain the raw measurement JSON under `verification/`; sync `scripts/measure-first-tap.mjs` only if the harness drifted from the documented procedure.
+- [x] Run the headed measurement with `--samples 10` (50 cold / 0 warm); confirm worst cold ≤400 ms.
+- [x] Retain the raw measurement JSON under `verification/`; sync `scripts/measure-first-tap.mjs` only if the harness drifted from the documented procedure.
 - Subtasks:
-  - [ ] If the shell bundle measured at P3.T1 exceeds 190 kB, capture a roadmap follow-up row for the ongoing watch; the release proceeds while the 200 kB gate passes.
+  - [x] If the shell bundle measured at P3.T1 exceeds 190 kB, capture a roadmap follow-up row for the ongoing watch; the release proceeds while the 200 kB gate passes.
 
 ### P3.T3 Confirm the browser-journey roster
-- [ ] Record the journeys matrix roster that CI must pass for the release PR (or the docs-only classification if CI skips browser jobs) as phase evidence; CI output remains authoritative.
+- [x] Record the journeys matrix roster that CI must pass for the release PR (or the docs-only classification if CI skips browser jobs) as phase evidence; CI output remains authoritative.
 
 ### P3.T4 Refresh perf-baseline living figures and the notes verification facts
-- [ ] Add the dated v1.29.0 candidate section to `docs/perf-baseline.md` and update living figures from the P3.T1/P3.T2 measurements (including the shell bundle figure); do not rewrite historical sections.
-- [ ] Fill the Release Verification section of the notes with measured facts (status stays `DRAFT`).
+- [x] Add the dated v1.29.0 candidate section to `docs/perf-baseline.md` and update living figures from the P3.T1/P3.T2 measurements (including the shell bundle figure); do not rewrite historical sections.
+- [x] Fill the Release Verification section of the notes with measured facts (status stays `DRAFT`).
 
 ## Phase 4: Review readiness, PR body, and merge/issue runbook preparation
 
