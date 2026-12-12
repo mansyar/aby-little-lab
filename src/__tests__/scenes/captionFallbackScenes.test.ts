@@ -505,14 +505,23 @@ describe("caption fallback — musical-memory (recorded N/A)", () => {
   });
 });
 
+/**
+ * Games with no caption to paint, recorded in Phase 5 evidence
+ * (`verification/phase-5.md`): Musical Memory has no spoken text at all —
+ * its guidance is the played melody — so its narrator tracks captioning
+ * state but paints nothing. This is the single caption N/A exemption.
+ */
+const CAPTION_NOT_APPLICABLE: readonly GameId[] = ["musical-memory"];
+
 describe("caption fallback — registry coverage", () => {
   it("covers every registered game exactly once", () => {
+    expect(CAPTION_NOT_APPLICABLE).toEqual(["musical-memory"]);
     const handled = [
       ...PROMPT_CASES.map((c) => c.id),
       ...STATIC_CASES.map((c) => c.id),
       "word-builder",
       "feelings-faces",
-      "musical-memory",
+      ...CAPTION_NOT_APPLICABLE,
     ].sort();
     const registered = GAME_REGISTRY.map((entry) => entry.gameId).sort();
     expect(handled).toEqual(registered);

@@ -25,11 +25,14 @@ const WHOLE_ROUND = -1;
 const WATCH_AGAIN_GLYPH_INSET = 64;
 
 /**
- * The games wired to the Watch Me demo (RM-24 Phase 3). The ten choice-round
- * games opt in through the {@link ChoiceRoundScene} hook below (Add It Up and
- * Take Away via `GroupMathScene`); ShadowMatch and BigSmall wire the same
- * lifecycle individually. The coverage guard in `watchMeDemoScenes.test.ts`
- * proves this set behaviourally against the game registry.
+ * The games wired to the Watch Me demo: every game in the registry. The
+ * original twelve (RM-24) opt in through the {@link ChoiceRoundScene} hook
+ * below (Add It Up and Take Away via `GroupMathScene`; ShadowMatch and
+ * BigSmall wire the same lifecycle individually), and the thirteen wave-two
+ * games each wire their real gesture (drag/trace paths, next correct steps,
+ * phased targets) the same way. The coverage guard in
+ * `watchMeDemoScenes.test.ts` proves this set behaviourally against the
+ * game registry.
  */
 export const WATCH_ME_DEMO_GAME_IDS: readonly GameId[] = [
   "shadow-match",
@@ -44,6 +47,19 @@ export const WATCH_ME_DEMO_GAME_IDS: readonly GameId[] = [
   "add-it-up",
   "take-away",
   "feelings-faces",
+  "shape-sorter",
+  "animal-trace",
+  "story-order",
+  "number-order",
+  "word-builder",
+  "pattern-builder",
+  "decode-it",
+  "memory-match",
+  "musical-memory",
+  "robot-path",
+  "fix-it-machine",
+  "repeat-machine",
+  "pop-freeze",
 ];
 
 /** Shape overrides for a choice card whose content is not square. */

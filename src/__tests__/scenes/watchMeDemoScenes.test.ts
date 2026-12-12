@@ -14,11 +14,12 @@ import { mulberry32 } from "../helpers/randomHelper";
 import { getMockFn, mockAudio, mockSpeech } from "../helpers/sceneFlowHarness";
 
 /**
- * Watch Me demo wiring (RM-24 Phase 3) for the twelve wired scenes, plus
- * the wave-two scenes wired in Phases 2–4 (shape-sorter, animal-trace,
- * story-order, number-order, word-builder, pattern-builder, decode-it,
- * memory-match, musical-memory, robot-path, fix-it-machine, repeat-machine,
- * pop-freeze) whose exported guard set flips in Phase 6.
+ * Watch Me demo wiring for all 25 registry games: the twelve RM-24 scenes
+ * plus the thirteen wave-two scenes wired in Phases 2–4 (shape-sorter,
+ * animal-trace, story-order, number-order, word-builder, pattern-builder,
+ * decode-it, memory-match, musical-memory, robot-path, fix-it-machine,
+ * repeat-machine, pop-freeze). The coverage guard flipped to all 25 in
+ * Phase 6 (P6.T1).
  *
  * One shared harness drives every scene class: silent mode is the real
  * `sfxEnabled` setting switched off, voiced mode is sound on with a settled
@@ -125,7 +126,6 @@ import { TakeAwayScene } from "../../scenes/TakeAwayScene";
 import { WordBuilderScene } from "../../scenes/WordBuilderScene";
 import { WordMatchScene } from "../../scenes/WordMatchScene";
 
-/** The twelve scope ids from the Phase 3 brief. */
 // biome-ignore lint/suspicious/noExplicitAny: test-only scene internals access
 type AnyScene = Record<string, any>;
 
@@ -1291,7 +1291,10 @@ describe("Watch Me demo wiring — standalone scene (Pop Freeze)", () => {
 });
 
 describe("Watch Me demo coverage guard", () => {
-  /** The exact scope of RM-24 Phase 3, asserted against the exported contract. */
+  /**
+   * All 25 registry games (the twelve RM-24 ids plus the thirteen wave-two
+   * scenes from Phases 2–4), asserted against the exported contract.
+   */
   const EXPECTED_WIRED: readonly GameId[] = [
     "shadow-match",
     "big-small",
@@ -1305,65 +1308,66 @@ describe("Watch Me demo coverage guard", () => {
     "add-it-up",
     "take-away",
     "feelings-faces",
+    "shape-sorter",
+    "animal-trace",
+    "story-order",
+    "number-order",
+    "word-builder",
+    "pattern-builder",
+    "decode-it",
+    "memory-match",
+    "musical-memory",
+    "robot-path",
+    "fix-it-machine",
+    "repeat-machine",
+    "pop-freeze",
   ];
 
-  it("the exported wired set is exactly the twelve scope ids, all in the registry", () => {
-    expect(new Set(WATCH_ME_DEMO_GAME_IDS)).toEqual(new Set(EXPECTED_WIRED));
-    expect(WATCH_ME_DEMO_GAME_IDS).toHaveLength(EXPECTED_WIRED.length);
-    const registryIds = new Set(GAME_REGISTRY.map((game) => game.gameId));
-    for (const id of WATCH_ME_DEMO_GAME_IDS) {
-      expect(registryIds.has(id)).toBe(true);
-    }
-    // The behavioural tables above cover the exported set exactly, plus the
-    // wave-two scenes wired in Phases 2–4 (the exported guard set itself
-    // flips only in Phase 6).
-    const behaviouralIds = [
-      ...CHOICE_CASES.map((choiceCase) => choiceCase.id),
-      "shadow-match",
-      "big-small",
-      "shape-sorter",
-      "animal-trace",
-      "story-order",
-      "number-order",
-      "word-builder",
-      "memory-match",
-      "musical-memory",
-      "robot-path",
-      "fix-it-machine",
-      "repeat-machine",
-      "pop-freeze",
-    ] as GameId[];
-    expect(new Set(behaviouralIds)).toEqual(
-      new Set([
-        ...WATCH_ME_DEMO_GAME_IDS,
-        "shape-sorter",
-        "animal-trace",
-        "pattern-builder",
-        "decode-it",
-        "story-order",
-        "number-order",
-        "word-builder",
-        "memory-match",
-        "musical-memory",
-        "robot-path",
-        "fix-it-machine",
-        "repeat-machine",
-        "pop-freeze",
-      ]),
-    );
-    expect(registryIds.has("shape-sorter")).toBe(true);
-    expect(registryIds.has("animal-trace")).toBe(true);
-    expect(registryIds.has("pattern-builder")).toBe(true);
-    expect(registryIds.has("decode-it")).toBe(true);
-    expect(registryIds.has("story-order")).toBe(true);
-    expect(registryIds.has("number-order")).toBe(true);
-    expect(registryIds.has("word-builder")).toBe(true);
-    expect(registryIds.has("memory-match")).toBe(true);
-    expect(registryIds.has("musical-memory")).toBe(true);
-    expect(registryIds.has("robot-path")).toBe(true);
-    expect(registryIds.has("fix-it-machine")).toBe(true);
-    expect(registryIds.has("repeat-machine")).toBe(true);
-    expect(registryIds.has("pop-freeze")).toBe(true);
-  });
+  /**
+   * Every game id exercised by the behavioural tables above: the choice
+   * cases (including pattern-builder/decode-it) plus the drag, standalone,
+   * and custom-handler scene tables.
+   */
+  const behaviouralIds = [
+    ...CHOICE_CASES.map((choiceCase) => choiceCase.id),
+    "shadow-match",
+    "big-small",
+    "shape-sorter",
+    "animal-trace",
+    "story-order",
+    "number-order",
+    "word-builder",
+    "memory-match",
+    "musical-memory",
+    "robot-path",
+    "fix-it-machine",
+    "repeat-machine",
+    "pop-freeze",
+  ] as GameId[];
 
+  /** The ids the behavioural tables prove demo-wired. */
+  function wiredGameIds(): Set<GameId> {
+    return new Set(behaviouralIds);
+  }
+
+  /** Registry ids with no demo wiring; empty now that every game is wired. */
+  function noGlyphGameIds(): GameId[] {
+    const exported = new Set<GameId>(WATCH_ME_DEMO_GAME_IDS);
+    return GAME_REGISTRY.map((game) => game.gameId).filter((id) => !exported.has(id));
+  }
+
+  it("the exported wired set is exactly all 25 registry games, proven behaviourally", () => {
+    const registryIds = new Set(GAME_REGISTRY.map((game) => game.gameId));
+    expect(registryIds.size).toBe(EXPECTED_WIRED.length);
+    // Three-way equality: behaviour, expectation, and the exported contract
+    // can never drift from one another again.
+    expect(wiredGameIds()).toEqual(new Set(EXPECTED_WIRED));
+    expect(new Set(EXPECTED_WIRED)).toEqual(new Set(WATCH_ME_DEMO_GAME_IDS));
+    expect(wiredGameIds()).toEqual(new Set(WATCH_ME_DEMO_GAME_IDS));
+    expect(new Set(WATCH_ME_DEMO_GAME_IDS)).toEqual(registryIds);
+    expect(WATCH_ME_DEMO_GAME_IDS).toHaveLength(EXPECTED_WIRED.length);
+    expect(new Set(WATCH_ME_DEMO_GAME_IDS).size).toBe(WATCH_ME_DEMO_GAME_IDS.length);
+    // Every registry game wires the glyph now: no out-of-scope remainder.
+    expect(noGlyphGameIds()).toEqual([]);
+  });
 });
