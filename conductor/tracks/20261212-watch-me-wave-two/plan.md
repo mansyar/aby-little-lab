@@ -30,8 +30,8 @@
 - **Verification:** `pnpm test -- --run src/__tests__/scenes/watchMeDemoScenes.test.ts && pnpm typecheck`
 - **Status:** pending
 
-- [ ] **P2.T1: Wire ShapeSorter demo** — covers: FR-1, FR-2
-- [ ] **P2.T2: Wire Animal Trace demo** — covers: FR-1, FR-2
+- [x] **P2.T1: Wire ShapeSorter demo** — covers: FR-1, FR-2
+- [x] **P2.T2: Wire Animal Trace demo** — covers: FR-1, FR-2
 
 ## Phase 3: Wire sequence/build scenes
 
