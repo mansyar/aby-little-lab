@@ -171,10 +171,22 @@ export abstract class ChoiceRoundScene extends GameSceneBase {
     return null;
   }
 
+  /**
+   * The current round's demo waypoint path for drag/trace scenes, or `null`
+   * (the default) for tap scenes. When it yields a usable path, the shared
+   * provider prefers the waypoint form for autoplay and glyph replay and
+   * falls back to {@link watchMeDemoTargetPoint}; scenes override this with
+   * a pure lookup of their own geometry.
+   */
+  protected watchMeDemoPath(): readonly WatchMeDemoPoint[] | null {
+    return null;
+  }
+
   /** The one live provider instance handed to the demo component. */
   private getWatchMeDemoProvider(): WatchMeDemoTargetProvider {
     this.watchMeDemoProvider ??= {
       getWatchMeDemoPoint: () => this.watchMeDemoTargetPoint(),
+      getWatchMeDemoPath: () => this.watchMeDemoPath(),
     };
     return this.watchMeDemoProvider;
   }
@@ -199,6 +211,7 @@ export abstract class ChoiceRoundScene extends GameSceneBase {
       x: position.x,
       y: position.y,
       getTarget: () => this.watchMeDemoTargetPoint(),
+      getPath: () => this.watchMeDemoPath(),
       isRoundTransitioning: () => this.watchMeDemoIsTransitioning(),
     });
     return demo;
