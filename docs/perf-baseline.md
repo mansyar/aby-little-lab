@@ -68,9 +68,8 @@ roster that must therefore pass is the one in `.github/workflows/ci.yml`:
 The shell entry measured by `validate-bundle` is 191.9 kB
 (`index-sLckoyDZ.js`, 196,465 bytes on disk; 196.46 kB / 49.94 kB gzip as Vite
 prints it), above the 190 kB watch figure and inside the 200 kB gate. The
-release proceeds on the passing gate; the exact roadmap follow-up row text for
-the continuing watch is recorded in the Phase 3 evidence and
-`conductor/roadmap.md` was not edited in this phase.
+release proceeds on the passing gate; the continuing watch is filed as RM-42
+in `conductor/roadmap.md` (Phase 4 cross-check, 2026-12-12).
 
 Raw evidence:
 `conductor/tracks/20261212-release-v1-29-0/verification/first-tap-headed.json`,

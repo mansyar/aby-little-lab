@@ -126,7 +126,7 @@ Sixteen PRs merged after v1.28.0, listed in merge order. The count is taken from
 
 ## Installation
 
-Nothing to install by hand: this release is the PWA shell plus its content-addressed chunks, served from the live URL after the tag deploy. Offline play uses the precached entries from the first visit. There is no storage migration: existing profiles, stickers, settings and saves carry over exactly as they were. The served shell filename and hash for this release will be recorded here when the candidate is measured and shipped.
+Nothing to install by hand: this release is the PWA shell plus its content-addressed chunks, served from the live URL after the tag deploy. Offline play uses the precached entries from the first visit. There is no storage migration: existing profiles, stickers, settings and saves carry over exactly as they were. The candidate shell measured for this release is `index-sLckoyDZ.js` (191.9 kB via `validate-bundle`; see Release Verification below); the served shell filename will be confirmed against the live build at the ship gate.
 
 ## Release Verification
 
