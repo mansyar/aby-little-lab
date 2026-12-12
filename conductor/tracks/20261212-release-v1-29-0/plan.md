@@ -31,16 +31,16 @@
 **Covers:** FR-3
 **Touches:** `README.md`, `docs/release-notes-v1.29.0.md`
 **Verification:** `node scripts/validate-docs.js && pnpm check`
-**Status:** pending
+**Status:** verified
 
 ### P2.T1 Add the Documentation link and Releases row
-- [ ] Add the v1.29.0 notes to the README Documentation section.
-- [ ] Add a dated `v1.29.0` row to the Releases table with accurate highlights and the tag name.
+- [x] Add the v1.29.0 notes to the README Documentation section.
+- [x] Add a dated `v1.29.0` row to the Releases table with accurate highlights and the tag name.
 
 ### P2.T2 Record link evidence
-- [ ] Verify every README link resolves and each highlights claim traces to an archived track or merged PR in the Phase 1 inventory; record the check as phase evidence.
+- [x] Verify every README link resolves and each highlights claim traces to an archived track or merged PR in the Phase 1 inventory; record the check as phase evidence.
 - Subtasks:
-  - [ ] No unmeasured performance claim appears in the README or notes.
+  - [x] No unmeasured performance claim appears in the README or notes.
 
 ## Phase 3: Release-candidate verification and performance baseline
 

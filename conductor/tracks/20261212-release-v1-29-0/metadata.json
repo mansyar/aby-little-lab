@@ -9,7 +9,7 @@
     "20261212-hub-card-tap-through-fixes"
   ],
   "created_at": "2026-12-12T15:17:08+11:00",
-  "updated_at": "2026-12-12T15:26:12+11:00",
+  "updated_at": "2026-12-12T15:31:31+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "t3/implement-release-v1-29-0",
@@ -17,11 +17,11 @@
   "base_sha": "8f304437a327fae7c9c7709eaad4fd932a64d1e5",
   "progress": {
     "phases_total": 5,
-    "phases_verified": 1,
+    "phases_verified": 2,
     "tasks_total": 15,
-    "tasks_done": 2
+    "tasks_done": 4
   },
-  "last_checkpoint": "2fa126fc9c5da26aa252191b0b7c0a0dc3332910",
+  "last_checkpoint": "2f71b9833ae6c764e54e47ae5ebc516714f36c09",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",
