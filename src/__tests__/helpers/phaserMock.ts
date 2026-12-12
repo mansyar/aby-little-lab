@@ -245,7 +245,12 @@ export class MockScene {
         positionFromArgs(obj, args);
         return obj;
       }),
-      container: vi.fn(() => createMockGameObject(this, "container", reg)),
+      container: vi.fn((...args: unknown[]) => {
+        const obj = createMockGameObject(this, "container", reg);
+        obj.args = args;
+        positionFromArgs(obj, args);
+        return obj;
+      }),
       circle: vi.fn((...args: unknown[]) => {
         const obj = createMockGameObject(this, "circle", reg);
         obj.args = args;
