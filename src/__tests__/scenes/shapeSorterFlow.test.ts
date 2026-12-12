@@ -106,6 +106,11 @@ beforeEach(() => {
       unlock: vi.fn(),
     },
   });
+  // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+  // silent autoplay locks the board ahead of the drops under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
   localStorage.clear();
   vi.clearAllMocks();
 });
@@ -260,8 +265,13 @@ describe("ShapeSorterScene drag and drop", () => {
   });
 
   it("uses a reduced-motion success effect when requested", () => {
+    // Keep the settled voice from beforeEach: replacing `window` wholesale
+    // would otherwise read as voice-unavailable and start silent autoplay.
     vi.stubGlobal("window", {
       matchMedia: vi.fn(() => ({ matches: true })),
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
     });
 
     const scene = new ShapeSorterScene();
@@ -357,8 +367,13 @@ describe("ShapeSorterScene drag and drop", () => {
   });
 
   it("uses a reduced-motion bounce-back when requested", () => {
+    // Keep the settled voice from beforeEach: replacing `window` wholesale
+    // would otherwise read as voice-unavailable and start silent autoplay.
     vi.stubGlobal("window", {
       matchMedia: vi.fn(() => ({ matches: true })),
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
     });
 
     const scene = new ShapeSorterScene();
@@ -500,8 +515,13 @@ describe("ShapeSorterScene drag and drop", () => {
   });
 
   it("uses a reduced-motion lift (1.05 scale, no tilt) when requested", () => {
+    // Keep the settled voice from beforeEach: replacing `window` wholesale
+    // would otherwise read as voice-unavailable and start silent autoplay.
     vi.stubGlobal("window", {
       matchMedia: vi.fn(() => ({ matches: true })),
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
     });
 
     const scene = new ShapeSorterScene();
@@ -760,6 +780,11 @@ describe("ShapeSorterScene completion and sticker flow", () => {
 
     // Child starts a 3s Back hold mid-game, then finishes the round.
     triggerAllPointerdowns(scene);
+    // triggerAllPointerdowns also taps the watch-again glyph, which starts
+    // the demo and locks the board; dismiss it so the drops below land.
+    const demo = (scene as unknown as { watchMeDemo?: { tryConsumeTap: () => boolean } })
+      .watchMeDemo;
+    demo?.tryConsumeTap();
     completeAllRounds(scene);
 
     const timeMock = getMockFn(scene.time.delayedCall);

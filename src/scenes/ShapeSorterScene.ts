@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { WatchMeDemo, type WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { cutouts } from "../game/art/cutouts";
 import { shapes } from "../game/art/shapes";
 import { pickVariantId, SHAPE_VARIANT_IDS } from "../game/contentVariants";
@@ -11,6 +12,9 @@ import { attachDragLift, attachDropZoneHighlight } from "../utils/dragJuice";
 import { sceneEntrance } from "../utils/sceneTransitions";
 import { getAdaptiveBandShift } from "../utils/storage";
 import { GameSceneBase } from "./GameSceneBase";
+
+/** Inset (px) of the watch-again glyph centre from the top-right corner. */
+const WATCH_AGAIN_GLYPH_INSET = 64;
 
 /** Y position for cutout slots (top area). */
 const SLOT_Y = 200;
@@ -74,6 +78,8 @@ export class ShapeSorterScene extends GameSceneBase {
   private shapeOrder: ShapeType[] = [];
   private shapes: ShapeData[] = [];
   private slots: SlotData[] = [];
+  /** The scene's Watch Me demo for this entry; replaced on every new entry. */
+  private watchMeDemo: WatchMeDemo | null = null;
 
   constructor(rng: Rng = Math.random) {
     super("ShapeSorter", rng);
@@ -96,6 +102,11 @@ export class ShapeSorterScene extends GameSceneBase {
     // consults this lock on every gesture.
     this.inputLocked = false;
 
+    // A relaunched session builds a fresh demo with a fresh autoplay gate;
+    // clear any predecessor that never saw this entry's shutdown.
+    this.watchMeDemo?.destroy();
+    this.watchMeDemo = null;
+
     this.board?.destroy();
     this.board = new DragBoard<ShapeData>({
       scene: this,
@@ -107,7 +118,7 @@ export class ShapeSorterScene extends GameSceneBase {
       validationTiming: "per-drop",
       // A tap never lifts a placed shape in this game.
       tapWithdraw: false,
-      isLocked: () => this.inputLocked,
+      isLocked: () => this.inputLocked || this.watchMeDemo?.isPlaying === true,
       callbacks: {
         onDrop: (shape, slotIndex) => this.handleBoardDrop(shape, slotIndex),
       },
@@ -128,6 +139,9 @@ export class ShapeSorterScene extends GameSceneBase {
 
   /** Initializes the current round: selects its shapes, shuffles positions, renders slots and shapes. */
   private initRound(): void {
+    // A demo still playing belongs to the round being torn down; stop it so
+    // its hand never points at shapes that are about to be destroyed.
+    this.watchMeDemo?.stop();
     const roundShapes = this.playthrough[this.roundIndex];
     this.selectedShapes = roundShapes;
     this.slotOrder = shuffle(roundShapes, this.rng);
@@ -147,6 +161,16 @@ export class ShapeSorterScene extends GameSceneBase {
       })),
     );
     this.createShapes();
+
+    // Silent first-round autoplay of the drag gesture. Arming is a no-op
+    // once the gate has fired or the first answer has been given, so
+    // re-arming per round cannot re-open the autoplay.
+    const demo = this.ensureWatchMeDemo();
+    demo.armSilentAutoplay({
+      getWatchMeDemoPoint: () => this.watchMeDemoTargetPoint(),
+      getWatchMeDemoPath: () => this.getWatchMeDemoPath(),
+    });
+    demo.checkSilentAutoplay();
   }
 
   /** Creates cutout slot images and board-registered drop zones at the top of the screen. */
@@ -201,6 +225,65 @@ export class ShapeSorterScene extends GameSceneBase {
   }
 
   /**
+   * Creates the scene's Watch Me demo (and its watch-again glyph) on first
+   * use and returns it. The demo destroys itself on shutdown; the
+   * entry-scoped handler here additionally drops the reference so the next
+   * entry starts with a fresh autoplay gate.
+   */
+  private ensureWatchMeDemo(): WatchMeDemo {
+    if (this.watchMeDemo) return this.watchMeDemo;
+    const demo = new WatchMeDemo(this);
+    this.watchMeDemo = demo;
+    this.events.once("shutdown", () => {
+      if (this.watchMeDemo === demo) this.watchMeDemo = null;
+      demo.destroy();
+    });
+    demo.attachWatchAgainGlyph({
+      x: this.cameras.main.width - WATCH_AGAIN_GLYPH_INSET,
+      y: WATCH_AGAIN_GLYPH_INSET,
+      getTarget: () => this.watchMeDemoTargetPoint(),
+      getPath: () => this.getWatchMeDemoPath(),
+      isRoundTransitioning: () => this.watchMeDemoIsTransitioning(),
+    });
+    return demo;
+  }
+
+  /** Whether a round transition is in progress, during which the demo has no valid target. */
+  private watchMeDemoIsTransitioning(): boolean {
+    return this.inputLocked;
+  }
+
+  /**
+   * Centre of the first unplaced shape, or `null` while transitioning or
+   * when no unplaced shape remains. Pure read over live shape positions.
+   */
+  private watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const next = this.shapes.find((shape) => !shape.placed);
+    if (!next) return null;
+    return { x: next.container.x, y: next.container.y };
+  }
+
+  /**
+   * The live two-point drag path for the demo: the first unplaced shape's
+   * current position, then the slot accepting its type. Placed shapes are
+   * skipped exactly as the board skips them. Returns `null` while
+   * transitioning or when no unplaced shape (or matching slot) remains, so
+   * the demo stops quietly once the round is complete.
+   */
+  getWatchMeDemoPath(): readonly WatchMeDemoPoint[] | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const next = this.shapes.find((shape) => !shape.placed);
+    if (!next) return null;
+    const slot = this.slots.find((candidate) => isMatch(next.type, candidate.type));
+    if (!slot) return null;
+    return [
+      { x: next.container.x, y: next.container.y },
+      { x: slot.x, y: slot.y },
+    ];
+  }
+
+  /**
    * Publishes the round for the e2e bridge: every shape with the position it
    * currently occupies, and every slot with the shape type it accepts. Ids are
    * the shape types, so a journey drags each target onto the slot with the
@@ -225,6 +308,11 @@ export class ShapeSorterScene extends GameSceneBase {
     const board = this.board;
     const slot = this.slots[slotIndex];
     if (!board || !slot) return;
+
+    // A drop landing while a demo plays is the demo's tap, never an answer;
+    // the first real drop closes the silent-autoplay gate.
+    if (this.watchMeDemo?.tryConsumeTap()) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     if (!isMatch(shape.type, slot.type)) {
       // The soft tone first, then the shell bounces just this shape home.
