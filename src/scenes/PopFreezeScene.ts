@@ -201,7 +201,12 @@ export class PopFreezeScene extends GameSceneBase {
     if (this.watchMeDemoIsTransitioning()) return null;
     for (const data of this.bubbles) {
       if (data.config.type === "poppable") {
-        return { x: data.obj.x, y: data.obj.y };
+        // Live physics position; the spawn config is the same point until the
+        // body moves and the fallback for doubles without a finite position.
+        return {
+          x: Number.isFinite(data.obj.x) ? data.obj.x : data.config.x,
+          y: Number.isFinite(data.obj.y) ? data.obj.y : data.config.y,
+        };
       }
     }
     return null;
