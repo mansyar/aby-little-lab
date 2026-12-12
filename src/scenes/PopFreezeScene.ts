@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { WatchMeDemo, type WatchMeDemoPoint } from "../components/WatchMeDemo";
 import { animals } from "../game/art/animals";
 import { glyphs } from "../game/art/glyphs";
 import {
@@ -20,6 +21,9 @@ import { sceneEntrance } from "../utils/sceneTransitions";
 import { getAdaptiveBandShift } from "../utils/storage";
 import { textureSizeFor } from "../utils/textureTiers";
 import { GameSceneBase } from "./GameSceneBase";
+
+/** Inset (px) of the watch-again glyph centre from the top-right corner. */
+const WATCH_AGAIN_GLYPH_INSET = 64;
 
 /** Display size for each bubble (exceeds 96px ideal touch target). */
 const BUBBLE_DISPLAY_SIZE = 96;
@@ -97,6 +101,8 @@ export class PopFreezeScene extends GameSceneBase {
   private roundComplete = false;
   /** Sleeping-animal bounds for the session, sampled from the band once. */
   private sleepBounds: SleepingBounds = sleepingBoundsFor(0);
+  /** The scene's Watch Me demo for this entry; created lazily on first round. */
+  private watchMeDemo: WatchMeDemo | null = null;
 
   constructor(rng: Rng = Math.random) {
     super("PopFreeze", rng);
@@ -112,6 +118,11 @@ export class PopFreezeScene extends GameSceneBase {
     this.createBackButton();
     this.createSpokenInstruction("Pop the bubbles, but not the sleeping animals.");
 
+    // A relaunched session builds a fresh demo with a fresh autoplay gate;
+    // clear any predecessor that never saw this entry's shutdown.
+    this.watchMeDemo?.destroy();
+    this.watchMeDemo = null;
+
     this.sleepBounds = sleepingBoundsFor(getAdaptiveBandShift("pop-freeze"));
     this.initRound();
 
@@ -120,6 +131,9 @@ export class PopFreezeScene extends GameSceneBase {
 
   /** Initializes a new round: resets state, configures physics, spawns initial bubbles. */
   private initRound(): void {
+    // A demo still playing belongs to the round being torn down; stop it so
+    // its hand never points at bubbles that are about to be replaced.
+    this.watchMeDemo?.stop();
     this.roundState = createRoundState();
     this.roundComplete = false;
     this.bubbles = [];
@@ -137,6 +151,60 @@ export class PopFreezeScene extends GameSceneBase {
     for (const config of configs) {
       this.spawnBubble(config);
     }
+
+    // Silent first-round autoplay of popping the first poppable bubble.
+    // Arming is a no-op once the gate has fired or the first answer has been
+    // given, so re-arming per round cannot re-open the autoplay. Respawns
+    // mid-round never re-arm.
+    const demo = this.ensureWatchMeDemo();
+    demo.armSilentAutoplay({
+      getWatchMeDemoPoint: () => this.watchMeDemoTargetPoint(),
+    });
+    demo.checkSilentAutoplay();
+  }
+
+  /**
+   * Creates the scene's demo (and its watch-again glyph) on first use. The
+   * demo destroys itself on shutdown; the entry-scoped handler here
+   * additionally drops the reference so the next entry starts with a fresh
+   * gate.
+   */
+  private ensureWatchMeDemo(): WatchMeDemo {
+    if (this.watchMeDemo) return this.watchMeDemo;
+    const demo = new WatchMeDemo(this);
+    this.watchMeDemo = demo;
+    this.events.once("shutdown", () => {
+      if (this.watchMeDemo === demo) this.watchMeDemo = null;
+      demo.destroy();
+    });
+    demo.attachWatchAgainGlyph({
+      x: this.cameras.main.width - WATCH_AGAIN_GLYPH_INSET,
+      y: WATCH_AGAIN_GLYPH_INSET,
+      getTarget: () => this.watchMeDemoTargetPoint(),
+      isRoundTransitioning: () => this.watchMeDemoIsTransitioning(),
+    });
+    return demo;
+  }
+
+  /** Whether the round is complete, during which the demo has no valid target. */
+  private watchMeDemoIsTransitioning(): boolean {
+    return this.roundComplete;
+  }
+
+  /**
+   * Centre of the first poppable bubble, or `null` once the round is complete
+   * or no poppable bubble is on screen. Bubbles drift under physics, so the
+   * live object position is read at demo time; sleeping bubbles are never
+   * targeted.
+   */
+  private watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    for (const data of this.bubbles) {
+      if (data.config.type === "poppable") {
+        return { x: data.obj.x, y: data.obj.y };
+      }
+    }
+    return null;
   }
 
   /** Creates a physics bubble from a spawn config and registers its tap handler. */
@@ -188,7 +256,11 @@ export class PopFreezeScene extends GameSceneBase {
 
   /** Routes a tap to pop or wake handling based on bubble type. */
   private handleTap(data: BubbleData): void {
+    // A tap landing while a demo plays is the demo's tap, never an answer;
+    // the first real bubble tap closes the silent-autoplay gate.
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.roundComplete) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     if (data.config.type === "poppable") {
       this.handlePop(data);
