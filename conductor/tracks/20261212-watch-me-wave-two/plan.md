@@ -67,9 +67,9 @@
 - **Verification:** `pnpm test -- --run src/__tests__/components/roundNarrator.test.ts src/__tests__/scenes/captionFallbackScenes.test.ts && pnpm typecheck`
 - **Status:** pending
 
-- [ ] **P5.T1: Generalize the Feelings caption paint/clear pattern into a shared helper** — covers: FR-3
-- [ ] **P5.T2: Wire caption fallback in all 25 scenes' narrators** — covers: FR-3
-- [ ] **P5.T3: Per-scene caption tests (silent shows, voiced never, boundary flip clears)** — covers: FR-3
+- [x] **P5.T1: Generalize the Feelings caption paint/clear pattern into a shared helper** - covers: FR-3
+- [x] **P5.T2: Wire caption fallback in all 25 scenes' narrators** - covers: FR-3
+- [x] **P5.T3: Per-scene caption tests (silent shows, voiced never, boundary flip clears)** - covers: FR-3
 
 ## Phase 6: Coverage guard + integrated verification
 
