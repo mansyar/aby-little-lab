@@ -2,7 +2,7 @@
 
 > **How to read this document:** This plan sequences the work to satisfy `spec.md`. It contains phases, tasks, and verification steps. It does not restate requirements — see the spec for `FR-`/`NFR-`/`AC-` IDs. Phase and task IDs (`P1.T1`, …) are stable and referenced by commits, checkpoints, and this track's `metadata.json` progress counts.
 
-**Branch:** `chore/20261212-release-v1-29-0` · **Base:** `master` @ `8f304437a327fae7c9c7709eaad4fd932a64d1e5`
+**Branch:** `t3/implement-release-v1-29-0` · **Base:** `master` @ `8f304437a327fae7c9c7709eaad4fd932a64d1e5`
 
 ## Phase 1: Version metadata and DRAFT release notes
 
