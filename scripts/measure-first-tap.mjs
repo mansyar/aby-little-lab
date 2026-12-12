@@ -120,13 +120,13 @@ const VIEWPORT = { width: 1024, height: 768 };
 const GAME_WIDTH = 1024;
 const GAME_HEIGHT = 768;
 /** Hub grid geometry, mirrored from src/game/hub/hubGridConstants.ts and gridLayout.ts. */
-const GRID_COLS = 6;
-const GRID_ROWS = 5;
-const TILE_WIDTH = 144;
+const GRID_COLS = 7;
+const GRID_ROWS = 4;
+const TILE_WIDTH = 120;
 const TILE_HEIGHT = 116;
 const TILE_SPACING = 22;
 const TILE_ROW_SPACING = 18;
-const WIDE_BOARD_TOP = 108;
+const WIDE_BOARD_TOP = 242;
 /** Let the Hub's entrance tweens settle before tapping. */
 const HUB_SETTLE_MS = Number(process.env.HUB_SETTLE_MS ?? 2000);
 /** Boot settles 5x1000 ms before sampling, as in docs/perf-baseline.md. */

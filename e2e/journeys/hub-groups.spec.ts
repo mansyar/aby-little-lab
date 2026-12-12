@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { GAME_REGISTRY } from "../../src/game/gameRegistry";
 import { HUB_SELECTIONS, visibleTileIndexes } from "../../src/game/hubGroups";
 import { tapCanvas } from "../fixtures/canvas";
@@ -8,6 +8,8 @@ import {
   hubTiles,
   launchGame,
   openHub,
+  parentGuideState,
+  reloadHub,
   returnToHub,
   roundIndex,
   tapTarget,
@@ -15,6 +17,7 @@ import {
   waitForPlayableRound,
   waitForRoundIndex,
 } from "../fixtures/game";
+import { STORAGE_KEY } from "../fixtures/shell";
 
 /**
  * FR-6 / FR-12 / AC-3: the hub's group chips, driven the way a child drives
@@ -32,11 +35,31 @@ import {
 
 const ALL_TILE_IDS = GAME_REGISTRY.map((_, index) => String(index));
 
+/**
+ * Marks the first-run parent guide seen in the stored settings. The guide
+ * card's panel is an interactive sink over the hub's top band, so on a fresh
+ * profile chip taps land on the card and select nothing; this journey drives
+ * the chips a child drives after that first-run card, so it seeds the flag
+ * (the same shape `hub-child-sticker-album` seeds) and reloads.
+ */
+async function markGuideSeen(page: Page): Promise<void> {
+  await page.evaluate((key) => {
+    const raw = localStorage.getItem(key);
+    if (raw === null) throw new Error("no stored payload to mark the guide seen in");
+    const stored = JSON.parse(raw) as { settings?: Record<string, unknown> };
+    stored.settings = { ...stored.settings, parentGuideSeen: true };
+    localStorage.setItem(key, JSON.stringify(stored));
+  }, STORAGE_KEY);
+}
+
 test("a child picks a group, plays from it, and lands back on All", async ({ page }) => {
   test.setTimeout(180_000);
 
   const errors = collectErrors(page);
   await openHub(page);
+  await markGuideSeen(page);
+  await reloadHub(page);
+  expect(await parentGuideState(page), "the first-run guide card should be marked seen").toBeNull();
 
   const opening = await hubGroups(page);
   expect(opening.selected, "a fresh hub lands on All").toBe("all");

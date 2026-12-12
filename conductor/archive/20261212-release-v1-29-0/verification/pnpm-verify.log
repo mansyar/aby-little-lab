@@ -1,0 +1,278 @@
+$ pnpm check && pnpm typecheck && pnpm test:coverage && pnpm build && node scripts/validate-bundle.js && node scripts/validate-module-size.js && node scripts/validate-textures.js && node scripts/validate-pwa.js && node scripts/validate-docs.js
+$ biome check
+Checked 434 files in 393ms. No fixes applied.
+$ tsc --noEmit && tsc --noEmit -p e2e/tsconfig.json
+$ vitest run --coverage
+
+ RUN  v5.1.1 C:/Users/Ansyar/.t3/worktrees/aby-little-lab/t3-168e2f73-199b71f236d5532d
+      Coverage enabled with v8
+
+
+ Test Files  187 passed (187)
+      Tests  3970 passed (3970)
+   Start at  15:32:30
+   Duration  49.20s (environment 53%, tests 31%, transform 7%, import 6%, worker 3%)
+
+    Isolate  187 workers spawned ┬╖ ~2.70s startup each (spawn + environment, per file)
+             at least ~23.84s faster with isolate: false ΓÇö reuses workers across files instead of one per file
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   96.53 |    88.87 |   95.76 |   97.91 |                   
+ src/audio         |   95.34 |    92.53 |     100 |      96 |                   
+  AudioManager.ts  |    91.6 |    91.39 |     100 |   92.12 | 130-143           
+  ...ailability.ts |    98.3 |    93.33 |     100 |     100 | 26,38             
+ src/components    |   97.78 |    92.54 |   95.23 |   98.74 |                   
+  ...ickerAlbum.ts |      96 |    82.92 |   93.33 |   98.26 | 265-266           
+  Mascot.ts        |     100 |    95.23 |     100 |     100 | 262               
+  ...tGuideCard.ts |   96.49 |    92.18 |     100 |     100 | ...71-283,286,299 
+  ParentLock.ts    |   97.14 |    81.81 |      90 |   98.48 | 147               
+  ...eIndicator.ts |     100 |    83.33 |     100 |     100 | 50                
+  PwaToasts.ts     |   95.45 |       90 |     100 |     100 | 49                
+  RoundNarrator.ts |   98.11 |    88.23 |     100 |     100 | 48,136,174,196    
+  SettingsPanel.ts |   94.11 |     88.7 |    82.5 |   94.73 | ...61-466,534-549 
+  WatchMeDemo.ts   |   98.73 |      100 |     100 |   98.73 | 276,427           
+ ...nents/settings |   98.32 |    93.33 |   95.39 |   98.86 |                   
+  HelpOverlay.ts   |   97.05 |    93.33 |     100 |   96.96 | 294-297           
+  ...lesOverlay.ts |   96.66 |     87.5 |   81.25 |   98.82 | 212               
+  ...essOverlay.ts |     100 |    89.58 |     100 |     100 | 87,143-160        
+  ResetModal.ts    |     100 |       75 |     100 |     100 | 140               
+  SettingsRows.ts  |   93.33 |    96.15 |   77.77 |   94.28 | 145-160           
+  VoiceRow.ts      |   97.77 |    93.54 |     100 |     100 | 198,221           
+  primitives.ts    |     100 |     87.5 |     100 |     100 | 67-68             
+ src/game          |   97.67 |    93.03 |   98.05 |   98.36 |                   
+  adaptiveCurve.ts |      98 |      100 |     100 |   97.77 | 86                
+  alphabetLogic.ts |     100 |    92.85 |     100 |     100 | 133               
+  ...TraceLogic.ts |   97.43 |    95.45 |     100 |     100 | 109               
+  ...ickerAlbum.ts |     100 |    83.33 |     100 |     100 | 53                
+  ...MatchLogic.ts |     100 |    88.88 |     100 |     100 | 85                
+  decodeLogic.ts   |   74.54 |    59.37 |   83.33 |      75 | 60-74             
+  dragBoard.ts     |   95.65 |      100 |   93.33 |   95.45 | 111               
+  ...oardEngine.ts |   96.35 |    86.62 |   98.07 |   99.23 | 102,526           
+  e2eBridge.ts     |    90.8 |    84.21 |      88 |   90.14 | 163-166,237-240   
+  ...FacesLogic.ts |     100 |    94.73 |     100 |     100 | 144               
+  ...oundsLogic.ts |   96.15 |    89.47 |     100 |   95.83 | 50                
+  hubGrid.ts       |   96.15 |     86.2 |    92.3 |   96.61 | 289,339,376-381   
+  ...tsGuidance.ts |   96.15 |    83.11 |     100 |     100 | ...83,190-191,249 
+  ...htsSummary.ts |     100 |    91.66 |     100 |     100 | ...74,245,273-274 
+  ...neOutLogic.ts |   97.67 |    95.65 |     100 |   97.56 | 178               
+  ...ilderLogic.ts |     100 |    97.05 |     100 |     100 | 189               
+  playTimeLogic.ts |    98.9 |    97.67 |     100 |     100 | 143,192           
+  profileLogic.ts  |     100 |    94.11 |     100 |     100 | 118,157           
+  progressLogic.ts |     100 |    91.22 |     100 |     100 | 180-182,186,202   
+  ...chineLogic.ts |     100 |    93.33 |     100 |     100 | 148,193           
+  replayVariety.ts |     100 |    94.28 |     100 |     100 | 146               
+  ...tPathLogic.ts |   95.41 |    98.03 |      92 |   95.65 | 262-265           
+ src/game/art      |   97.87 |     87.5 |     100 |     100 |                   
+  registry.ts      |   96.49 |    83.33 |     100 |     100 | 46,88-92          
+ src/game/hub      |   96.52 |    85.87 |   96.92 |   97.96 |                   
+  artGroups.ts     |   98.14 |     90.9 |     100 |     100 | 134               
+  artPrewarm.ts    |    98.3 |    88.46 |     100 |    98.3 | 264               
+  gridBuilder.ts   |   98.27 |    93.18 |     100 |     100 | 379-381           
+  gridShelf.ts     |   79.16 |       75 |   66.66 |   76.19 | 40-45             
+  groupChips.ts    |     100 |    95.45 |     100 |     100 | 124               
+  hubAlbum.ts      |   95.83 |       70 |   94.73 |     100 | 115-181           
+  hubE2E.ts        |   73.68 |       50 |   72.72 |   76.47 | 61-63,79          
+  hubPrewarm.ts    |    98.5 |    97.05 |     100 |     100 | 162               
+  playTimeUi.ts    |   97.29 |    93.75 |     100 |     100 | 145               
+  prewarm.ts       |   94.91 |    84.84 |   92.85 |   96.55 | 123,127           
+  replayCue.ts     |   86.48 |    72.22 |      95 |   88.05 | ...20-122,146-148 
+  ribbonRow.ts     |   88.23 |    78.94 |    87.5 |   95.55 | 115-116           
+  stickerShelf.ts  |   99.01 |    93.93 |     100 |     100 | 278,305           
+  todaysPicks.ts   |   98.52 |       92 |     100 |     100 | 106,162           
+ src/scenes        |   94.45 |    76.35 |   92.09 |   96.81 |                   
+  AddItUpScene.ts  |   51.72 |    36.36 |   63.63 |      60 | 40,59-61,88-95    
+  ...TraceScene.ts |   92.85 |    84.61 |   84.21 |   95.41 | 125,223-229       
+  BigSmallScene.ts |   95.08 |    73.91 |      95 |   99.09 | 118               
+  ...RoundScene.ts |   96.49 |    89.74 |   96.66 |   99.02 | 171               
+  ...MatchScene.ts |   96.82 |       80 |   91.66 |    98.3 | 60                
+  DecodeItScene.ts |   98.27 |    85.71 |    90.9 |   98.18 | 43                
+  ...FacesScene.ts |   92.37 |    76.92 |   95.83 |   99.05 | 104               
+  ...oundsScene.ts |   82.45 |    42.85 |   78.57 |   86.53 | 61,149-156        
+  ...chineScene.ts |   91.01 |    72.13 |      84 |   95.94 | ...50,272,308-309 
+  GameSceneBase.ts |   97.01 |       75 |   93.33 |   97.01 | 173,236           
+  HowManyScene.ts  |   97.64 |    89.47 |   93.75 |   98.76 | 75                
+  HubScene.ts      |   93.75 |    63.63 |   94.89 |   96.22 | ...23,496,506-508 
+  ...MatchScene.ts |   94.07 |       70 |   76.47 |   95.38 | 90,196-201,269    
+  MoreLessScene.ts |   98.41 |      100 |   91.66 |   98.33 | 67                
+  ...emoryScene.ts |    98.3 |    90.47 |   94.11 |   99.09 | 110               
+  ...OrderScene.ts |   96.66 |    70.58 |   91.66 |   98.13 | 54,109            
+  ...neOutScene.ts |   91.66 |    72.72 |   85.71 |   92.98 | 50,92-94          
+  ...ilderScene.ts |   97.82 |    77.77 |   92.85 |   98.87 | 104               
+  ...reezeScene.ts |   98.03 |    94.73 |   94.11 |   98.95 | 106               
+  PreloadScene.ts  |   97.61 |     90.9 |     100 |     100 | 39                
+  ...chineScene.ts |   91.66 |    66.19 |   91.42 |   94.54 | ...90-394,436-439 
+  ...tPathScene.ts |   92.15 |    70.17 |   92.59 |   98.58 | 122-127           
+  ...MatchScene.ts |   95.16 |       75 |      95 |   99.12 | 109               
+  ...orterScene.ts |   91.66 |    70.58 |   76.47 |   95.04 | 83,210-219        
+  ...OrderScene.ts |   85.49 |    52.38 |   82.75 |   88.13 | ...24,145,182-196 
+  TakeAwayScene.ts |      75 |      100 |   66.66 |      75 | 33                
+  ...ilderScene.ts |   98.43 |     92.3 |   88.88 |   98.37 | 104,122           
+  ...MatchScene.ts |   94.36 |    77.77 |   93.33 |   94.02 | 56-58,84          
+  ...achineView.ts |    97.1 |    76.19 |     100 |     100 | ...39-280,288-290 
+  gameSceneView.ts |     100 |    94.73 |     100 |     100 | 275-277           
+  robotPathView.ts |   95.12 |       75 |   94.44 |   97.32 | 134-135,252       
+ src/utils         |   99.45 |    95.64 |   99.51 |   99.85 |                   
+  dragJuice.ts     |     100 |     87.5 |     100 |     100 | 172               
+  pwaBridge.ts     |   94.87 |    71.42 |    92.3 |     100 | 72,81-99          
+  speech.ts        |     100 |    89.28 |     100 |     100 | 145,155,231       
+  storageEngine.ts |   99.06 |    97.05 |     100 |   98.94 | 188               
+  storagePlay.ts   |   97.72 |    90.32 |     100 |     100 | 27,110,160        
+  ...geProfiles.ts |     100 |    81.25 |     100 |     100 | 116-122,147       
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 96.53% ( 9755/10105 )
+Branches     : 88.87% ( 3178/3576 )
+Functions    : 95.76% ( 2146/2241 )
+Lines        : 97.91% ( 9049/9242 )
+================================================================================
+$ vite build
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+Γ£ô 523 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/manifest.webmanifest                            0.59 kB
+dist/index.html                                      1.09 kB Γöé gzip:   0.49 kB
+dist/assets/index-BADFo684.css                       0.38 kB Γöé gzip:   0.26 kB
+dist/assets/random-DG-lNcLb.js                       0.14 kB Γöé gzip:   0.13 kB
+dist/assets/rolldown-runtime-DK3Fl9T5.js             0.15 kB Γöé gzip:   0.15 kB
+dist/assets/contentVariants-BlVkpOiY.js              0.32 kB Γöé gzip:   0.21 kB
+dist/assets/alphabetLogic-DGj2IA94.js                0.53 kB Γöé gzip:   0.38 kB
+dist/assets/shapeSorterLogic-DMc6Wbe_.js             0.99 kB Γöé gzip:   0.47 kB
+dist/assets/countLogic-DIbwGAq9.js                   1.27 kB Γöé gzip:   0.69 kB
+dist/assets/TakeAwayScene-Baghjsoj.js                1.48 kB Γöé gzip:   0.83 kB
+dist/assets/AlphabetScene-BNYon4yT.js                1.61 kB Γöé gzip:   0.83 kB
+dist/assets/GroupMathScene-DR4cQ9-u.js               2.14 kB Γöé gzip:   1.05 kB
+dist/assets/AddItUpScene-BhfduP1R.js                 2.28 kB Γöé gzip:   1.13 kB
+dist/assets/HowManyScene-BVrCX3FZ.js                 2.66 kB Γöé gzip:   1.29 kB
+dist/assets/WordMatchScene-B8nopVDU.js               2.73 kB Γöé gzip:   1.29 kB
+dist/assets/MoreLessScene-BnIvUD0-.js                2.99 kB Γöé gzip:   1.47 kB
+dist/assets/DecodeItScene-CyPa61xt.js                3.05 kB Γöé gzip:   1.44 kB
+dist/assets/ColorMatchScene-CSbf7z91.js              3.08 kB Γöé gzip:   1.40 kB
+dist/assets/FirstSoundsScene-1VfUDv3o.js             3.09 kB Γöé gzip:   1.52 kB
+dist/assets/glyphs-DVpnutus.js                       3.09 kB Γöé gzip:   0.83 kB
+dist/assets/music-DBndgPVG.js                        3.30 kB Γöé gzip:   0.66 kB
+dist/assets/ShapeSorterScene-RPN59k0a.js             3.31 kB Γöé gzip:   1.49 kB
+dist/assets/ChoiceRoundScene-BtTjou5y.js             3.40 kB Γöé gzip:   1.32 kB
+dist/assets/e2eBridge-BwFa3ptn.js                    3.40 kB Γöé gzip:   1.27 kB
+dist/assets/numerals-C6Vfa4rJ.js                     3.50 kB Γöé gzip:   0.41 kB
+dist/assets/parent-guide-BcGC-vOq.js                 3.59 kB Γöé gzip:   1.38 kB
+dist/assets/MusicalMemoryScene-EHxSrGYw.js           3.62 kB Γöé gzip:   1.58 kB
+dist/assets/coPlayPrompts-V0U-JPte.js                3.70 kB Γöé gzip:   1.61 kB
+dist/assets/WordBuilderScene-CBvx7wSJ.js             3.94 kB Γöé gzip:   1.65 kB
+dist/assets/PopFreezeScene-DU98BGtz.js               3.96 kB Γöé gzip:   1.79 kB
+dist/assets/ShadowMatchScene-DgKDbNuC.js             4.17 kB Γöé gzip:   1.89 kB
+dist/assets/NumberOrderScene-DP8x_f0o.js             4.21 kB Γöé gzip:   1.94 kB
+dist/assets/toys-DuAEh0dn.js                         4.25 kB Γöé gzip:   1.07 kB
+dist/assets/shadows-hmToJwin.js                      4.37 kB Γöé gzip:   1.22 kB
+dist/assets/BigSmallScene-C3Epbh-X.js                4.54 kB Γöé gzip:   2.01 kB
+dist/assets/PatternBuilderScene-C0Q09Ehp.js          4.64 kB Γöé gzip:   1.95 kB
+dist/assets/wordLogic-CxmcRuss.js                    4.79 kB Γöé gzip:   1.33 kB
+dist/assets/WatchMeDemo-4q046CoW.js                  4.84 kB Γöé gzip:   1.58 kB
+dist/assets/MemoryMatchScene-CQAFBg7e.js             4.96 kB Γöé gzip:   2.12 kB
+dist/assets/AnimalTraceScene-DQdKeEUA.js             5.17 kB Γöé gzip:   1.98 kB
+dist/assets/OddOneOutScene-BfRV94KD.js               5.23 kB Γöé gzip:   1.83 kB
+dist/assets/robotPathArt-C_kny2r2.js                 5.45 kB Γöé gzip:   1.27 kB
+dist/assets/workbox-window.prod.es5-Bd17z0YL.js      5.65 kB Γöé gzip:   2.20 kB
+dist/assets/hubTiles-C_ugVgrE.js                     6.55 kB Γöé gzip:   2.46 kB
+dist/assets/faces-CdmTl-Vr.js                        7.00 kB Γöé gzip:   1.29 kB
+dist/assets/cutouts-BnnnHKd4.js                      7.08 kB Γöé gzip:   1.22 kB
+dist/assets/food-DJArPgMj.js                         7.33 kB Γöé gzip:   1.88 kB
+dist/assets/RepeatMachineScene-C-3dMkrz.js           7.66 kB Γöé gzip:   2.95 kB
+dist/assets/animals-DOx_Vj3X.js                      7.84 kB Γöé gzip:   1.73 kB
+dist/assets/StoryOrderScene-DTUOy0l0.js              8.06 kB Γöé gzip:   2.98 kB
+dist/assets/FeelingsFacesScene-v1hTdaLN.js           8.66 kB Γöé gzip:   3.22 kB
+dist/assets/dragBoard-CAiJgdjX.js                    9.05 kB Γöé gzip:   2.78 kB
+dist/assets/letters-vh81Hmto.js                      9.12 kB Γöé gzip:   0.69 kB
+dist/assets/shapes-DH-TTVc5.js                       9.37 kB Γöé gzip:   1.87 kB
+dist/assets/FixItMachineScene-D1K3U55W.js            9.67 kB Γöé gzip:   3.55 kB
+dist/assets/RobotPathScene-BCcrWjSa.js               9.73 kB Γöé gzip:   3.74 kB
+dist/assets/GameSceneBase-B4WeYDAC.js               11.32 kB Γöé gzip:   4.17 kB
+dist/assets/items-CdXuOuz9.js                       19.55 kB Γöé gzip:   4.54 kB
+dist/assets/fixItMachineArt-SbceuJUc.js             19.98 kB Γöé gzip:   3.31 kB
+dist/assets/parent-help-wUzf3BHE.js                 27.19 kB Γöé gzip:   9.72 kB
+dist/assets/storyOrderArt-Dvb7TBYZ.js               81.87 kB Γöé gzip:  11.68 kB
+dist/assets/index-sLckoyDZ.js                      196.46 kB Γöé gzip:  49.94 kB
+dist/assets/phaser-C831z-fk.js                   1,367.07 kB Γöé gzip: 357.00 kB
+
+[32mΓ£ô built in 1.19s[39m
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+PWA v2.0.0
+mode      generateSW
+precache  72 entries (1953.45 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-2fbc6a65.js
+PASS: Phaser vendor chunk present: phaser-C831z-fk.js (1335.0 kB)
+PASS: shell entry index-sLckoyDZ.js = 191.9 kB (<= 200 kB)
+
+All bundle validation checks passed!
+Module-size guard: 193 TypeScript files under C:\Users\Ansyar\.t3\worktrees\aby-little-lab\t3-168e2f73-199b71f236d5532d\src (warn >400, fail >600)
+WARN: components\SettingsPanel.ts ΓÇö 581 lines (> 400)
+WARN: components\WatchMeDemo.ts ΓÇö 512 lines (> 400)
+WARN: components\settings\ProgressOverlay.ts ΓÇö 401 lines (> 400)
+WARN: game\dragBoardEngine.ts ΓÇö 591 lines (> 400)
+WARN: game\e2eBridgeTypes.ts ΓÇö 519 lines (> 400)
+WARN: game\hub\gridBuilder.ts ΓÇö 401 lines (> 400)
+WARN: game\hub\stickerShelf.ts ΓÇö 417 lines (> 400)
+WARN: scenes\ChoiceRoundScene.ts ΓÇö 424 lines (> 400)
+WARN: scenes\HubScene.ts ΓÇö 563 lines (> 400)
+WARN: scenes\RepeatMachineScene.ts ΓÇö 470 lines (> 400)
+
+Module-size validation passed with 10 warning(s).
+Texture guard: 330 SVGs (35 icon / 293 card / 2 hero)
+PASS: typical tiered = 78.67 MiB (<= 80 MiB)
+PASS: full uniform 512┬▓ = 330.00 MiB (<= 331 MiB)
+PASS: tier ratio = 0.238 (<= 0.500)
+
+All texture validation checks passed!
+PWA Validation for Aby's Little Lab
+
+==================================================
+Γ£ô Manifest exists
+Γ£ô Service worker exists
+Γ£ô Workbox file exists
+Γ£ô Icon exists
+Γ£ô BGM audio exists
+Γ£ô Index.html exists
+Γ£ô Manifest has correct name
+Γ£ô Manifest has landscape orientation
+Γ£ô Manifest has standalone display
+Γ£ô Manifest requests fullscreen with standalone fallback
+Γ£ô Service worker has precache entries
+Γ£ô Service worker includes BGM in precache
+Γ£ô Service worker precaches every emitted JavaScript chunk
+  60 chunks, 60 precached
+Γ£ô Service worker precache contains no Ligne animation asset
+Γ£ô Service worker precache contains no Ligne WASM engine
+Γ£ô Service worker includes navigation route
+==================================================
+
+Results: 16 passed, 0 failed
+
+All PWA validation checks passed!
+Document Validation for Aby's Little Lab
+
+==================================================
+Γ£ô The release-note index is complete
+Γ£ô Every relative link resolves, and every anchor matches a heading
+Γ£ô The README, the PRD and the TDD agree with GAME_REGISTRY
+Γ£ô No document points at a Conductor path that does not exist
+Γ£ô The living docs state the current test-suite truth
+==================================================
+
+Results: 5 passed, 0 failed
+
+
+All document validation checks passed!
+
+pnpm verify exit code: 0

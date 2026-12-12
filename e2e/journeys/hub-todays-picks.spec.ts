@@ -151,7 +151,10 @@ async function seedTodaysPicksProfile(page: Page): Promise<void> {
             },
           },
         ],
-        settings: {},
+        // The guide reads as already seen: its first-run card is an interactive
+        // sink over the ribbon row, so a ribbon tap would land on the card and
+        // launch nothing (the same seed hub-child-sticker-album uses).
+        settings: { parentGuideSeen: true },
       };
       try {
         window.localStorage.setItem(key, JSON.stringify(payload));

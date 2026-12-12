@@ -1,0 +1,42 @@
+{
+  "id": "20261212-release-v1-29-0",
+  "title": "Release v1.29.0",
+  "type": "chore",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [
+    "20261211-thinking-hub-overlap-fix",
+    "20261212-hub-card-tap-through-fixes"
+  ],
+  "created_at": "2026-12-12T15:17:08+11:00",
+  "updated_at": "2026-12-12T17:16:03+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "t3/implement-release-v1-29-0",
+  "base_branch": "master",
+  "base_sha": "8f304437a327fae7c9c7709eaad4fd932a64d1e5",
+  "progress": {
+    "phases_total": 5,
+    "phases_verified": 5,
+    "tasks_total": 15,
+    "tasks_done": 15
+  },
+  "last_checkpoint": "1308fcb530b98d6c6b67f43ae2c8b6dbd9eb5685",
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/129",
+  "rework": {
+    "decision": "fix-first in-branch rework (tower action=rework, 2026-12-12)",
+    "cause": "Browser Journeys shard 1 hub chip/ribbon taps intercepted by first-run ParentGuideCard sink; harness did not mark guide seen",
+    "fix_commit": "232ef15b2ee31369871d7c038047a179b1ebff8b",
+    "fix_scope": "e2e harness only (seed parentGuideSeen); no shipped behavior change; release notes untouched",
+    "ci": "head 232ef15b run 48939839575: all 8 checks passed incl. Browser Journeys rollup",
+    "evidence": "verification/rework-browser-journeys.md"
+  },
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-12T16:10:47+11:00",
+  "archive_path": "conductor/archive/20261212-release-v1-29-0"
+}
