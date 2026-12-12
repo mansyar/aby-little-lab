@@ -64,8 +64,10 @@ type FocusTarget = "guide" | "dismiss";
  * when `onOpenGuide` is supplied — offers an "Open parent guide" button that
  * deep-links to Settings → Help (`parental-lock`). Shown on the Hub until the
  * parent has seen it (dismiss, or a first Settings open, marks it seen), and
- * once more inside Settings on that first open. Never blocks play: the panel
- * and texts are non-interactive except the labelled guide/dismiss controls.
+ * once more inside Settings on that first open. The panel is an interactive
+ * sink (created before the controls, so they stay topmost): a tap anywhere
+ * on it activates nothing beneath; only the labelled guide/dismiss controls
+ * and keyboard focus act.
  *
  * Accessibility (AC-10/NFR-3): both controls are pointer/touch tappable and
  * keyboard-focusable (Tab cycles focus across the controls, Enter/Space
@@ -102,6 +104,17 @@ export class ParentGuideCard {
       .rectangle(x, y, width, height, PANEL_COLOR)
       .setStrokeStyle(4, OUTLINE_COLOR);
     this.objects.push(panel);
+    // The panel is a tap sink: it covers Hub tiles and chips, so a tap on the
+    // bare panel must land here and activate nothing beneath. Created before
+    // the controls, so they stay topmost. The handlers intentionally do
+    // nothing — being the topmost interactive object at the point is the guard.
+    panel.setInteractive();
+    panel.on("pointerdown", () => {
+      // Sink: swallow the press.
+    });
+    panel.on("pointerup", () => {
+      // Sink: swallow the release.
+    });
 
     const gesture = scene.add
       .text(

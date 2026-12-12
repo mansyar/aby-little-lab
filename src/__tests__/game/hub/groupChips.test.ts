@@ -38,6 +38,12 @@ function lastFill(rect: MockObject): number {
   return (rect.setFillStyle as MockFn).mock.calls.at(-1)?.[0] as number;
 }
 
+/** Fires a full press on a chip zone: `pointerdown`, then `pointerup`. */
+function tapZone(zone: MockObject): void {
+  zone.handlers.pointerdown?.();
+  zone.handlers.pointerup?.();
+}
+
 function makeDeps(overrides: Partial<HubGridDeps> = {}): {
   deps: HubGridDeps;
   scene: MockScene;
@@ -142,7 +148,7 @@ describe("groupChips — the row", () => {
     grid.buildWideGrid();
 
     const numbers = chipZones()[2] as MockObject;
-    numbers.handlers.pointerup?.();
+    tapZone(numbers);
 
     expect(onSelectGroup).toHaveBeenCalledWith("numbers");
     expect(grid.selection).toBe("numbers");
@@ -159,12 +165,42 @@ describe("groupChips — the row", () => {
     grid.buildWideGrid();
 
     const all = chipZones()[0] as MockObject;
-    all.handlers.pointerup?.();
+    tapZone(all);
 
     // FR-8 is per tap: the name is spoken even though All was already selected,
     // while the board it is already showing is not redrawn.
     expect(onSelectGroup).toHaveBeenCalledWith("all");
     expect(onBoardChange).not.toHaveBeenCalled();
+    expect(grid.selection).toBe("all");
+  });
+
+  it("ignores a lone release that never began as a press on the chip", () => {
+    const onSelectGroup = vi.fn();
+    const { deps } = makeDeps({ onSelectGroup });
+    const grid = new HubGrid(deps);
+    grid.classifyViewport();
+    grid.buildWideGrid();
+
+    const numbers = chipZones()[2] as MockObject;
+    numbers.handlers.pointerup?.();
+
+    expect(onSelectGroup).not.toHaveBeenCalled();
+    expect(grid.selection).toBe("all");
+  });
+
+  it("ignores a release after the press leaves the chip", () => {
+    const onSelectGroup = vi.fn();
+    const { deps } = makeDeps({ onSelectGroup });
+    const grid = new HubGrid(deps);
+    grid.classifyViewport();
+    grid.buildWideGrid();
+
+    const numbers = chipZones()[2] as MockObject;
+    numbers.handlers.pointerdown?.();
+    numbers.handlers.pointerout?.();
+    numbers.handlers.pointerup?.();
+
+    expect(onSelectGroup).not.toHaveBeenCalled();
     expect(grid.selection).toBe("all");
   });
 
