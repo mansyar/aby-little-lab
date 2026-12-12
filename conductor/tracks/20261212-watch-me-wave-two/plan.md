@@ -42,8 +42,8 @@
 - **Verification:** `pnpm test -- --run src/__tests__/scenes/watchMeDemoScenes.test.ts && pnpm typecheck`
 - **Status:** pending
 
-- [ ] **P3.T1: Wire Story Order + Number Order** — covers: FR-1, FR-2
-- [ ] **P3.T2: Wire Word Builder + Pattern Builder + Decode It** — covers: FR-1, FR-2
+- [x] **P3.T1: Wire Story Order + Number Order** — covers: FR-1, FR-2
+- [x] **P3.T2: Wire Word Builder + Pattern Builder + Decode It** — covers: FR-1, FR-2
 
 ## Phase 4: Wire memory, programming, and Pop Freeze scenes
 
