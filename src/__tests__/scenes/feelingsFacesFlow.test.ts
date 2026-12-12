@@ -230,8 +230,9 @@ describe("Feelings Faces hub entry", () => {
     const tiles = getRectangles(hub).filter(
       (obj) =>
         !ribbonObjects.has(obj) &&
-        // The guide panel is a wide sink rectangle, never a tile.
-        obj.args?.[2] !== 560 &&
+        // The guide panel is a wide sink rectangle, never a tile (args are
+        // mock-mixed, so the width slot is read as unknown).
+        (obj.args?.[2] as unknown) !== 560 &&
         getMockFn(obj.on).mock.calls.some((call) => call[0] === "pointerup"),
     );
     expect(tiles).toHaveLength(25);
@@ -254,8 +255,9 @@ describe("Feelings Faces hub entry", () => {
 
     const tiles = getRectangles(hub).filter(
       (obj) =>
-        // The guide panel is a wide sink rectangle, never a tile.
-        obj.args?.[2] !== 560 &&
+        // The guide panel is a wide sink rectangle, never a tile (args are
+        // mock-mixed, so the width slot is read as unknown).
+        (obj.args?.[2] as unknown) !== 560 &&
         getMockFn(obj.on).mock.calls.some((call) => call[0] === "pointerup"),
     );
     fireAllObjectEvents(tiles[20], "pointerdown");
