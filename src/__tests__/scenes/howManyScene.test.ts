@@ -751,6 +751,11 @@ describe("HowManyScene press feedback cohesion", () => {
 describe("adaptive band shift wiring", () => {
   beforeEach(() => {
     stubMatchMedia(false);
+    // Settled voice: the caption fallback stays voiced, so no caption text
+    // appears beside the numeral prompts.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     getAdaptiveBandShiftMock.mockClear();
     getAdaptiveBandShiftMock.mockReturnValue(0);
