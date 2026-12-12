@@ -144,3 +144,36 @@ The full list of known issues lives in the README’s [Known Issues](../README.m
 
 - Physical iOS Safari, Android Chrome and Fire tablet behaviour remains an accepted gap; see [device-testing-checklist.md](device-testing-checklist.md). No physical-device pass is claimed.
 - This release changes no runtime behaviour, so it introduces no new known issue of its own; the two December hub fixes above (PR #127 and PR #128) are the user-visible corrections shipped in it.
+
+## Post-merge Ship Runbook
+
+This section records the planned post-merge sequence before any of it has been executed (Phase 5, 2026-12-12). It authorizes nothing: the notes stay `DRAFT` and the tag stays pending until every gate below has passed, and the two go-aheads — merge, then a separate tag authorization — are asked separately and never inferred from each other. The full procedure with an evidence check per step is recorded in the track’s [Phase 5 evidence](../conductor/tracks/20261212-release-v1-29-0/verification/phase-5.md).
+
+### Issue closure (only after the release merge lands)
+
+The source inventory is the Phase 4 live read-only inventory ([Phase 4 evidence](../conductor/tracks/20261212-release-v1-29-0/verification/phase-4.md), §2), which was **empty — zero open issues** — so no prepared closure comments exist. The procedure therefore re-inventories live issue state at merge time:
+
+1. Confirm the release PR is merged (`MERGED` in live PR state, merge commit on `master`). Evidence check: recorded PR state and merge commit. Nothing is closed before this.
+2. Re-inventory open issues read-only (`gh issue list --state open --limit 200 --json number,title,url,labels,body`) and compare against the Phase 4 inventory. Evidence check: the recorded live list.
+3. For each open issue whose fix shipped in this release, post the evidence comment with that issue’s fixing PR and the release evidence substituted — format: “Fixed by #<fixing-pr> and shipped in v1.29.0 (release PR #<release-pr>). Release evidence: <merged release PR and final tag/notes evidence for this release>. Closing as completed after the release merge.” Evidence check: recorded comment per issue.
+4. Close each such issue as completed only after its comment is posted. Evidence check: recorded closed state. If the re-inventory is still empty, close nothing and record the empty inventory as the closure evidence.
+
+### Authorized tag, deploy and live verification
+
+Tagging needs a separate explicit authorization after the merge; the merge go-ahead never implies it. Steps, in order:
+
+1. Record the separate tag authorization. Evidence check: the recorded go-ahead; stop if it is absent.
+2. `git fetch origin`; verify `master` contains the release merge commit and the tree is clean, and verify tag `v1.29.0` is absent both locally (`git tag -l v1.29.0` empty) and on the remote (`git ls-remote --tags origin v1.29.0` empty). Evidence check: recorded outputs of both commands. Stop on any collision; never move an existing tag.
+3. Create the annotated `v1.29.0` tag once on the release merge commit with the standard release message, and push it once. Evidence check: the tag object peeling to the release merge commit.
+4. Watch tag CI and `Deploy to Coolify` to green. The CI roster follows the classification CI computes at tag time (per the path filter in `.github/workflows/ci.yml` and the classify-change action) — CI is authoritative; the expected roster here is the `code` tier established in Phases 3–4 (`Quality Gates`, `Browser Journeys` shards and engine matrix, and the `Browser Journeys` rollup), superseding the plan runbook’s older “docs-only classification” wording. Evidence check: recorded run IDs and green results for `Quality Gates`, `Browser Journeys` per classification, and `Deploy to Coolify`.
+5. Verify the live site: HTTP 200 at the root; the served shell hash matches the local build from the tag; the served shell embeds `1.29.0`; `sw.js` returns HTTP 200 and names the served shell; the web manifest returns HTTP 200. Evidence check: recorded status, hash and version observations from the live URL.
+
+### FINAL flip and rollback
+
+Only after the tag CI, deploy and live evidence above exists, flip these notes from `DRAFT` to `FINAL` (Status line, Tag line recording the annotated tag target, and the pending Release Verification bullet replaced with the actual run IDs and live results; physical-device smoke stays `SKIPPED — accepted gap`). This is a docs/Conductor-only exception commit on `master` after the merge, made by the tower; it changes no runtime code, assets, dependencies or the tag. Evidence check: the commit diff is documentation/Conductor-only, `node scripts/validate-docs.js` re-run after the flip exits 0, and `git status` is clean.
+
+Rollback rules:
+
+- **Before tagging:** revert the release commits on `master` (a docs/version-only diff; there is no migration or runtime behaviour to undo).
+- **After tagging:** never move, delete or force-push the published `v1.29.0` tag. Fix the defect forward with a patch release, updating Known Issues above if it is user-visible.
+- **Failed deploy or live check after tagging:** keep these notes `DRAFT`, record the failure evidence, and fix forward; do not retag.
