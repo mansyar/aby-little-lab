@@ -12,7 +12,9 @@ import { mulberry32 } from "../helpers/randomHelper";
 import { getMockFn, mockAudio, mockSpeech } from "../helpers/sceneFlowHarness";
 
 /**
- * Watch Me demo wiring (RM-24 Phase 3) for the twelve wired scenes.
+ * Watch Me demo wiring (RM-24 Phase 3) for the twelve wired scenes, plus
+ * the wave-two drag/trace scenes (shape-sorter, animal-trace) whose exported
+ * guard set flips in Phase 6.
  *
  * One shared harness drives every scene class: silent mode is the real
  * `sfxEnabled` setting switched off, voiced mode is sound on with a settled
@@ -94,6 +96,7 @@ vi.mock("../../scenes/sceneRegistry", async () => {
 
 import { AddItUpScene } from "../../scenes/AddItUpScene";
 import { AlphabetScene } from "../../scenes/AlphabetScene";
+import { AnimalTraceScene } from "../../scenes/AnimalTraceScene";
 import { BigSmallScene } from "../../scenes/BigSmallScene";
 import { WATCH_ME_DEMO_GAME_IDS } from "../../scenes/ChoiceRoundScene";
 import { ColorMatchScene } from "../../scenes/ColorMatchScene";
@@ -207,6 +210,67 @@ function fireDelays(started: StartedScene, since: number, ms: number): void {
   for (const entry of started.delays.slice(since)) {
     if (entry.ms === ms) entry.cb();
   }
+}
+
+/**
+ * Drives the hand's tween chain (glide → press → travel → …) to completion by
+ * firing each hand tween's `onComplete` in creation order. The mock never
+ * fires these itself, so without this only the first waypoint is observable.
+ */
+function driveHandTweenChain(started: StartedScene): void {
+  const demo = started.raw.watchMeDemo as { hand: unknown } | null;
+  if (!demo) return;
+  const fired = new Set<unknown>();
+  for (let step = 0; step < 64; step++) {
+    const calls = getMockFn(started.raw.tweens.add).mock.calls as Array<
+      [{ targets?: unknown; onComplete?: unknown }]
+    >;
+    const next = calls
+      .map((call) => call[0])
+      .find(
+        (cfg) =>
+          cfg.targets === demo.hand && typeof cfg.onComplete === "function" && !fired.has(cfg),
+      );
+    if (!next) return;
+    fired.add(next);
+    (next.onComplete as () => void)();
+  }
+}
+
+/** Fires every scene-level input handler for `event`, in registration order. */
+function fireScenePointer(
+  started: StartedScene,
+  event: "pointerdown" | "pointerup",
+  x: number,
+  y: number,
+): void {
+  const handlers = [...(started.raw.sceneInputHandlers[event] ?? [])];
+  for (const handler of handlers) {
+    handler({ x, y });
+  }
+}
+
+/** Shape Sorter's expected demo path: first unplaced shape → its matching slot. */
+function expectedShapePath(started: StartedScene): Array<{ x: number; y: number }> {
+  const shape = started.raw.shapes.find((candidate: { placed: boolean }) => !candidate.placed);
+  const slot = started.raw.slots.find(
+    (candidate: { type: unknown }) => candidate.type === shape.type,
+  );
+  return [
+    { x: shape.container.x, y: shape.container.y },
+    { x: slot.x, y: slot.y },
+  ];
+}
+
+/** Animal Trace's expected demo path: the current pair's remaining waypoints. */
+function remainingTracePoints(started: StartedScene): Array<{ x: number; y: number }> {
+  const pair = started.raw.currentPair as {
+    pathPoints: Array<{ x: number; y: number }>;
+    progress: { currentPoint: number };
+  };
+  return pair.pathPoints
+    .slice(pair.progress.currentPoint + 1)
+    .map((point) => ({ x: point.x, y: point.y }));
 }
 
 /** Builds a scene, captures its delayed calls, and runs `create()` in the given mode. */
@@ -397,6 +461,152 @@ describe("Watch Me demo wiring — drag scenes", () => {
     const next = started.raw.toyData[1] as { container: { x: number; y: number } };
     expect(handGlides(started)).toEqual([{ x: next.container.x, y: next.container.y }]);
   });
+
+  it("shape-sorter: (a) autoplays the drag path to the matching slot in silent mode", () => {
+    const started = startScene(ShapeSorterScene, "silent");
+    const expected = expectedShapePath(started);
+    expect(started.raw.getWatchMeDemoPath()).toEqual(expected);
+    expect(handGlides(started)).toEqual([expected[0]]);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(true);
+
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+  });
+
+  it("shape-sorter: (b)+(c) voiced mode waits for the glyph, which replays the drag path", () => {
+    const started = startScene(ShapeSorterScene, "voiced");
+    expect(handGlides(started)).toEqual([]);
+    const glyph = watchAgainGlyph(started);
+    expect({ x: glyph.x, y: glyph.y }).toEqual({ x: GLYPH_X, y: GLYPH_Y });
+
+    const expected = expectedShapePath(started);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected[0]]);
+
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+  });
+
+  it("shape-sorter: (d) a drop during playback is consumed, never counted", () => {
+    const started = startScene(ShapeSorterScene, "silent");
+    const data = started.raw.shapes[0];
+    const slotIndex = started.raw.slots.findIndex(
+      (slot: { type: unknown }) => slot.type === data.type,
+    );
+    const correctSounds = mockAudio.playCorrect.mock.calls.length;
+
+    started.raw.handleBoardDrop(data, slotIndex);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+    expect(data.placed).toBe(false);
+    expect(started.raw.shapes.every((shape: { placed: boolean }) => !shape.placed)).toBe(true);
+    expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds);
+  });
+
+  it("shape-sorter: (e) after the first answer the gate stays closed when voice settles unavailable", () => {
+    const started = startScene(ShapeSorterScene, "voiced");
+    const data = started.raw.shapes[0];
+    const slotIndex = started.raw.slots.findIndex(
+      (slot: { type: unknown }) => slot.type === data.type,
+    );
+    const correctSounds = mockAudio.playCorrect.mock.calls.length;
+    started.raw.handleBoardDrop(data, slotIndex);
+    expect(data.placed).toBe(true);
+    expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds + 1);
+
+    flipVoiceAvailability("unavailable");
+    expect(handGlides(started)).toEqual([]);
+
+    // The glyph still demonstrates the drag for the next unplaced shape.
+    const expected = expectedShapePath(started);
+    expect(started.raw.getWatchMeDemoPath()).toEqual(expected);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected[0]]);
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+  });
+
+  it("shape-sorter: the demo path is null once every shape is placed", () => {
+    const started = startScene(ShapeSorterScene, "voiced");
+    for (const data of [...started.raw.shapes]) {
+      const slotIndex = started.raw.slots.findIndex(
+        (slot: { type: unknown }) => slot.type === data.type,
+      );
+      started.raw.handleBoardDrop(data, slotIndex);
+    }
+    expect(started.raw.getWatchMeDemoPath()).toBeNull();
+  });
+
+  it("animal-trace: (a) autoplays the remaining trace path in silent mode", () => {
+    const started = startScene(AnimalTraceScene, "silent");
+    const expected = remainingTracePoints(started);
+    expect(expected.length).toBeGreaterThan(1);
+    expect(started.raw.getWatchMeDemoPath()).toEqual(expected);
+    expect(handGlides(started)).toEqual([expected[0]]);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(true);
+
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+  });
+
+  it("animal-trace: (b)+(c) voiced mode waits for the glyph, which replays the remaining trace", () => {
+    const started = startScene(AnimalTraceScene, "voiced");
+    expect(handGlides(started)).toEqual([]);
+    const glyph = watchAgainGlyph(started);
+    expect({ x: glyph.x, y: glyph.y }).toEqual({ x: GLYPH_X, y: GLYPH_Y });
+
+    const expected = remainingTracePoints(started);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected[0]]);
+
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+  });
+
+  it("animal-trace: (d) a tap during playback is consumed with no trace progress", () => {
+    const started = startScene(AnimalTraceScene, "silent");
+    const points = started.raw.currentPair.pathPoints as Array<{ x: number; y: number }>;
+    const next = points[1];
+    const correctSounds = mockAudio.playCorrect.mock.calls.length;
+
+    fireScenePointer(started, "pointerdown", next.x, next.y);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+    expect(started.raw.currentPair.progress.currentPoint).toBe(0);
+    expect(started.raw.completedPaths).toBe(0);
+    expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds);
+
+    // The consumed press must not trace on its release either.
+    fireScenePointer(started, "pointerup", next.x, next.y);
+    expect(started.raw.currentPair.progress.currentPoint).toBe(0);
+
+    // The next real press traces normally.
+    fireScenePointer(started, "pointerdown", next.x, next.y);
+    expect(started.raw.currentPair.progress.currentPoint).toBe(1);
+  });
+
+  it("animal-trace: (e) only an advancing trace closes the autoplay gate", () => {
+    const started = startScene(AnimalTraceScene, "voiced");
+    const points = started.raw.currentPair.pathPoints as Array<{ x: number; y: number }>;
+
+    // A press that misses the next ring is not an answer and keeps the gate open.
+    fireScenePointer(started, "pointerdown", points[0].x, points[0].y);
+    expect(started.raw.currentPair.progress.currentPoint).toBe(0);
+
+    fireScenePointer(started, "pointerdown", points[1].x, points[1].y);
+    expect(started.raw.currentPair.progress.currentPoint).toBe(1);
+
+    flipVoiceAvailability("unavailable");
+    expect(handGlides(started)).toEqual([]);
+
+    // The glyph demonstrates only the remaining tail, never the full path.
+    const expected = remainingTracePoints(started);
+    expect(started.raw.getWatchMeDemoPath()).toEqual(expected);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected[0]]);
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+  });
 });
 
 describe("Watch Me demo coverage guard", () => {
@@ -423,20 +633,27 @@ describe("Watch Me demo coverage guard", () => {
     for (const id of WATCH_ME_DEMO_GAME_IDS) {
       expect(registryIds.has(id)).toBe(true);
     }
-    // The behavioural tables above must cover exactly the exported set.
+    // The behavioural tables above cover the exported set exactly, plus the
+    // wave-two drag/trace scenes wired in Phase 2 (the exported guard set
+    // itself flips only in Phase 6).
     const behaviouralIds = [
       ...CHOICE_CASES.map((choiceCase) => choiceCase.id),
       "shadow-match",
       "big-small",
+      "shape-sorter",
+      "animal-trace",
     ] as GameId[];
-    expect(new Set(behaviouralIds)).toEqual(new Set(WATCH_ME_DEMO_GAME_IDS));
+    expect(new Set(behaviouralIds)).toEqual(
+      new Set([...WATCH_ME_DEMO_GAME_IDS, "shape-sorter", "animal-trace"]),
+    );
+    expect(registryIds.has("shape-sorter")).toBe(true);
+    expect(registryIds.has("animal-trace")).toBe(true);
   });
 
   it.each([
     ["decode-it", DecodeItScene],
     ["number-order", NumberOrderScene],
     ["memory-match", MemoryMatchScene],
-    ["shape-sorter", ShapeSorterScene],
   ] as const)("out-of-scope %s attaches no glyph and never autoplays, even silent", (_id, ctor) => {
     const started = startScene(ctor, "silent");
     expect(handTextureImages(started)).toEqual([]);

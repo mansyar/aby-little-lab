@@ -83,6 +83,11 @@ beforeEach(() => {
       unlock: vi.fn(),
     },
   });
+  // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+  // silent autoplay consumes the taps under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
   localStorage.clear();
   vi.clearAllMocks();
 });
@@ -583,7 +588,14 @@ describe("AnimalTraceScene path tracing", () => {
   });
 
   it("uses a reduced-motion hop (no arc, shorter duration) when requested", () => {
-    vi.stubGlobal("window", { matchMedia: vi.fn(() => ({ matches: true })) });
+    // Keep the settled voice from beforeEach: replacing `window` wholesale
+    // would otherwise read as voice-unavailable and start silent autoplay.
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn(() => ({ matches: true })),
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
+    });
 
     const scene = new AnimalTraceScene(mulberry32(1234));
     scene.create();
@@ -638,7 +650,14 @@ describe("AnimalTraceScene path tracing", () => {
   });
 
   it("uses a gentler reduced-motion food wiggle", () => {
-    vi.stubGlobal("window", { matchMedia: vi.fn(() => ({ matches: true })) });
+    // Keep the settled voice from beforeEach: replacing `window` wholesale
+    // would otherwise read as voice-unavailable and start silent autoplay.
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn(() => ({ matches: true })),
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
+    });
 
     const scene = new AnimalTraceScene(mulberry32(1234));
     scene.create();
@@ -675,7 +694,14 @@ describe("AnimalTraceScene path tracing", () => {
   });
 
   it("uses a reduced-motion progress dot pop", () => {
-    vi.stubGlobal("window", { matchMedia: vi.fn(() => ({ matches: true })) });
+    // Keep the settled voice from beforeEach: replacing `window` wholesale
+    // would otherwise read as voice-unavailable and start silent autoplay.
+    vi.stubGlobal("window", {
+      matchMedia: vi.fn(() => ({ matches: true })),
+      speechSynthesis: {
+        getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+      },
+    });
 
     const scene = new AnimalTraceScene(mulberry32(1234));
     scene.create();

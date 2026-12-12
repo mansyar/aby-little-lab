@@ -76,6 +76,11 @@ describe("AnimalTraceScene session state", () => {
 
   beforeEach(() => {
     matchMediaMock = stubMatchMedia(false);
+    // Watch Me (RM-24): a settled voice keeps these flows voiced, so no
+    // silent autoplay consumes the taps under test.
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+    });
     localStorage.clear();
     mockParentLockInstances.length = 0;
     for (const fn of Object.values(mockAudio)) {

@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { WatchMeDemo, type WatchMeDemoPoint } from "../components/WatchMeDemo";
 import {
   type AnimalFoodPair,
   createPathProgress,
@@ -20,6 +21,9 @@ import { isReducedMotion, motionDuration, motionScale } from "../utils/motion";
 import { sceneEntrance } from "../utils/sceneTransitions";
 import { getAdaptiveBandShift } from "../utils/storage";
 import { GameSceneBase } from "./GameSceneBase";
+
+/** Inset (px) of the watch-again glyph centre from the top-right corner. */
+const WATCH_AGAIN_GLYPH_INSET = 64;
 
 /** X position for the animal sprite (left side). */
 const ANIMAL_X = 200;
@@ -96,6 +100,22 @@ interface PairState {
 }
 
 /**
+ * The waypoints of a pair still to be visited, in trace order — the tail
+ * after the last reached point. Pure read over pair state; `null` once the
+ * pair is complete (or nothing remains), so callers demo no target then.
+ */
+function remainingTracePath(pair: {
+  pathPoints: Array<{ x: number; y: number }>;
+  progress: PathProgress;
+  complete: boolean;
+}): readonly WatchMeDemoPoint[] | null {
+  if (pair.complete) return null;
+  const remaining = pair.pathPoints.slice(pair.progress.currentPoint + 1);
+  if (remaining.length === 0) return null;
+  return remaining.map((point) => ({ x: point.x, y: point.y }));
+}
+
+/**
  * Animal Trace scene — trace a dotted path from an animal to its food.
  *
  * Toddler traces a dotted curve from animal sprite to food sprite using
@@ -116,6 +136,8 @@ export class AnimalTraceScene extends GameSceneBase {
   private pointerDownAt?: { x: number; y: number };
   private ringRadius = NEXT_RING_RADIUS;
   private pathPulseTween?: { stop(): void };
+  /** The scene's Watch Me demo for this entry; replaced on every new entry. */
+  private watchMeDemo: WatchMeDemo | null = null;
 
   constructor(rng: Rng = Math.random) {
     super("AnimalTrace", rng);
@@ -139,12 +161,25 @@ export class AnimalTraceScene extends GameSceneBase {
     this.ringRadius = NEXT_RING_RADIUS;
     this.pathPulseTween = undefined;
 
+    // A relaunched session builds a fresh demo with a fresh autoplay gate;
+    // clear any predecessor that never saw this entry's shutdown.
+    this.watchMeDemo?.destroy();
+    this.watchMeDemo = null;
+
     this.pathPointsCount = waypointsFor(getAdaptiveBandShift("animal-trace"));
     this.pairs = selectThreePairs(this.rng);
     this.createProgressDots(3);
-    this.renderPair(0);
 
+    // The scene input handlers register before the first pair renders (and
+    // so before any demo play registers its own tap listener): a tap that
+    // starts a demo must be consumed here first, never traced.
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (this.watchMeDemo?.tryConsumeTap()) {
+        // The consumed press must not trace on its move or release either.
+        this.isPointerDown = false;
+        this.pointerDownAt = undefined;
+        return;
+      }
       this.isPointerDown = true;
       this.pointerDownAt = { x: pointer.x, y: pointer.y };
       this.checkProximity(pointer.x, pointer.y);
@@ -170,11 +205,16 @@ export class AnimalTraceScene extends GameSceneBase {
       }
     });
 
+    this.renderPair(0);
+
     this.registerShutdownCleanup();
   }
 
   /** Renders the pair at the given index: animal, food, dotted path, and curve. */
   private renderPair(index: number): void {
+    // A demo still playing belongs to the pair being torn down; stop it so
+    // its hand never points at waypoints that are about to be destroyed.
+    this.watchMeDemo?.stop();
     if (this.currentPair) {
       this.currentPair.animalSprite.destroy();
       this.currentPair.foodSprite.destroy();
@@ -212,6 +252,65 @@ export class AnimalTraceScene extends GameSceneBase {
     };
 
     this.startRingPulse();
+
+    // Silent first-pair autoplay of the remaining trace. Arming is a no-op
+    // once the gate has fired or the first answer has been given, so
+    // re-arming per pair cannot re-open the autoplay.
+    const demo = this.ensureWatchMeDemo();
+    demo.armSilentAutoplay({
+      getWatchMeDemoPoint: () => this.watchMeDemoTargetPoint(),
+      getWatchMeDemoPath: () => this.getWatchMeDemoPath(),
+    });
+    demo.checkSilentAutoplay();
+  }
+
+  /**
+   * Creates the scene's Watch Me demo (and its watch-again glyph) on first
+   * use and returns it. The demo destroys itself on shutdown; the
+   * entry-scoped handler here additionally drops the reference so the next
+   * entry starts with a fresh autoplay gate.
+   */
+  private ensureWatchMeDemo(): WatchMeDemo {
+    if (this.watchMeDemo) return this.watchMeDemo;
+    const demo = new WatchMeDemo(this);
+    this.watchMeDemo = demo;
+    this.events.once("shutdown", () => {
+      if (this.watchMeDemo === demo) this.watchMeDemo = null;
+      demo.destroy();
+    });
+    demo.attachWatchAgainGlyph({
+      x: this.cameras.main.width - WATCH_AGAIN_GLYPH_INSET,
+      y: WATCH_AGAIN_GLYPH_INSET,
+      getTarget: () => this.watchMeDemoTargetPoint(),
+      getPath: () => this.getWatchMeDemoPath(),
+      isRoundTransitioning: () => this.watchMeDemoIsTransitioning(),
+    });
+    return demo;
+  }
+
+  /** Whether the current pair is complete, during which the demo has no valid target. */
+  private watchMeDemoIsTransitioning(): boolean {
+    return this.currentPair?.complete === true;
+  }
+
+  /**
+   * The next remaining waypoint of the current pair, or `null` while the
+   * pair is complete. Pure read over live pair state.
+   */
+  private watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    return this.getWatchMeDemoPath()?.[0] ?? null;
+  }
+
+  /**
+   * The live remaining trace for the demo: the current pair's waypoints
+   * still to be visited, in trace order (the same tail the e2e bridge
+   * publishes). Returns `null` when no pair is being traced or the pair is
+   * complete, so the demo stops quietly at the transition.
+   */
+  getWatchMeDemoPath(): readonly WatchMeDemoPoint[] | null {
+    const current = this.currentPair;
+    if (!current) return null;
+    return remainingTracePath(current);
   }
 
   /**
@@ -316,6 +415,9 @@ export class AnimalTraceScene extends GameSceneBase {
     );
     if (advanced === this.currentPair.progress) return;
 
+    // Only a proximity hit that actually advances the trace is an answer;
+    // a miss (or a consumed demo tap, which never reaches here) is not.
+    this.watchMeDemo?.notifyFirstAnswerGiven();
     this.currentPair.progress = advanced;
     const pos = this.currentPair.pathPoints[this.currentPair.progress.currentPoint];
     this.hopAnimalTo(pos);
