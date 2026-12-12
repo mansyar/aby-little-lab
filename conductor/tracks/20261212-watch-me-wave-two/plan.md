@@ -1,6 +1,6 @@
 # Extend watch-me demos and captions to all games — Implementation Plan
 
-> **Branch:** `feat/20261212-watch-me-wave-two`
+> **Branch:** `t3/4f9d789d`
 > **Base:** `master` @ `b5c3239c7eecb2f4de6420b14f3db92a40cddd93`
 >
 > Phase states are `pending`, `in_progress`, `verified`, `failed`, or `blocked`.
