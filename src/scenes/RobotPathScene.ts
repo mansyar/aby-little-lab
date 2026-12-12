@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import type { WatchMeDemoPoint } from "../components/WatchMeDemo";
 import type { E2ERobotPathState } from "../game/e2eBridge";
 import type { Rng } from "../game/random";
 import { preloadRobotPathArt } from "../game/robotPathArt";
@@ -127,6 +128,39 @@ export class RobotPathScene extends ChoiceRoundScene {
     return false;
   }
 
+  /** Opts Robot Path into the Watch Me demo; the shared lifecycle does the rest. */
+  protected override watchMeDemoEnabled(): boolean {
+    return true;
+  }
+
+  /** A run in flight is a transition: the walking robot has no demo target. */
+  protected override watchMeDemoIsTransitioning(): boolean {
+    return this.inputLocked || this.running;
+  }
+
+  /**
+   * The next gesture the solution asks for: the palette arrow for the next
+   * solution step while the placed commands are a prefix of it, Go once the
+   * strip matches it whole, and `null` when the strip has diverged — pointing
+   * at a corrective arrow there would tap for the child.
+   */
+  protected override watchMeDemoTargetPoint(): WatchMeDemoPoint | null {
+    if (this.watchMeDemoIsTransitioning()) return null;
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+
+    const { solution } = round;
+    if (this.commands.length > solution.length) return null;
+    for (let i = 0; i < this.commands.length; i++) {
+      if (this.commands[i] !== solution[i]) return null;
+    }
+    if (this.commands.length === solution.length) {
+      return { x: goPoint.x, y: goPoint.y };
+    }
+    const next = solution[this.commands.length];
+    return next ? palettePoint(next) : null;
+  }
+
   /** Draws the board for the current round and resets the program. */
   protected buildRoundContent(): void {
     const round = this.rounds[this.roundIndex];
@@ -206,9 +240,13 @@ export class RobotPathScene extends ChoiceRoundScene {
 
   /** Taps a palette arrow: append it, or nudge when the board refuses it. */
   protected place(direction: Direction): void {
+    // A tap landing while a demo plays is the demo's tap, never an answer;
+    // the first real tap closes the silent-autoplay gate.
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || this.running) return;
     const round = this.rounds[this.roundIndex];
     if (!round) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     if (!canPlace(round, this.commands, direction)) {
       this.nudge(this.paletteRects.get(direction), this.paletteArrows.get(direction));
@@ -222,8 +260,10 @@ export class RobotPathScene extends ChoiceRoundScene {
 
   /** Taps a filled slot: drop it and everything after it (spec FR-5). */
   protected removeAt(index: number): void {
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || this.running) return;
     if (index >= this.commands.length) return;
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     this.commands = removeFrom(this.commands, index);
     this.redrawStrip();
@@ -236,6 +276,7 @@ export class RobotPathScene extends ChoiceRoundScene {
    * time, highlighting the command it is executing.
    */
   protected run(): void {
+    if (this.watchMeDemo?.tryConsumeTap()) return;
     if (this.inputLocked || this.running) return;
     const round = this.rounds[this.roundIndex];
     if (!round) return;
@@ -245,6 +286,7 @@ export class RobotPathScene extends ChoiceRoundScene {
       this.nudge(this.slotRects[0], this.slotArrows[0] ?? undefined);
       return;
     }
+    this.watchMeDemo?.notifyFirstAnswerGiven();
 
     // The run gates the strip through its own flag, not the base's input lock:
     // `resolveWholeRound` refuses to fire while `inputLocked` is set, and this
