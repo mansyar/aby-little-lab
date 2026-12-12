@@ -2,16 +2,14 @@
   "id": "20261212-release-v1-29-0",
   "title": "Release v1.29.0",
   "type": "chore",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "high",
   "depends_on": [
     "20261211-thinking-hub-overlap-fix",
     "20261212-hub-card-tap-through-fixes"
   ],
   "created_at": "2026-12-12T15:17:08+11:00",
-  "review_verdict": "PASS",
-  "review_rounds": 1,
-  "updated_at": "2026-12-12T16:09:42+11:00",
+  "updated_at": "2026-12-12T16:10:47+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "t3/implement-release-v1-29-0",
@@ -24,13 +22,13 @@
     "tasks_done": 15
   },
   "last_checkpoint": "1308fcb530b98d6c6b67f43ae2c8b6dbd9eb5685",
-  "review_verdict": null,
-  "review_rounds": 0,
-  "doc_sync": "pending",
-  "pr_url": null,
+  "review_verdict": "PASS",
+  "review_rounds": 1,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/129",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-12T16:10:47+11:00",
+  "archive_path": "conductor/archive/20261212-release-v1-29-0"
 }

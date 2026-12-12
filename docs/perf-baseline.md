@@ -72,8 +72,8 @@ release proceeds on the passing gate; the continuing watch is filed as RM-42
 in `conductor/roadmap.md` (Phase 4 cross-check, 2026-12-12).
 
 Raw evidence:
-`conductor/tracks/20261212-release-v1-29-0/verification/first-tap-headed.json`,
-`conductor/tracks/20261212-release-v1-29-0/verification/first-tap-headed.stdout.log`,
+`conductor/archive/20261212-release-v1-29-0/verification/first-tap-headed.json`,
+`conductor/archive/20261212-release-v1-29-0/verification/first-tap-headed.stdout.log`,
 `first-tap-headed-attempt1.json` / `.stdout.log` beside them, and
 `pnpm-verify.log` for the full gate. Evidence paths are given in code form;
 clickable archived evidence links are finalized after archival/ship. This is
