@@ -146,6 +146,7 @@ export class ShadowMatchScene extends GameSceneBase {
 
   /** Initializes a new round: generates pairs, shuffles positions, renders shadows and objects. */
   private initRound(shift: BandShift = 0): void {
+    this.refreshCaptionFallback();
     this.round = generateRound(shift, this.rng);
     this.shadowSlots = [];
     this.objectData = [];

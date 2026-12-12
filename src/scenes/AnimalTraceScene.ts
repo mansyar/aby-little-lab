@@ -215,6 +215,7 @@ export class AnimalTraceScene extends GameSceneBase {
     // A demo still playing belongs to the pair being torn down; stop it so
     // its hand never points at waypoints that are about to be destroyed.
     this.watchMeDemo?.stop();
+    this.refreshCaptionFallback();
     if (this.currentPair) {
       this.currentPair.animalSprite.destroy();
       this.currentPair.foodSprite.destroy();

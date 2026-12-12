@@ -18,7 +18,7 @@ import { attachPressFeedback } from "../utils/pressFeedback";
 import { sceneEntrance } from "../utils/sceneTransitions";
 import { speakWord } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
-import { GameSceneBase } from "./GameSceneBase";
+import { GameSceneBase, type CaptionGuidance } from "./GameSceneBase";
 
 /** Number of words per playthrough. */
 const WORD_COUNT = 3;
@@ -34,6 +34,9 @@ const PICTURE_Y_OFFSET = -240;
 
 /** Y offset of the slot row from screen center. */
 const SLOT_Y_OFFSET = 40;
+
+/** Y offset of the caption line below the prompt picture. */
+const CAPTION_Y_OFFSET = -84;
 
 /** Side length of each empty word slot (px). */
 const SLOT_SIZE = 120;
@@ -152,6 +155,8 @@ export class WordBuilderScene extends GameSceneBase {
    */
   private renderRound(): void {
     this.clearRound();
+    // Caption decision first, before the word is spoken.
+    this.refreshCaptionFallback();
 
     const word = this.words[this.wordIndex];
     speakWord(word.word, getSettings().sfxEnabled);
@@ -267,8 +272,20 @@ export class WordBuilderScene extends GameSceneBase {
     return { x: tile.x, y: tile.y };
   }
 
+  /** Caption fallback: the spoken word, written below the picture. */
+  protected override captionGuidance(): CaptionGuidance | null {
+    const word = this.words[this.wordIndex];
+    if (!word) return null;
+    return {
+      text: word.word,
+      x: this.cameras.main.centerX,
+      y: this.cameras.main.centerY + CAPTION_Y_OFFSET,
+    };
+  }
+
   /** Destroys all objects of the current round and resets per-round state. */
   private clearRound(): void {
+    this.clearCaptionFallback();
     // A demo still playing belongs to the round being torn down; stop it so
     // its hand never points at tiles that are about to be destroyed.
     this.watchMeDemo?.stop();

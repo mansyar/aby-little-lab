@@ -195,6 +195,7 @@ export class MusicalMemoryScene extends GameSceneBase {
     // Any demo belongs to the input phase being torn down (round start,
     // replay, or a wrong-tap re-listen); stop it before playback locks input.
     this.watchMeDemo?.stop();
+    this.refreshCaptionFallback();
     this.inputLocked = true;
     this.sequencePlayId++;
     const id = this.sequencePlayId;

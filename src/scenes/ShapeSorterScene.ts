@@ -142,6 +142,7 @@ export class ShapeSorterScene extends GameSceneBase {
     // A demo still playing belongs to the round being torn down; stop it so
     // its hand never points at shapes that are about to be destroyed.
     this.watchMeDemo?.stop();
+    this.refreshCaptionFallback();
     const roundShapes = this.playthrough[this.roundIndex];
     this.selectedShapes = roundShapes;
     this.slotOrder = shuffle(roundShapes, this.rng);

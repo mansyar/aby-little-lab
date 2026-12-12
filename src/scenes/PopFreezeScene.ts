@@ -134,6 +134,7 @@ export class PopFreezeScene extends GameSceneBase {
     // A demo still playing belongs to the round being torn down; stop it so
     // its hand never points at bubbles that are about to be replaced.
     this.watchMeDemo?.stop();
+    this.refreshCaptionFallback();
     this.roundState = createRoundState();
     this.roundComplete = false;
     this.bubbles = [];

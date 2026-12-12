@@ -143,6 +143,7 @@ export class MemoryMatchScene extends GameSceneBase {
    */
   private renderRound(): void {
     this.clearRound();
+    this.refreshCaptionFallback();
 
     const round = this.rounds[this.roundIndex];
     const size = CARD_SIZE[round.band];

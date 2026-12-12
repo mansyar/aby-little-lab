@@ -156,6 +156,7 @@ export class BigSmallScene extends GameSceneBase {
 
   /** Initializes a new round: generates toys and boxes, renders them on screen. */
   private initRound(): void {
+    this.refreshCaptionFallback();
     this.round = generateRound(this.factors, this.rng);
     this.boxSlots = [];
     this.toyData = [];
