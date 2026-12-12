@@ -142,9 +142,11 @@ export function createGroupChips(grid: HubGrid): void {
     zone.on("pointerdown", () => {
       chipPressed = true;
     });
-    zone.on("pointerout", () => {
-      chipPressed = false;
-    });
+    for (const event of ["pointerout", "pointercancel"] as const) {
+      zone.on(event, () => {
+        chipPressed = false;
+      });
+    }
     zone.on("pointerup", () => {
       if (!chipPressed) return;
       chipPressed = false;

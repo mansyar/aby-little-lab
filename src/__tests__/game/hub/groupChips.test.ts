@@ -204,6 +204,22 @@ describe("groupChips — the row", () => {
     expect(grid.selection).toBe("all");
   });
 
+  it("ignores a release after the press is cancelled", () => {
+    const onSelectGroup = vi.fn();
+    const { deps } = makeDeps({ onSelectGroup });
+    const grid = new HubGrid(deps);
+    grid.classifyViewport();
+    grid.buildWideGrid();
+
+    const numbers = chipZones()[2] as MockObject;
+    numbers.handlers.pointerdown?.();
+    numbers.handlers.pointercancel?.();
+    numbers.handlers.pointerup?.();
+
+    expect(onSelectGroup).not.toHaveBeenCalled();
+    expect(grid.selection).toBe("all");
+  });
+
   it("releases every chip object on shutdown, and forgets them", () => {
     const { deps } = makeDeps();
     const grid = new HubGrid(deps);
