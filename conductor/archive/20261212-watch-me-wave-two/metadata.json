@@ -2,11 +2,11 @@
   "id": "20261212-watch-me-wave-two",
   "title": "Extend watch-me demos and captions to all games",
   "type": "feature",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-12T18:36:59+11:00",
-  "updated_at": "2026-12-12T18:41:41+11:00",
+  "updated_at": "2026-12-12T20:14:00+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "t3/4f9d789d",
@@ -14,18 +14,18 @@
   "base_sha": "b5c3239c7eecb2f4de6420b14f3db92a40cddd93",
   "progress": {
     "phases_total": 6,
-    "phases_verified": 0,
+    "phases_verified": 6,
     "tasks_total": 14,
-    "tasks_done": 0
+    "tasks_done": 14
   },
   "last_checkpoint": null,
-  "review_verdict": null,
-  "review_rounds": 0,
-  "doc_sync": "pending",
-  "pr_url": null,
+  "review_verdict": "PASS-WITH-NOTES",
+  "review_rounds": 1,
+  "doc_sync": "done",
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/130",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-12T20:14:00+11:00",
+  "archive_path": "conductor/archive/20261212-watch-me-wave-two"
 }
