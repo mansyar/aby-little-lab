@@ -306,9 +306,7 @@ function expectedNumberPath(started: StartedScene): Array<{ x: number; y: number
   const scene = started.raw;
   const round = scene.rounds[scene.roundIndex] as { solution: number[] };
   const placed = scene.board.placedIds() as Array<string | null>;
-  const slotIndex = round.solution.findIndex(
-    (numeral, index) => placed[index] !== String(numeral),
-  );
+  const slotIndex = round.solution.findIndex((numeral, index) => placed[index] !== String(numeral));
   const card = scene.cards.find(
     (candidate: { numeral: number }) => candidate.numeral === round.solution[slotIndex],
   ) as { container: { x: number; y: number } };
