@@ -7,6 +7,7 @@ import {
   returnToHub,
   robotPathState,
   roundIndex,
+  seedVoicedEngine,
   waitForRobotPathRound,
 } from "../fixtures/game";
 
@@ -26,6 +27,7 @@ test("Robot Path programs, repairs a stopped run and solves three rounds", async
   test.setTimeout(240_000);
 
   const errors = collectErrors(page);
+  await seedVoicedEngine(page);
   await openHub(page);
   await launchGame(page, 22, "RobotPath");
   expect(await roundIndex(page)).toBe(0);

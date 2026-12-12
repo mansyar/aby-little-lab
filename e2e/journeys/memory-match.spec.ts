@@ -5,6 +5,7 @@ import {
   launchGame,
   openHub,
   roundIndex,
+  seedVoicedEngine,
   tapTarget,
   waitForPlayableRound,
   waitForRoundIndex,
@@ -21,6 +22,7 @@ test("Memory Match clears three rounds of pairs", async ({ page }) => {
   test.setTimeout(120_000);
 
   const errors = collectErrors(page);
+  await seedVoicedEngine(page);
   await openHub(page);
   await launchGame(page, 17, "MemoryMatch");
   expect(await roundIndex(page)).toBe(0);

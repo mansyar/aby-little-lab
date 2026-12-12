@@ -5,6 +5,7 @@ import {
   openHub,
   roundGeometry,
   roundIndex,
+  seedVoicedEngine,
   tapTarget,
   waitForPlayableRound,
   waitForRoundIndex,
@@ -24,6 +25,7 @@ test("Shape Sorter completes a round by tapping alone", async ({ page }) => {
   test.setTimeout(180_000);
 
   const errors = collectErrors(page);
+  await seedVoicedEngine(page);
   await openHub(page);
   await launchGame(page, 0, "ShapeSorter");
   expect(await roundIndex(page)).toBe(0);
@@ -60,6 +62,7 @@ test("Animal Trace completes its paths by tapping the next ring alone", async ({
   test.setTimeout(180_000);
 
   const errors = collectErrors(page);
+  await seedVoicedEngine(page);
   await openHub(page);
   await launchGame(page, 1, "AnimalTrace");
   expect(await roundIndex(page)).toBe(0);

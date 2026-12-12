@@ -6,6 +6,7 @@ import {
   openHub,
   repeatMachineState,
   roundIndex,
+  seedVoicedEngine,
   waitForRepeatMachineRound,
   waitForScene,
 } from "../fixtures/game";
@@ -29,6 +30,7 @@ test("Repeat Machine authors a replay, retries a wrong count and saves the sessi
   test.setTimeout(240_000);
 
   const errors = collectErrors(page);
+  await seedVoicedEngine(page);
   await openHub(page);
   await launchGame(page, 24, "RepeatMachine");
   expect(await roundIndex(page)).toBe(0);

@@ -7,6 +7,7 @@ import {
   openHub,
   roundGeometry,
   roundIndex,
+  seedVoicedEngine,
   waitForCoPlayPrompt,
   waitForPlayableRound,
   waitForRoundIndex,
@@ -29,6 +30,7 @@ test("Story Order sequences three rounds of panels", async ({ page }) => {
   test.setTimeout(180_000);
 
   const errors = collectErrors(page);
+  await seedVoicedEngine(page);
   await openHub(page);
   await launchGame(page, 21, "StoryOrder");
   expect(await roundIndex(page)).toBe(0);

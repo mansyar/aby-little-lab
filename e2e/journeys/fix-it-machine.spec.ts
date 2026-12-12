@@ -7,6 +7,7 @@ import {
   openHub,
   returnToHub,
   roundIndex,
+  seedVoicedEngine,
   waitForFixItMachineRound,
 } from "../fixtures/game";
 import { readStoredV2 } from "../fixtures/shell";
@@ -31,6 +32,7 @@ test("Fix-It Machine diagnoses a stopped run, repairs it and solves three rounds
   test.setTimeout(240_000);
 
   const errors = collectErrors(page);
+  await seedVoicedEngine(page);
   await openHub(page);
   await launchGame(page, 23, "FixItMachine");
   expect(await roundIndex(page)).toBe(0);

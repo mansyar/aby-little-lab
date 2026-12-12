@@ -6,6 +6,7 @@ import {
   openHub,
   roundGeometry,
   roundIndex,
+  seedVoicedEngine,
   waitForPlayableRound,
   waitForRoundIndex,
 } from "../fixtures/game";
@@ -22,6 +23,7 @@ test("Shape Sorter advances three rounds of drag and drop", async ({ page }) => 
   test.setTimeout(180_000);
 
   const errors = collectErrors(page);
+  await seedVoicedEngine(page);
   await openHub(page);
   await launchGame(page, 0, "ShapeSorter");
   expect(await roundIndex(page)).toBe(0);
