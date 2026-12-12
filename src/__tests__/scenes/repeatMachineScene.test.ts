@@ -247,6 +247,14 @@ function wrongCount(scene: unknown): number {
   return target === 4 ? 2 : target + 1;
 }
 
+beforeEach(() => {
+  // Watch Me (RM-24): a settled voice keeps these flows voiced, so no silent
+  // autoplay consumes the taps under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
+});
+
 describe("RepeatMachineScene shell", () => {
   beforeEach(() => {
     stubMatchMedia(false);

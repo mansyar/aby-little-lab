@@ -209,6 +209,14 @@ function solveRound(scene: unknown): void {
   runTape(scene);
 }
 
+beforeEach(() => {
+  // Watch Me (RM-24): a settled voice keeps these flows voiced, so no silent
+  // autoplay consumes the taps under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
+});
+
 describe("FixItMachineScene shell", () => {
   beforeEach(() => {
     stubMatchMedia(false);
