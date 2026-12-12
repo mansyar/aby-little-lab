@@ -12,6 +12,7 @@ import { stickerKeyForGame } from "../game/gameRegistry";
 import type { MasteryTier } from "../game/masteryTiers";
 import type { Rng } from "../game/random";
 import type { GameId } from "../types";
+import { textStyle } from "../utils/typography";
 import {
   completeGame as completeGameView,
   createBackButton as createBackButtonView,
@@ -27,6 +28,27 @@ import {
   registerShutdownCleanup as registerShutdownCleanupView,
   resolveGameContext,
 } from "./gameSceneView";
+
+/** Caption font size (px), mirroring the Feelings Faces caption. */
+const CAPTION_FONT_SIZE = "24px";
+
+/** Caption colour (--outline token), mirroring the Feelings Faces caption. */
+const CAPTION_COLOR = "#2d3748";
+
+/** Caption wrap width (px), mirroring the Feelings Faces caption. */
+const CAPTION_WRAP_WIDTH = 760;
+
+/** Written form of a round's spoken guidance, painted only while captioning. */
+export interface CaptionGuidance {
+  /** Exact text the round speaks (never invented copy). */
+  readonly text: string;
+  /** Centre x of the caption (px). */
+  readonly x: number;
+  /** Centre y of the caption (px). */
+  readonly y: number;
+  /** Wrap width (px); defaults to {@link CAPTION_WRAP_WIDTH}. */
+  readonly wrapWidth?: number;
+}
 
 /**
  * Shared scaffold for all game scenes. Holds the common state every game
@@ -46,6 +68,8 @@ export abstract class GameSceneBase extends Phaser.Scene {
   protected narrator?: RoundNarrator;
   private standaloneSpeaker?: SpeakerButton;
   protected instructionLabel?: Phaser.GameObjects.Text;
+  /** Written round guidance painted by the caption fallback, when captioning. */
+  protected captionText?: Phaser.GameObjects.Text;
   protected artCue?: ArtLoadingCue;
 
   protected readonly audioManager: AudioManager;
@@ -117,6 +141,9 @@ export abstract class GameSceneBase extends Phaser.Scene {
     this.events.once("shutdown", () => {
       this.flushPendingTaps();
     });
+    this.events.once("shutdown", () => {
+      this.clearCaptionFallback();
+    });
   }
 
   /** Folds an abandoned session's taps into the rolling adaptive window. */
@@ -138,11 +165,73 @@ export abstract class GameSceneBase extends Phaser.Scene {
     this.standaloneSpeaker = glyph;
   }
 
-  /** Creates this scene's narrator, replacing any previous one. */
+  /**
+   * Creates this scene's narrator, replacing any previous one. Unless the
+   * caller wires its own caption handling (Feelings Faces), the shared
+   * caption fallback is wired here once: voice unavailability paints the
+   * round's {@link captionGuidance} as written text, and a voiced round
+   * paints nothing.
+   */
   protected createRoundNarrator(options: RoundNarratorOptions): RoundNarrator {
     this.narrator?.destroy();
-    this.narrator = new RoundNarrator(this, options);
+    this.clearCaptionFallback();
+    const wired = options.caption
+      ? options
+      : { ...options, caption: { onChange: (captioning: boolean) => this.applyCaptionFallback(captioning) } };
+    this.narrator = new RoundNarrator(this, wired);
     return this.narrator;
+  }
+
+  /**
+   * The written form of the current round's spoken guidance, or `null` when
+   * this scene has none to paint. The default covers static-rule scenes: their
+   * rule is already always written by `createSpokenInstruction`, so painting
+   * it again would double the line. Per-round prompt scenes override this
+   * with the exact string their round speaks.
+   */
+  protected captionGuidance(): CaptionGuidance | null {
+    return null;
+  }
+
+  /** Paints (or clears) the shared caption for the current round. */
+  protected applyCaptionFallback(captioning: boolean): void {
+    this.clearCaptionFallback();
+    if (!captioning) return;
+    const guidance = this.captionGuidance();
+    if (!guidance || !guidance.text) return;
+    this.captionText = this.add
+      .text(
+        guidance.x,
+        guidance.y,
+        guidance.text,
+        textStyle({
+          fontSize: CAPTION_FONT_SIZE,
+          color: CAPTION_COLOR,
+          align: "center",
+          wordWrap: { width: guidance.wrapWidth ?? CAPTION_WRAP_WIDTH },
+        }),
+      )
+      .setOrigin(0.5);
+  }
+
+  /** Destroys the shared caption, if one is painted. */
+  protected clearCaptionFallback(): void {
+    this.captionText?.destroy();
+    this.captionText = undefined;
+  }
+
+  /**
+   * Re-reads the narrator's caption decision at a round boundary (silently,
+   * per `RoundNarrator.refreshCaptionFallback`) and paints or clears the
+   * shared caption to match, before the round speaks its guidance.
+   */
+  protected refreshCaptionFallback(): void {
+    this.narrator?.refreshCaptionFallback();
+    if (this.narrator?.isCaptioning) {
+      this.applyCaptionFallback(true);
+    } else {
+      this.clearCaptionFallback();
+    }
   }
 
   protected createBackButton(): Phaser.GameObjects.Text {

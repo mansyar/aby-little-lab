@@ -7,6 +7,7 @@ import { sceneEntrance } from "../utils/sceneTransitions";
 import { speakLetter } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
 import { ChoiceRoundScene } from "./ChoiceRoundScene";
+import type { CaptionGuidance } from "./GameSceneBase";
 
 /** Number of rounds per playthrough. */
 const ROUND_COUNT = 6;
@@ -28,6 +29,9 @@ const TARGET_Y_OFFSET = -140;
 
 /** Vertical offset of the answer cards from screen center (px). */
 const CARDS_Y_OFFSET = 180;
+
+/** Vertical offset of the caption line between target letter and cards (px). */
+const CAPTION_Y_OFFSET = 60;
 
 /**
  * Maps an uppercase letter to its preloaded SVG texture key (e.g. "A" → "letter_a").
@@ -125,6 +129,17 @@ export class AlphabetScene extends ChoiceRoundScene {
   }
 
   protected clearRoundContent(): void {}
+
+  /** Caption fallback: the spoken target letter, written between prompt and cards. */
+  protected override captionGuidance(): CaptionGuidance | null {
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+    return {
+      text: round.target,
+      x: this.cameras.main.centerX,
+      y: this.cameras.main.centerY + CAPTION_Y_OFFSET,
+    };
+  }
 
   /** A splash bursts at the tapped card on a correct answer. */
   protected onCorrect(index: number): void {

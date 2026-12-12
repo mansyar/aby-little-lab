@@ -237,6 +237,7 @@ export class StoryOrderScene extends ChoiceRoundScene {
    * round ends, so a failed destroy must not leave the rest behind.
    */
   protected override clearRound(): void {
+    this.clearCaptionFallback();
     for (const obj of this.roundObjects) {
       try {
         obj.destroy();

@@ -39,7 +39,7 @@ export interface RoundNarratorOptions {
   readonly announce?: string;
   /** Rule line drawn and owned by the narrator, rebuilt when the state flips. */
   readonly label?: RoundNarratorLabel;
-  /** Enables the caption-fallback machine; omitted by illustrated prompts. */
+  /** Enables the caption-fallback machine; scenes wire it via the base helper. */
   readonly caption?: RoundNarratorCaption;
 }
 

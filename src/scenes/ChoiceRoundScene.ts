@@ -241,6 +241,10 @@ export abstract class ChoiceRoundScene extends GameSceneBase {
     // its hand never points at cards that are about to be destroyed.
     this.watchMeDemo?.stop();
     this.clearRound();
+    // Caption decision first, before the round speaks: guidance is painted
+    // (or cleared) from the current round's data before `buildRoundContent`
+    // runs its speak call.
+    this.refreshCaptionFallback();
     this.buildRoundContent();
     const demo = this.ensureWatchMeDemo();
     if (demo) {
@@ -254,6 +258,7 @@ export abstract class ChoiceRoundScene extends GameSceneBase {
 
   /** Destroys every object tracked for the current round. */
   protected clearRound(): void {
+    this.clearCaptionFallback();
     for (const obj of this.roundDisplayObjects) {
       obj.destroy();
     }

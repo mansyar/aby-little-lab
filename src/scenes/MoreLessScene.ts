@@ -17,6 +17,7 @@ import { speakWord } from "../utils/speech";
 import { getAdaptiveBandShift, getSettings } from "../utils/storage";
 import { textureSizeFor } from "../utils/textureTiers";
 import { ChoiceRoundScene } from "./ChoiceRoundScene";
+import type { CaptionGuidance } from "./GameSceneBase";
 
 /** Number of rounds per playthrough (2 per band). */
 const ROUND_COUNT = 6;
@@ -47,6 +48,9 @@ const ITEMS_PER_ROW = 4;
 
 /** Gap between item copies inside a card (px). */
 const ITEM_GAP = 4;
+
+/** Vertical offset of the caption line between arrow and cards (px). */
+const CAPTION_Y_OFFSET = 4;
 
 /**
  * More or Less scene — a big arrow (up = MORE, down = LESS) appears with the
@@ -143,6 +147,17 @@ export class MoreLessScene extends ChoiceRoundScene {
   }
 
   protected clearRoundContent(): void {}
+
+  /** Caption fallback: the spoken comparison word, written below the arrow. */
+  protected override captionGuidance(): CaptionGuidance | null {
+    const round = this.rounds[this.roundIndex];
+    if (!round) return null;
+    return {
+      text: round.mode,
+      x: this.cameras.main.centerX,
+      y: this.cameras.main.centerY + CAPTION_Y_OFFSET,
+    };
+  }
 
   /** Creates the two group cards with their item copies. */
   private createCards(round: MoreLessRound): void {

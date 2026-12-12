@@ -178,6 +178,7 @@ export class NumberOrderScene extends ChoiceRoundScene {
    * behind (the slot row is released first, then the cards).
    */
   protected override clearRound(): void {
+    this.clearCaptionFallback();
     for (const obj of this.roundObjects) {
       try {
         obj.destroy();
