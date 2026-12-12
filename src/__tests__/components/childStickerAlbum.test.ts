@@ -403,7 +403,7 @@ describe("Hub album back label", () => {
     const scene = new MockScene();
     const profile = createDefaultProfile("p1", "cat", NOW);
     const controller = createHubAlbum({
-      scene: scene as unknown as ConstructorParameters<typeof createHubAlbum>[0]["scene"],
+      scene: scene as unknown as Parameters<typeof createHubAlbum>[0]["scene"],
       getActiveProfile: () => profile,
       onOpen: vi.fn(),
       activateGame: vi.fn(),
