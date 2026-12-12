@@ -80,5 +80,5 @@
 - **Verification:** `pnpm verify`
 - **Status:** pending
 
-- [ ] **P6.T1: Flip coverage guard to all 25 (demo + caption)** — covers: FR-4
-- [ ] **P6.T2: Integrated verification evidence** — covers: FR-5, AC-7
+- [x] **P6.T1: Flip coverage guard to all 25 (demo + caption)** - covers: FR-4
+- [x] **P6.T2: Integrated verification evidence** - covers: FR-5, AC-7

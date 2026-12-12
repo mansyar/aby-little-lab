@@ -3,8 +3,8 @@
 - Track: 20261212-watch-me-wave-two — Extend watch-me demos and captions to all games
 - Date: 2026-12-12
 - Branch: t3/4f9d789d
-- Head commit: 84a610f5 (test(watch-me): flip coverage guard to all 25 games; evidence commit follows)
-- Result: **blocked** — P6.T1 guard flip verified; the full `pnpm verify` gate fails on three out-of-scope items detailed below (no product-behaviour failure)
+- Head commit at first writing: 84a610f5 (test(watch-me): flip coverage guard to all 25 games; evidence commit follows)
+- Result: **verified (attempt 2)** — attempt 1 was blocked on three track-caused gate items (Biome formatting/lint, `WatchMeDemo.ts` module size, stale living-doc counts); all three were remediated within track scope (commits `3cfabe35`, `303647d6`) and the full `pnpm verify` gate then exited 0. No product-behaviour failure was found at any attempt.
 
 ## Commands
 
@@ -19,6 +19,9 @@
 | `node scripts/validate-textures.js` | 1 | 0 | 330 SVGs within tier budgets |
 | `node scripts/validate-pwa.js` | 1 | 0 | 16 passed, 0 failed |
 | `node scripts/validate-docs.js` | 1 | 1 | FAIL: living docs state stale suite truth (187 files / 3,970 tests) vs derived 188 / 4,094 — `README.md:55`, `docs/TDD.md:1406,1412`, `docs/perf-baseline.md` (×5). Validator instructs refreshing the documents; docs sync is outside Phase 6 touches |
+| Module-size split verification (fix 1): `pnpm test ... && pnpm typecheck && node scripts/validate-module-size.js && biome check` on both component files | 1 | 0 | Glyph controller extracted to `src/components/watchMeDemoGlyph.ts` (241 lines); `WatchMeDemo.ts` 723 → 563 lines; public surface unchanged via delegators/re-exports; `watchMeDemo.test.ts` untouched; full suite green (commit `3cfabe35`) |
+| Biome + docs remediation (primary) | 1 | 0 | `biome check --write` on `GameSceneBase.ts`/`WordBuilderScene.ts` (format + import order) plus manual optional-chain fix at `GameSceneBase.ts:204`; living-doc counts refreshed 187/3,970 → 188/4,094 at all 8 claim sites (commit `303647d6`); `validate-docs.js` then 5/5 green |
+| `pnpm verify` (full gate, attempt 2, primary-run at head `303647d6`) | 2 | 0 | **Exit 0** — check, typecheck, coverage (188/4,094; thresholds met), build, bundle, module-size, textures, PWA (16/16), docs (5/5) all green |
 
 ## Cumulative summary
 
@@ -38,7 +41,7 @@ Suite growth across the track: 187 files / 3,983 tests (Phase 1) → 3,991 (Phas
 | AC-1…AC-3, AC-6 | Gesture / trigger / glyph / reduced-motion behavioural tests | Phases 1–4 harness suites (`watchMeDemoScenes.test.ts` tables) | pass |
 | AC-4 | Caption behaviour tests (silent paints, voiced none, advance refreshes) | phase-5.md (61 tests) | pass |
 | AC-5 | Coverage guard green at 25 (spec numbering) | Phase 6 P6.T1 | pass |
-| AC-7 | `pnpm verify` green | This file: gate exit 1 on out-of-scope items below | **blocked** |
+| AC-7 | `pnpm verify` green | Attempt 1 exit 1 (three track-caused items below); after remediation commits `3cfabe35` + `303647d6`, attempt 2 exit 0 (primary-run) | pass |
 | NFR-1…NFR-3 | plan.md Phase 6 non-functional requirements (no new deps/behaviour change beyond scope; evidence complete) | Phase 6 diff confined to the exported id list + two test files + evidence | pass |
 
 **Numbering drift (flagged, not resolved):** spec.md numbers captions as FR-3 and the coverage guard as FR-4, with AC-5 verifying FR-4.
@@ -76,18 +79,22 @@ picking one mapping in the phase evidence.
   `wiredGameIds()`/`noGlyphGameIds()` implemented (did not exist at base); caption N/A made an explicit named constant; `pnpm verify` not re-run as a
   whole after the out-of-scope check failure (downstream layers run individually instead).
 
-## Blockers for the primary
+## Attempt-1 blockers and their resolution (P6.T2 attempt 2)
 
-1. Biome check (verify layer 1): format `src/components/WatchMeDemo.ts`, format `src/scenes/GameSceneBase.ts`, import order
-   `src/scenes/WordBuilderScene.ts`, optional-chain lint `GameSceneBase.ts:201` — mechanical fixes in Phase 1–5 files, outside Phase 6 touches.
-2. Module-size: `src/components/WatchMeDemo.ts` at 723 lines > 600 — needs a component split (or an explicit waiver decision); production refactor,
-   outside Phase 6 touches.
-3. Docs validator: refresh stale suite counts (187 / 3,970 → 188 / 4,094) in `README.md`, `docs/TDD.md`, `docs/perf-baseline.md` during the normal
-   post-review docs-sync step.
+1. Biome check (verify layer 1): format in `WatchMeDemo.ts`/`GameSceneBase.ts`, import order in `WordBuilderScene.ts`,
+   optional-chain lint at `GameSceneBase.ts:204` — resolved in `303647d6` (`biome check --write` on the two scene files
+   plus the manual optional-chain rewrite; `WatchMeDemo.ts` was already Biome-clean after the split in `3cfabe35`).
+2. Module-size: `WatchMeDemo.ts` 723 > 600 — resolved in `3cfabe35`: the persistent glyph unit (constants, options type,
+   attach/replay/destroy controller, defensive target resolvers) extracted verbatim to `src/components/watchMeDemoGlyph.ts`
+   (241 lines); `WatchMeDemo.ts` is now 563 lines with thin delegators and re-exports, so the public surface and every caller
+   are unchanged and `watchMeDemo.test.ts` needed no edits.
+3. Docs validator: stale suite counts refreshed 187/3,970 → 188/4,094 at all 8 claim sites (`README.md:55`,
+   `docs/TDD.md:1406,1412`, `docs/perf-baseline.md:3,719,1058,1091,1152`) in `303647d6`; `validate-docs.js` 5/5 green.
+   (This overlaps the planned post-review docs-sync counts refresh; done here because the gate requires it now.)
 
 ## Result
 
-**Blocked** — P6.T1 (guard flip) and the Phase 1–5 work are verified by the full unit suite (188 files / 4,094 tests), typecheck, coverage thresholds,
-build, bundle, textures, and PWA validators. AC-7 (`pnpm verify` green) cannot be certified: the gate exits 1 on the three out-of-scope items above
-(Biome formatting/lint in earlier-phase files, `WatchMeDemo.ts` module size, stale docs counts). No product-behaviour failure was found; no scene was
-missing demo or caption wiring.
+**Verified** — attempt 2 of P6.T2. The full `pnpm verify` gate exits 0 at head `303647d6` (primary-run): Biome check,
+typecheck (both projects), unit suite 188 files / 4,094 tests with coverage thresholds met (95.99 statements / 87.73 branches /
+95.47 functions / 97.75 lines vs 90/85/88/95), production build, bundle, module-size, textures, PWA (16/16), and docs (5/5)
+validators all green. AC-7 satisfied. No scene was missing demo or caption wiring.
