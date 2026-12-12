@@ -11,18 +11,18 @@
 **Covers:** FR-1, FR-2
 **Touches:** `package.json`, `docs/release-notes-v1.29.0.md`, `README.md`
 **Verification:** `node scripts/validate-docs.js && pnpm check && pnpm typecheck`
-**Status:** pending
+**Status:** verified
 
 ### P1.T1 Bump package version to 1.29.0
-- [ ] Set `package.json` version from `1.28.0` to `1.29.0`; change no other field.
+- [x] Set `package.json` version from `1.28.0` to `1.29.0`; change no other field.
 - Subtasks:
-  - [ ] Confirm the Vite `define` version source reads `package.json` so the built shell embeds `1.29.0` with no second edit.
+  - [x] Confirm the Vite `define` version source reads `package.json` so the built shell embeds `1.29.0` with no second edit.
 
 ### P1.T2 Draft DRAFT release notes from the merged-PR inventory
-- [ ] Create `docs/release-notes-v1.29.0.md` mirroring the `v1.28.0` structure (Status/Tag/Base header showing `DRAFT`, lede, Installation, Release Verification placeholder, Known Issues, no-migration statement, device-smoke `SKIPPED — accepted gap`).
-- [ ] Inventory merged PRs since the `v1.28.0` tag from git merge history (301 commits; PRs in the #113–#128 era) and write one parent-facing section per PR in merge order; retain the inventory as phase evidence.
+- [x] Create `docs/release-notes-v1.29.0.md` mirroring the `v1.28.0` structure (Status/Tag/Base header showing `DRAFT`, lede, Installation, Release Verification placeholder, Known Issues, no-migration statement, device-smoke `SKIPPED — accepted gap`).
+- [x] Inventory merged PRs since the `v1.28.0` tag from git merge history (301 commits; PRs in the #113–#128 era) and write one parent-facing section per PR in merge order; retain the inventory as phase evidence.
 - Subtasks:
-  - [ ] Cross-check the inventory against archived track metadata so no merged track PR is missed or double-counted.
+  - [x] Cross-check the inventory against archived track metadata so no merged track PR is missed or double-counted.
 
 ## Phase 2: README release documentation truth
 
