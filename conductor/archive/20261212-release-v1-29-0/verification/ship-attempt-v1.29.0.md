@@ -56,3 +56,24 @@ failure; release notes remain DRAFT; no retag** (runbook rollback rule).
   re-run the Deploy job on this same tag run (`gh run rerun --job …`),
   verify live root/shell/`sw.js`/manifest against the candidate, then land
   the FINAL flip (notes status, README cell, delta, status row).
+
+## Resolution (2026-12-12, later same day)
+
+- Root cause: the domain move to `ansyar.dev` left the
+  `COOLIFY_DEPLOY_WEBHOOK` secret pointing at the old-domain vhost, whose
+  TLS termination now fails with the same internal-error alert. The new
+  subdomain `aby-little-lab.ansyar.dev` already served v1.28.0
+  (`index-Cji5xcTD.js`); only the webhook host was stale.
+- The user updated the `COOLIFY_DEPLOY_WEBHOOK` secret to the new-domain
+  webhook URL. A deploy-job-only rerun (attempt 4) passed in 6 s; tag run
+  48943777689 concluded fully green.
+- Live verification at `https://aby-little-lab.ansyar.dev/`: the candidate
+  shell `index-sLckoyDZ.js` was live within ~1 minute of the webhook (one
+  transient root 502 during the container swap, then HTTP 200 on three
+  consecutive checks); embedded version `1.29.0`; `sw.js` HTTP 200 naming
+  the candidate; web manifest HTTP 200.
+- FINAL flip landed on `master` in the same documentation-only commit
+  series: release notes `Status: FINAL` with the tag target recorded,
+  README v1.29.0 row/tag cell and docs-list entry finalized. Historical
+  `ansyar-world.top` URLs in past device-checklist/release-checklist
+  entries are left as period truth.
