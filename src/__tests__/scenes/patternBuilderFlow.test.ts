@@ -82,6 +82,11 @@ beforeEach(() => {
       unlock: vi.fn(),
     },
   });
+  // Watch Me (RM-24 wave two): a settled voice keeps these flows voiced, so
+  // no silent autoplay locks/consumes the first tap under test.
+  vi.stubGlobal("speechSynthesis", {
+    getVoices: () => [{ voiceURI: "test-voice", lang: "en-US", name: "Test" }],
+  });
   localStorage.clear();
   vi.clearAllMocks();
 });

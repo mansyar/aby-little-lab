@@ -13,8 +13,9 @@ import { getMockFn, mockAudio, mockSpeech } from "../helpers/sceneFlowHarness";
 
 /**
  * Watch Me demo wiring (RM-24 Phase 3) for the twelve wired scenes, plus
- * the wave-two drag/trace scenes (shape-sorter, animal-trace) whose exported
- * guard set flips in Phase 6.
+ * the wave-two drag/trace/sequence/build scenes wired in Phases 2–3
+ * (shape-sorter, animal-trace, story-order, number-order, word-builder,
+ * pattern-builder, decode-it) whose exported guard set flips in Phase 6.
  *
  * One shared harness drives every scene class: silent mode is the real
  * `sfxEnabled` setting switched off, voiced mode is sound on with a settled
@@ -108,9 +109,12 @@ import { MemoryMatchScene } from "../../scenes/MemoryMatchScene";
 import { MoreLessScene } from "../../scenes/MoreLessScene";
 import { NumberOrderScene } from "../../scenes/NumberOrderScene";
 import { OddOneOutScene } from "../../scenes/OddOneOutScene";
+import { PatternBuilderScene } from "../../scenes/PatternBuilderScene";
 import { ShadowMatchScene } from "../../scenes/ShadowMatchScene";
 import { ShapeSorterScene } from "../../scenes/ShapeSorterScene";
+import { StoryOrderScene } from "../../scenes/StoryOrderScene";
 import { TakeAwayScene } from "../../scenes/TakeAwayScene";
+import { WordBuilderScene } from "../../scenes/WordBuilderScene";
 import { WordMatchScene } from "../../scenes/WordMatchScene";
 
 /** The twelve scope ids from the Phase 3 brief. */
@@ -138,6 +142,8 @@ const CHOICE_CASES: readonly ChoiceCase[] = [
   { id: "add-it-up", ctor: AddItUpScene },
   { id: "take-away", ctor: TakeAwayScene },
   { id: "feelings-faces", ctor: FeelingsFacesScene, feelings: true },
+  { id: "pattern-builder", ctor: PatternBuilderScene },
+  { id: "decode-it", ctor: DecodeItScene },
 ];
 
 /** The watch-again glyph sits in the top-right corner (1024 wide mock). */
@@ -271,6 +277,59 @@ function remainingTracePoints(started: StartedScene): Array<{ x: number; y: numb
   return pair.pathPoints
     .slice(pair.progress.currentPoint + 1)
     .map((point) => ({ x: point.x, y: point.y }));
+}
+
+/**
+ * Story Order's expected demo path: the first slot not holding its solution
+ * panel, from that panel's current position to the slot (row at y 264).
+ */
+function expectedStoryPath(started: StartedScene): Array<{ x: number; y: number }> {
+  const scene = started.raw;
+  const round = scene.rounds[scene.roundIndex] as { solution: string[] };
+  const placed = scene.board.placedIds() as Array<string | null>;
+  const slotIndex = round.solution.findIndex((key, index) => placed[index] !== key);
+  const panel = scene.panels.find(
+    (candidate: { key: string }) => candidate.key === round.solution[slotIndex],
+  ) as { container: { x: number; y: number } };
+  const slots = scene.rowPositions(round.solution.length, 200, 40) as number[];
+  return [
+    { x: panel.container.x, y: panel.container.y },
+    { x: slots[slotIndex], y: 264 },
+  ];
+}
+
+/**
+ * Number Order's expected demo path: the first empty/wrong slot, from the
+ * card holding that numeral at its current position to the slot (row at y 520).
+ */
+function expectedNumberPath(started: StartedScene): Array<{ x: number; y: number }> {
+  const scene = started.raw;
+  const round = scene.rounds[scene.roundIndex] as { solution: number[] };
+  const placed = scene.board.placedIds() as Array<string | null>;
+  const slotIndex = round.solution.findIndex(
+    (numeral, index) => placed[index] !== String(numeral),
+  );
+  const card = scene.cards.find(
+    (candidate: { numeral: number }) => candidate.numeral === round.solution[slotIndex],
+  ) as { container: { x: number; y: number } };
+  const slots = scene.computePositions(round.solution.length, scene.scale.width) as number[];
+  return [
+    { x: card.container.x, y: card.container.y },
+    { x: slots[slotIndex], y: 520 },
+  ];
+}
+
+/** Word Builder's expected next-letter tile (index + centre) for the current fill state. */
+function expectedWordTile(started: StartedScene): {
+  tileIndex: number;
+  point: { x: number; y: number };
+} {
+  const scene = started.raw;
+  const word = scene.words[scene.wordIndex] as { word: string };
+  const expected = word.word[scene.filledSlots] as string;
+  const tileIndex = scene.tileLetterValues.indexOf(expected) as number;
+  const tile = scene.tileRects[tileIndex] as { x: number; y: number };
+  return { tileIndex, point: { x: tile.x, y: tile.y } };
 }
 
 /** Builds a scene, captures its delayed calls, and runs `create()` in the given mode. */
@@ -607,6 +666,188 @@ describe("Watch Me demo wiring — drag scenes", () => {
     driveHandTweenChain(started);
     expect(handGlides(started)).toEqual(expected);
   });
+
+  it("story-order: (a) autoplays the next-step drag path in silent mode", () => {
+    const started = startScene(StoryOrderScene, "silent");
+    const expected = expectedStoryPath(started);
+    expect(started.raw.watchMeDemoPath()).toEqual(expected);
+    expect(handGlides(started)).toEqual([expected[0]]);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(true);
+
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+  });
+
+  it("story-order: (b)+(c) voiced mode waits for the glyph, which replays the drag path", () => {
+    const started = startScene(StoryOrderScene, "voiced");
+    expect(handGlides(started)).toEqual([]);
+    const glyph = watchAgainGlyph(started);
+    expect({ x: glyph.x, y: glyph.y }).toEqual({ x: GLYPH_X, y: GLYPH_Y });
+
+    const expected = expectedStoryPath(started);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected[0]]);
+
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+  });
+
+  it("story-order: (d) a validation during playback is consumed, never counted", () => {
+    const started = startScene(StoryOrderScene, "silent");
+    const round = started.raw.rounds[started.raw.roundIndex] as { solution: string[] };
+    const correctSounds = mockAudio.playCorrect.mock.calls.length;
+    const delaysBefore = started.delays.length;
+
+    started.raw.validateStrip([...round.solution]);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+    expect(started.raw.roundIndex).toBe(0);
+    expect(started.raw.inputLocked).toBe(false);
+    expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds);
+    expect(started.delays.slice(delaysBefore).some((entry) => entry.ms === 700)).toBe(false);
+  });
+
+  it("story-order: (e) after the first answer the gate stays closed when voice settles unavailable", () => {
+    const started = startScene(StoryOrderScene, "voiced");
+    const round = started.raw.rounds[started.raw.roundIndex] as { solution: string[] };
+    const correctSounds = mockAudio.playCorrect.mock.calls.length;
+    const delaysBefore = started.delays.length;
+
+    started.raw.validateStrip([...round.solution]);
+    expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds + 1);
+    fireDelays(started, delaysBefore, 700);
+    expect(started.raw.roundIndex).toBe(1);
+
+    flipVoiceAvailability("unavailable");
+    expect(handGlides(started)).toEqual([]);
+
+    // The glyph still demonstrates the next-step drag for the new round.
+    const expected = expectedStoryPath(started);
+    expect(started.raw.watchMeDemoPath()).toEqual(expected);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected[0]]);
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+  });
+
+  it("number-order: (a) autoplays the next-step drag path in silent mode", () => {
+    const started = startScene(NumberOrderScene, "silent");
+    const expected = expectedNumberPath(started);
+    expect(started.raw.watchMeDemoPath()).toEqual(expected);
+    expect(handGlides(started)).toEqual([expected[0]]);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(true);
+
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+  });
+
+  it("number-order: (b)+(c) voiced mode waits for the glyph, which replays the drag path", () => {
+    const started = startScene(NumberOrderScene, "voiced");
+    expect(handGlides(started)).toEqual([]);
+    const glyph = watchAgainGlyph(started);
+    expect({ x: glyph.x, y: glyph.y }).toEqual({ x: GLYPH_X, y: GLYPH_Y });
+
+    const expected = expectedNumberPath(started);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected[0]]);
+
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+  });
+
+  it("number-order: (d) a validation during playback is consumed, never counted", () => {
+    const started = startScene(NumberOrderScene, "silent");
+    const round = started.raw.rounds[started.raw.roundIndex] as { solution: number[] };
+    const correctSounds = mockAudio.playCorrect.mock.calls.length;
+    const delaysBefore = started.delays.length;
+
+    started.raw.validateBoard(round.solution.map((numeral) => String(numeral)));
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+    expect(started.raw.roundIndex).toBe(0);
+    expect(started.raw.inputLocked).toBe(false);
+    expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds);
+    expect(started.delays.slice(delaysBefore).some((entry) => entry.ms === 700)).toBe(false);
+  });
+
+  it("number-order: (e) after the first answer the gate stays closed when voice settles unavailable", () => {
+    const started = startScene(NumberOrderScene, "voiced");
+    const round = started.raw.rounds[started.raw.roundIndex] as { solution: number[] };
+    const correctSounds = mockAudio.playCorrect.mock.calls.length;
+    const delaysBefore = started.delays.length;
+
+    started.raw.validateBoard(round.solution.map((numeral) => String(numeral)));
+    expect(mockAudio.playCorrect.mock.calls.length).toBe(correctSounds + 1);
+    fireDelays(started, delaysBefore, 700);
+    expect(started.raw.roundIndex).toBe(1);
+
+    flipVoiceAvailability("unavailable");
+    expect(handGlides(started)).toEqual([]);
+
+    // The glyph still demonstrates the next-step drag for the new round.
+    const expected = expectedNumberPath(started);
+    expect(started.raw.watchMeDemoPath()).toEqual(expected);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected[0]]);
+    driveHandTweenChain(started);
+    expect(handGlides(started)).toEqual(expected);
+  });
+});
+
+describe("Watch Me demo wiring — standalone scene (Word Builder)", () => {
+  it("word-builder: (a) autoplays a tap on the next-letter tile in silent mode", () => {
+    const started = startScene(WordBuilderScene, "silent");
+    const expected = expectedWordTile(started);
+    expect(started.raw.watchMeDemoTargetPoint()).toEqual(expected.point);
+    expect(handGlides(started)).toEqual([expected.point]);
+    expect(started.raw.watchMeDemo.isPlaying).toBe(true);
+  });
+
+  it("word-builder: (b)+(c) voiced mode waits for the glyph, which presses the next-letter tile", () => {
+    const started = startScene(WordBuilderScene, "voiced");
+    expect(handGlides(started)).toEqual([]);
+    const glyph = watchAgainGlyph(started);
+    expect({ x: glyph.x, y: glyph.y }).toEqual({ x: GLYPH_X, y: GLYPH_Y });
+
+    const expected = expectedWordTile(started);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected.point]);
+  });
+
+  it("word-builder: (d) a tile tap during playback is consumed, never counted", () => {
+    const started = startScene(WordBuilderScene, "silent");
+    const expected = expectedWordTile(started);
+    const tile = started.raw.tileRects[expected.tileIndex] as MockGameObject;
+    const popSounds = mockAudio.playPop.mock.calls.length;
+    const delaysBefore = started.delays.length;
+
+    fireFirstHandler(tile, "pointerdown");
+    expect(started.raw.watchMeDemo.isPlaying).toBe(false);
+    expect(started.raw.filledSlots).toBe(0);
+    expect(mockAudio.playPop.mock.calls.length).toBe(popSounds);
+    expect(started.raw.inputLocked).toBe(false);
+    expect(started.delays.slice(delaysBefore).some((entry) => entry.ms === 1200)).toBe(false);
+  });
+
+  it("word-builder: (e) after the first answer the gate stays closed when voice settles unavailable", () => {
+    const started = startScene(WordBuilderScene, "voiced");
+    const first = expectedWordTile(started);
+    const tile = started.raw.tileRects[first.tileIndex] as MockGameObject;
+    const popSounds = mockAudio.playPop.mock.calls.length;
+
+    fireFirstHandler(tile, "pointerdown");
+    expect(started.raw.filledSlots).toBe(1);
+    expect(mockAudio.playPop.mock.calls.length).toBe(popSounds + 1);
+
+    flipVoiceAvailability("unavailable");
+    expect(handGlides(started)).toEqual([]);
+
+    // The glyph still demonstrates the following letter's tile.
+    const expected = expectedWordTile(started);
+    expect(started.raw.watchMeDemoTargetPoint()).toEqual(expected.point);
+    tapGlyph(started);
+    expect(handGlides(started)).toEqual([expected.point]);
+  });
 });
 
 describe("Watch Me demo coverage guard", () => {
@@ -634,30 +875,46 @@ describe("Watch Me demo coverage guard", () => {
       expect(registryIds.has(id)).toBe(true);
     }
     // The behavioural tables above cover the exported set exactly, plus the
-    // wave-two drag/trace scenes wired in Phase 2 (the exported guard set
-    // itself flips only in Phase 6).
+    // wave-two scenes wired in Phases 2–3 (the exported guard set itself
+    // flips only in Phase 6).
     const behaviouralIds = [
       ...CHOICE_CASES.map((choiceCase) => choiceCase.id),
       "shadow-match",
       "big-small",
       "shape-sorter",
       "animal-trace",
+      "story-order",
+      "number-order",
+      "word-builder",
     ] as GameId[];
     expect(new Set(behaviouralIds)).toEqual(
-      new Set([...WATCH_ME_DEMO_GAME_IDS, "shape-sorter", "animal-trace"]),
+      new Set([
+        ...WATCH_ME_DEMO_GAME_IDS,
+        "shape-sorter",
+        "animal-trace",
+        "pattern-builder",
+        "decode-it",
+        "story-order",
+        "number-order",
+        "word-builder",
+      ]),
     );
     expect(registryIds.has("shape-sorter")).toBe(true);
     expect(registryIds.has("animal-trace")).toBe(true);
+    expect(registryIds.has("pattern-builder")).toBe(true);
+    expect(registryIds.has("decode-it")).toBe(true);
+    expect(registryIds.has("story-order")).toBe(true);
+    expect(registryIds.has("number-order")).toBe(true);
+    expect(registryIds.has("word-builder")).toBe(true);
   });
 
-  it.each([
-    ["decode-it", DecodeItScene],
-    ["number-order", NumberOrderScene],
-    ["memory-match", MemoryMatchScene],
-  ] as const)("out-of-scope %s attaches no glyph and never autoplays, even silent", (_id, ctor) => {
-    const started = startScene(ctor, "silent");
-    expect(handTextureImages(started)).toEqual([]);
-    expect(started.raw.watchMeDemo ?? null).toBeNull();
-    expect(handGlides(started)).toEqual([]);
-  });
+  it.each([["memory-match", MemoryMatchScene]] as const)(
+    "out-of-scope %s attaches no glyph and never autoplays, even silent",
+    (_id, ctor) => {
+      const started = startScene(ctor, "silent");
+      expect(handTextureImages(started)).toEqual([]);
+      expect(started.raw.watchMeDemo ?? null).toBeNull();
+      expect(handGlides(started)).toEqual([]);
+    },
+  );
 });
