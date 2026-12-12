@@ -101,17 +101,17 @@
 **Covers:** FR-8, FR-9, NFR-5
 **Touches:** `docs/release-notes-v1.29.0.md`, `conductor/tracks/20261212-release-v1-29-0/verification/**`
 **Verification:** `node scripts/validate-docs.js && pnpm check`, plus confirmation that tag `v1.29.0` is absent both locally and on the remote
-**Status:** pending
+**Status:** verified
 
 ### P5.T1 Write the issue-closure procedure
-- [ ] Record the exact closure comments (fixing PR + release evidence per issue from P4.T2) and the order: close only after the release merge lands.
+- [x] Record the exact closure comments (fixing PR + release evidence per issue from P4.T2) and the order: close only after the release merge lands.
 
 ### P5.T2 Write the authorized tag, deploy, and live-verification procedure
-- [ ] Record: separate tag authorization → fetch `master`, verify clean tree and tag absence → create the annotated tag once on the release merge commit → push → watch tag CI (`Quality Gates`, `Browser Journeys` per classification) and `Deploy to Coolify` → live checks (HTTP 200, shell hash, embedded `1.29.0`, `sw.js`, manifest).
+- [x] Record: separate tag authorization → fetch `master`, verify clean tree and tag absence → create the annotated tag once on the release merge commit → push → watch tag CI (`Quality Gates`, `Browser Journeys` per classification) and `Deploy to Coolify` → live checks (HTTP 200, shell hash, embedded `1.29.0`, `sw.js`, manifest).
 
 ### P5.T3 Write the FINAL flip and rollback procedure
-- [ ] Record the `DRAFT` → `FINAL` notes flip (docs/Conductor-only exception commit) and re-running `node scripts/validate-docs.js` after it.
-- [ ] Record rollback: before tagging, revert the release branch commits; after tagging, never move the tag — fix forward with a patch release.
+- [x] Record the `DRAFT` → `FINAL` notes flip (docs/Conductor-only exception commit) and re-running `node scripts/validate-docs.js` after it.
+- [x] Record rollback: before tagging, revert the release branch commits; after tagging, never move the tag — fix forward with a patch release.
 
 ## Post-merge execution runbook
 
