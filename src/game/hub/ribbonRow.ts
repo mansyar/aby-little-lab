@@ -14,6 +14,7 @@ import {
   RIBBON_TILE_WIDTH,
   RIBBON_TOP,
   TILE_ICON_TEXTURE_SIZE,
+  TILE_ICON_Y_OFFSET,
 } from "./hubGridConstants";
 import { TIME_UP_TILE_ALPHA } from "./timeUpDim";
 
@@ -72,11 +73,12 @@ export function buildRibbonRow(
     objects.push(tile);
 
     const iconDisplay = entry.iconDisplay ?? RIBBON_ICON_DISPLAY;
-    const icon = scene.add.image(
-      x,
-      centerY + (entry.iconOffsetY ?? RIBBON_ICON_Y_OFFSET),
-      entry.tileKey,
-    );
+    // Anchor on the ribbon's own icon offset, preserving only the per-tile
+    // delta from the wide board. Applying a board offset directly would lift
+    // overridden icons into the chip band above RIBBON_TOP (F1).
+    const iconOffsetY =
+      RIBBON_ICON_Y_OFFSET + ((entry.iconOffsetY ?? TILE_ICON_Y_OFFSET) - TILE_ICON_Y_OFFSET);
+    const icon = scene.add.image(x, centerY + iconOffsetY, entry.tileKey);
     icon.setDisplaySize(iconDisplay, iconDisplay);
     objects.push(icon);
     decorations.push(icon);

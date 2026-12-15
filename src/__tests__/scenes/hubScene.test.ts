@@ -238,6 +238,7 @@ import { deriveAlbumSlots } from "../../game/childStickerAlbum";
 import artGroupsSource from "../../game/hub/artGroups.ts?raw";
 import { wideGridOrigin, wideTileCenter } from "../../game/hub/gridLayout";
 import {
+  RIBBON_ICON_DISPLAY,
   RIBBON_LABEL_FONT_SIZE,
   RIBBON_LABEL_Y_OFFSET,
   RIBBON_TILE_HEIGHT,
@@ -251,6 +252,8 @@ import {
   startArtPrewarm,
   startPrewarm,
 } from "../../game/hub/prewarm";
+import { buildRibbonRow } from "../../game/hub/ribbonRow";
+import { TIME_UP_TILE_ALPHA, TIME_UP_TILE_SCALE } from "../../game/hub/timeUpDim";
 import { todaysPicks } from "../../game/hub/todaysPicks";
 import { pagedTilePosition } from "../../game/hubPaging";
 import { GAME_TILES } from "../../game/hubTiles";
@@ -1128,7 +1131,7 @@ describe("HubScene profile and hierarchy cohesion", () => {
     mockRecordGamePlay.mockClear();
   }
 
-  it("derives the ribbon from stored progress: icon-only tiles for the three picks", () => {
+  it("derives the ribbon from stored progress: labelled ribbon tiles for the three picks", () => {
     setReducedMotion(false);
     seedPicksProgress();
     const scene = new HubScene();
@@ -1176,6 +1179,20 @@ describe("HubScene profile and hierarchy cohesion", () => {
       expect(rect.args?.[2]).toBeGreaterThanOrEqual(44);
       expect(rect.args?.[3]).toBeGreaterThanOrEqual(44);
     }
+    // F1: an overridden game's ribbon icon stays inside the ribbon band
+    // instead of landing on the chip labels above RIBBON_TOP. Build a ribbon
+    // with a known overridden game so the check does not depend on which
+    // games the daily derivation happens to pick.
+    mockRegistry.length = 0;
+    buildRibbonRow(scene, ["alphabet-match"], () => {});
+    const overridden = GAME_TILES.find((tile) => tile.gameId === "alphabet-match");
+    const overriddenIcon = mockRegistry.find(
+      (obj) => obj.kind === "image" && obj.args?.[2] === overridden?.tileKey,
+    );
+    expect(overriddenIcon).toBeDefined();
+    const iconY = overriddenIcon?.args?.[1] as number;
+    const iconDisplay = overridden?.iconDisplay ?? RIBBON_ICON_DISPLAY;
+    expect(iconY - iconDisplay / 2).toBeGreaterThanOrEqual(RIBBON_TOP);
   });
 
   it("launches the picked game when a ribbon tile is tapped, via the tile path", async () => {
@@ -1265,7 +1282,7 @@ describe("HubScene profile and hierarchy cohesion", () => {
     scene.create();
 
     for (const tile of getNavTiles()) {
-      expect(tile.setAlpha).toHaveBeenCalledWith(0.45); // TIME_UP_TILE_ALPHA
+      expect(tile.setAlpha).toHaveBeenCalledWith(TIME_UP_TILE_ALPHA);
       expect(tile.disableInteractive).toHaveBeenCalled();
     }
 
@@ -1273,6 +1290,29 @@ describe("HubScene profile and hierarchy cohesion", () => {
       (obj) => obj.kind === "graphics" && obj.fillCircle.mock.calls.length >= 2,
     );
     expect(moons.length).toBeGreaterThan(0);
+
+    // F3: ribbon icons and labels dim with the tiles but by alpha only —
+    // applying the tile lock's scale change would destroy the icon's display
+    // size. Read the live decorations so a rebuilt/stale row cannot skew this.
+    const ribbonDecorations = (scene as unknown as { ribbonDecorations: MockObject[] })
+      .ribbonDecorations;
+    expect(ribbonDecorations.some((obj) => obj.kind === "image")).toBe(true);
+    expect(ribbonDecorations.some((obj) => obj.kind === "text")).toBe(true);
+    for (const decoration of ribbonDecorations) {
+      expect(decoration.setAlpha).toHaveBeenLastCalledWith(TIME_UP_TILE_ALPHA);
+      expect(decoration.setScale).not.toHaveBeenCalledWith(TIME_UP_TILE_SCALE);
+    }
+
+    // The parent raises the cap; the next refresh restores ribbon art to full
+    // alpha without re-scaling it.
+    setPlayTimeLimit(profileId, null);
+    (
+      scene as unknown as { playTime: { refreshPlayTimeState: () => void } }
+    ).playTime.refreshPlayTimeState();
+    for (const decoration of ribbonDecorations) {
+      expect(decoration.setAlpha).toHaveBeenLastCalledWith(1);
+      expect(decoration.setScale).not.toHaveBeenCalledWith(TIME_UP_TILE_SCALE);
+    }
   });
 
   it("keeps tiles interactive with a hint arc when time remains", () => {

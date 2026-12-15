@@ -32,9 +32,10 @@ export const TILE_SPACING = 22;
  */
 export const TILE_ROW_SPACING = 18;
 /**
- * Today's-picks ribbon row (px): a textless row of icon-only tiles reusing
- * the grid tile height — the ribbon follows the grid-tile touch-floor
- * precedent (116 logical), not the 84px chip precedent. Its top edge sits
+ * Today's-picks ribbon row (px): a row of labelled tiles reusing the grid
+ * tile height — each pick pairs its icon with a board-named text label beneath
+ * it — following the grid-tile touch-floor precedent (116 logical), not the
+ * 84px chip precedent. Its top edge sits
  * flush below the chip band (CHIP_ROW_CENTER_Y 66 + CHIP_HEIGHT 84 / 2 =
  * 108); the band's hit zones end there, so ribbon tiles stay fully tappable
  * and no chip zone swallows ribbon taps. Tiles are wider than grid tiles so
