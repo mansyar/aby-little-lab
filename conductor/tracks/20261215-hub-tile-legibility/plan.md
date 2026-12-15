@@ -55,6 +55,19 @@
   - [x] **P2.T3.2: Capture screenshot evidence for the board and ribbon at 1280x1024 and phone portrait**
   - [x] **P2.T3.3: Confirm gesture, filter, swipe, album and shelf suites pass unchanged**
 
-<!--
-Review fixes are appended by `conductor-review` as `## Phase R1: Review Fixes`.
--->
+## Phase R1: Review Fixes
+
+- **Goal:** Resolve review findings F1, F2 and F3.
+- **Depends on:** Phase 2 (verified, checkpoint `fea4402e`)
+- **Covers:** F1, F2, F3
+- **Touches:** `src/game/hub/ribbonRow.ts`, `src/game/hub/hubGridConstants.ts`, `src/__tests__/scenes/hubScene.test.ts`
+- **Verification:** `pnpm verify:quick`
+- **Status:** pending
+
+- [ ] **R1.T1: Anchor ribbon icons for overridden games** — covers: F1
+  - [ ] **R1.T1.1: Position ribbon icons relative to `RIBBON_ICON_Y_OFFSET`, preserving any per-tile delta from `TILE_ICON_Y_OFFSET`, so overridden icons stay inside the ribbon band and clear their label**
+  - [ ] **R1.T1.2: Assert in the existing ribbon test that an overridden game's ribbon icon top edge is >= `RIBBON_TOP` (108)**
+- [ ] **R1.T2: Refresh stale icon-only prose** — covers: F2
+  - [ ] **R1.T2.1: Update the `RIBBON_TOP` JSDoc and the existing ribbon test description to describe labelled ribbon tiles**
+- [ ] **R1.T3: Assert ribbon decoration dimming at scene level** — covers: F3
+  - [ ] **R1.T3.1: Extend the existing time-up test to assert ribbon icons and labels receive the dim alpha without a scale change, and restore on unlock**
