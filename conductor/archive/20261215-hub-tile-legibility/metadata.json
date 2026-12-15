@@ -2,11 +2,11 @@
   "id": "20261215-hub-tile-legibility",
   "title": "Raise hub tile icon legibility and label the picks ribbon",
   "type": "chore",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-15T18:02:08+11:00",
-  "updated_at": "2026-12-15T19:00:55+11:00",
+  "updated_at": "2026-12-15T19:03:58+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "t3/hub-tile-legibility",
@@ -22,10 +22,10 @@
   "review_verdict": "PASS",
   "review_rounds": 2,
   "doc_sync": "none",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/aby-little-lab/pull/131",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-15T19:03:58+11:00",
+  "archive_path": "conductor/archive/20261215-hub-tile-legibility"
 }

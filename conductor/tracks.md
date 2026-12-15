@@ -326,5 +326,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 - [x] **Track: Fix hub first-run card tap-through, album contrast, and blank Go button** - [20261212-hub-card-tap-through-fixes](./archive/20261212-hub-card-tap-through-fixes/index.md) - bug - medium (Archived)
 - [x] **Track: Release v1.29.0** - [20261212-release-v1-29-0](./archive/20261212-release-v1-29-0/index.md) - chore - high
 - [x] **Track: Extend watch-me demos and captions to all games** - [20261212-watch-me-wave-two](./archive/20261212-watch-me-wave-two/index.md) - feature - high
-- [~] **Track: Raise hub tile icon legibility and label the picks ribbon** - [20261215-hub-tile-legibility](./tracks/20261215-hub-tile-legibility/index.md) - chore - medium
+- [x] **Track: Raise hub tile icon legibility and label the picks ribbon** - [20261215-hub-tile-legibility](./archive/20261215-hub-tile-legibility/index.md) - chore - medium (Archived)
 
