@@ -108,7 +108,7 @@ export const GAME_REGISTRY = [
     label: "Find the Letter",
     tileKey: "tile_alphabet",
     stickerKey: "sticker_alphabet_match",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -118,7 +118,7 @@ export const GAME_REGISTRY = [
     label: "Find the Word",
     tileKey: "tile_word_match",
     stickerKey: "sticker_word_match",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -128,7 +128,7 @@ export const GAME_REGISTRY = [
     label: "Build the Word",
     tileKey: "tile_word_builder",
     stickerKey: "sticker_word_builder",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -138,7 +138,7 @@ export const GAME_REGISTRY = [
     label: "How Many?",
     tileKey: "tile_how_many",
     stickerKey: "sticker_how_many",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -148,7 +148,7 @@ export const GAME_REGISTRY = [
     label: "First Sounds",
     tileKey: "tile_first_sounds",
     stickerKey: "sticker_first_sounds",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -158,7 +158,7 @@ export const GAME_REGISTRY = [
     label: "More or Less",
     tileKey: "tile_more_less",
     stickerKey: "sticker_more_less",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -168,7 +168,7 @@ export const GAME_REGISTRY = [
     label: "Odd One Out",
     tileKey: "tile_odd_one_out",
     stickerKey: "sticker_odd_one_out",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -178,7 +178,7 @@ export const GAME_REGISTRY = [
     label: "Color Match",
     tileKey: "tile_color_match",
     stickerKey: "sticker_color_match",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -188,7 +188,7 @@ export const GAME_REGISTRY = [
     label: "Add It Up",
     tileKey: "tile_add_it_up",
     stickerKey: "sticker_add_it_up",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -198,7 +198,7 @@ export const GAME_REGISTRY = [
     label: "Take Away",
     tileKey: "tile_take_away",
     stickerKey: "sticker_take_away",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -208,7 +208,7 @@ export const GAME_REGISTRY = [
     label: "Memory Match",
     tileKey: "tile_memory_match",
     stickerKey: "sticker_memory_match",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -218,7 +218,7 @@ export const GAME_REGISTRY = [
     label: "Decode It",
     tileKey: "tile_decode_it",
     stickerKey: "sticker_decode_it",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -228,7 +228,7 @@ export const GAME_REGISTRY = [
     label: "Number Order",
     tileKey: "tile_number_order",
     stickerKey: "sticker_number_order",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {

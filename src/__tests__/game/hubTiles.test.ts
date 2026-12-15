@@ -1,6 +1,50 @@
 import { describe, expect, it } from "vitest";
+import {
+  PAGED_ICON_DISPLAY,
+  PAGED_ICON_Y_OFFSET,
+  PAGED_LABEL_FONT_SIZE,
+  PAGED_LABEL_Y_OFFSET,
+  TILE_ICON_DISPLAY,
+  TILE_ICON_Y_OFFSET,
+  TILE_LABEL_FONT_SIZE,
+  TILE_LABEL_Y_OFFSET,
+} from "../../game/hub/hubGridConstants";
 import { PAGE_SIZE, pageCount } from "../../game/hubPaging";
-import { GAME_TILES } from "../../game/hubTiles";
+import { GAME_TILES, type GameTile } from "../../game/hubTiles";
+
+/** Phaser centres Text in a roughly 1.2em line box (as in hubGrid.test.ts). */
+const LABEL_LINE_HEIGHT_RATIO = 1.2;
+/** FR-2: the icon's bottom edge must clear the label's top by at least this. */
+const ICON_LABEL_CLEARANCE = 4;
+
+interface TileLayout {
+  readonly defaultDisplay: number;
+  readonly defaultOffset: number;
+  readonly labelOffset: number;
+  readonly labelFont: number;
+}
+
+const WIDE_LAYOUT: TileLayout = {
+  defaultDisplay: TILE_ICON_DISPLAY,
+  defaultOffset: TILE_ICON_Y_OFFSET,
+  labelOffset: TILE_LABEL_Y_OFFSET,
+  labelFont: TILE_LABEL_FONT_SIZE,
+};
+
+const PAGED_LAYOUT: TileLayout = {
+  defaultDisplay: PAGED_ICON_DISPLAY,
+  defaultOffset: PAGED_ICON_Y_OFFSET,
+  labelOffset: PAGED_LABEL_Y_OFFSET,
+  labelFont: PAGED_LABEL_FONT_SIZE,
+};
+
+/** Gap between a tile's icon bottom and its label top, in logical px. */
+function iconLabelClearance(tile: GameTile, layout: TileLayout): number {
+  const display = tile.iconDisplay ?? layout.defaultDisplay;
+  const iconBottom = (tile.iconOffsetY ?? layout.defaultOffset) + display / 2;
+  const labelTop = layout.labelOffset - (layout.labelFont * LABEL_LINE_HEIGHT_RATIO) / 2;
+  return labelTop - iconBottom;
+}
 
 describe("GAME_TILES", () => {
   it("holds exactly 25 tiles with unique gameIds, sceneKeys, and tileKeys", () => {
@@ -70,8 +114,26 @@ describe("GAME_TILES", () => {
       "number-order",
     ]);
     for (const tile of overridden) {
-      expect(tile.iconDisplay).toBe(52);
+      expect(tile.iconDisplay).toBe(60);
       expect(tile.iconOffsetY).toBe(-44);
+    }
+
+    // FR-1 / AC-1: no tile below 58px and at most 6px of spread across all 25.
+    const displays = GAME_TILES.map((tile) => tile.iconDisplay ?? TILE_ICON_DISPLAY);
+    for (const tile of GAME_TILES) {
+      expect(tile.iconDisplay ?? TILE_ICON_DISPLAY, tile.gameId).toBeGreaterThanOrEqual(58);
+    }
+    expect(Math.max(...displays) - Math.min(...displays)).toBeLessThanOrEqual(6);
+
+    // FR-2 / AC-2: both layouts clear the label by >= 4px for every tile.
+    for (const tile of GAME_TILES) {
+      expect(iconLabelClearance(tile, WIDE_LAYOUT), `${tile.gameId} (wide)`).toBeGreaterThanOrEqual(
+        ICON_LABEL_CLEARANCE,
+      );
+      expect(
+        iconLabelClearance(tile, PAGED_LAYOUT),
+        `${tile.gameId} (paged)`,
+      ).toBeGreaterThanOrEqual(ICON_LABEL_CLEARANCE);
     }
   });
 

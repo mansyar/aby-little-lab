@@ -32,9 +32,10 @@ export const TILE_SPACING = 22;
  */
 export const TILE_ROW_SPACING = 18;
 /**
- * Today's-picks ribbon row (px): a textless row of icon-only tiles reusing
- * the grid tile height — the ribbon follows the grid-tile touch-floor
- * precedent (116 logical), not the 84px chip precedent. Its top edge sits
+ * Today's-picks ribbon row (px): a row of labelled tiles reusing the grid
+ * tile height — each pick pairs its icon with a board-named text label beneath
+ * it — following the grid-tile touch-floor precedent (116 logical), not the
+ * 84px chip precedent. Its top edge sits
  * flush below the chip band (CHIP_ROW_CENTER_Y 66 + CHIP_HEIGHT 84 / 2 =
  * 108); the band's hit zones end there, so ribbon tiles stay fully tappable
  * and no chip zone swallows ribbon taps. Tiles are wider than grid tiles so
@@ -46,8 +47,12 @@ export const RIBBON_TILE_HEIGHT = TILE_HEIGHT;
 export const RIBBON_TILE_SPACING = 24;
 /** Display size of the game icon artwork on a ribbon tile (px). */
 export const RIBBON_ICON_DISPLAY = 72;
-/** Vertical offset of the ribbon icon from the tile center (px): icon-only, centered. */
-export const RIBBON_ICON_Y_OFFSET = 0;
+/** Vertical offset of the ribbon icon from the tile center (px): lifted for its label. */
+export const RIBBON_ICON_Y_OFFSET = -16;
+/** Vertical offset of the ribbon label below the tile center (px). */
+export const RIBBON_LABEL_Y_OFFSET = 36;
+/** Font size of the ribbon label (px): above the 15px legibility floor. */
+export const RIBBON_LABEL_FONT_SIZE = 16;
 /**
  * Top edge of the wide board (px): one ribbon row plus one row gap below
  * RIBBON_TOP (108 + 116 + 18 = 242), so row 0 tiles are fully tappable and
@@ -64,6 +69,8 @@ export const TILE_ICON_TEXTURE_SIZE = textureSizeFor("tile_shape_sorter");
 export const TILE_ICON_Y_OFFSET = -40;
 /** Vertical offset of the secondary text label below the tile center (px). */
 export const TILE_LABEL_Y_OFFSET = 20;
+/** Font size of the secondary text label on wide tiles (px). */
+export const TILE_LABEL_FONT_SIZE = 17;
 
 /** Delay between consecutive entrance elements (ms). */
 export const ENTRANCE_STAGGER = 40;
