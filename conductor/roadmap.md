@@ -36,7 +36,7 @@
 | RM-31 | Add co-play prompts for the remaining talk-rich games | feature | medium | — | — | user |
 | RM-32 | Show 28-day activity trends in parent Progress | feature | medium | RM-27 | — | user |
 | RM-33 | Deepen Shadow Match and Animal Trace content pools | feature | medium | — | — | user |
-| RM-38 | Raise hub tile icon legibility and label the picks ribbon | chore | medium | — | — | user |
+| RM-38 | Raise hub tile icon legibility and label the picks ribbon | chore | medium | - | [20261215-hub-tile-legibility](./tracks/20261215-hub-tile-legibility/index.md) | user |
 | RM-40 | Run an all-assets fidelity pass across art, sound, and speech | chore | medium | RM-38 | — | user |
 | RM-41 | Fix product.md drift: missing Repeat Machine entry and stale narrator/adaptive lists | chore | medium | — | — | user |
 | RM-42 | Keep the shell bundle inside the 190 kB watch (191.9 kB at v1.29.0 candidate) | chore | medium | — | — | user |
