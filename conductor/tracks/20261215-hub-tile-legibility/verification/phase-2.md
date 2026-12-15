@@ -53,3 +53,12 @@ All artifacts were produced at head `0f7c57201760426a9627c50026f2b45bbc3843c8`.
 - The ribbon tile keeps its 176x116 tap target (well above the 44 px floor); the icon was lifted 16 px and the label placed 36 px below centre so both fit inside the tile.
 - `pnpm verify` reported the shell entry chunk at 192.7 kB, under the 200 kB NFR-1 ceiling; no dependencies, persisted state, settings, audio or captions changed.
 - Screenshots were captured from the real built app; the first-visit offline toast and parent guide card were dismissed using the bridge's published buttons so the ribbon was unobstructed.
+
+## Primary verification
+
+- **Command:** `pnpm verify:quick` — primary agent, independent re-run of the phase Verification command.
+- **Exit:** 0
+- **Result:** pass — `pnpm check` (Biome, 436 files clean), `pnpm typecheck` (app + e2e clean), and `vitest related --run --coverage.enabled=false --passWithNoTests` over the 11 changed source files (90 of 188 test files, 1,919 tests passed).
+- **Independent guard:** `ok=true`; working tree clean; no state/secret violations; `can_squash=true`; all three reported out-of-Touches deviations (`HubScene.ts`, `hubScene.test.ts`, `tile_fix_it_machine.svg`) reviewed as the smallest necessary changes for ribbon decoration ownership, AC-3 test coverage under the frozen docs-count truth, and art living in SVG assets rather than `src/game/art/`.
+- **Visual spot-check:** primary read `hub-1280x1024.png` and `hub-robot-tiles.png`; ribbon picks are labelled under their icons and the two robot tiles are visibly distinct (grey robot + arrow vs teal robot + spanner).
+- **Primary checkpoint (squashed phase commit):** `fea4402e`.

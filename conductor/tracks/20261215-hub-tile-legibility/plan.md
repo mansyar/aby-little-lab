@@ -38,19 +38,22 @@
 - **Covers:** FR-3, FR-4, FR-5, AC-3, AC-4, AC-5
 - **Touches:** `src/game/hub/ribbonRow.ts`, `src/game/hub/hubGridConstants.ts`, `src/game/art/`, `src/__tests__/game/hub/`, `e2e/`
 - **Verification:** `pnpm verify:quick`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** fea4402e
+- **Evidence:** conductor/tracks/20261215-hub-tile-legibility/verification/phase-2.md
 
-- [ ] **P2.T1: Label every ribbon pick** — covers: FR-3
-  - [ ] **P2.T1.1: Render one label per pick beneath the icon, text equal to the board label, font size at least 15 px**
-  - [ ] **P2.T1.2: Own the labels in the ribbon row so entrance, time-up dimming and teardown handle them**
-  - [ ] **P2.T1.3: Keep the tile tap target at least 44 px in both dimensions**
-- [ ] **P2.T2: Make the two robot tiles distinguishable** — covers: FR-4
-  - [ ] **P2.T2.1: Add a persistent art difference to one of `robot-path` / `fix-it-machine` using an existing-image edit**
-  - [ ] **P2.T2.2: Confirm both silhouettes stay distinct at the 160 px texture size**
-- [ ] **P2.T3: Prove both changes** — covers: FR-3, FR-4, FR-5
-  - [ ] **P2.T3.1: Test one label per pick, matching text, and destruction with the row**
-  - [ ] **P2.T3.2: Capture screenshot evidence for the board and ribbon at 1280x1024 and phone portrait**
-  - [ ] **P2.T3.3: Confirm gesture, filter, swipe, album and shelf suites pass unchanged**
+- [x] **P2.T1: Label every ribbon pick** — covers: FR-3
+  - [x] **P2.T1.1: Render one label per pick beneath the icon, text equal to the board label, font size at least 15 px**
+  - [x] **P2.T1.2: Own the labels in the ribbon row so entrance, time-up dimming and teardown handle them**
+  - [x] **P2.T1.3: Keep the tile tap target at least 44 px in both dimensions**
+- [x] **P2.T2: Make the two robot tiles distinguishable** — covers: FR-4
+  - [x] **P2.T2.1: Add a persistent art difference to one of `robot-path` / `fix-it-machine` using an existing-image edit**
+  - [x] **P2.T2.2: Confirm both silhouettes stay distinct at the 160 px texture size**
+- [x] **P2.T3: Prove both changes** — covers: FR-3, FR-4, FR-5
+  - [x] **P2.T3.1: Test one label per pick, matching text, and destruction with the row**
+  - [x] **P2.T3.2: Capture screenshot evidence for the board and ribbon at 1280x1024 and phone portrait**
+  - [x] **P2.T3.3: Confirm gesture, filter, swipe, album and shelf suites pass unchanged**
 
 <!--
 Review fixes are appended by `conductor-review` as `## Phase R1: Review Fixes`.
