@@ -3,20 +3,22 @@
 - **Track:** 20261215-hub-tile-legibility — Raise hub tile icon legibility and label the picks ribbon
 - **Branch:** `t3/hub-tile-legibility`
 - **Date:** 2026-12-15
-- **Tree verified:** final phase checkpoint `fea4402e` plus Conductor-only state commits (`bc2918ed`); `git diff --name-only fea4402e..HEAD -- . ':!conductor'` is empty, so no source changed after the last phase gate.
+- **Tree verified:** final code checkpoint `df32eb52` (review-fix R1) plus Conductor-only state commits through `42cbdd71`; no non-`conductor/` file changed after `df32eb52`.
 - **Result:** pass
 
 ## Reused layers
 
-No non-`conductor/` file changed after the Phase 2 checkpoint, so the layers
-already proven there are reused rather than re-run for a second time in the
-phases:
+Layers were proven once per phase and reused at the integrated gate; after the
+review-fix round, the R1 delegate re-ran the full gate and the primary re-ran
+the quick gate on the final `df32eb52` tree. No non-`conductor/` file changed
+after that checkpoint.
 
 | Layer | Source phase | Checkpoint | Evidence |
 | --- | --- | --- | --- |
 | Phase 1 quick loop + parity/clearance guards | Phase 1 | `6aeb975b` | `verification/phase-1.md` |
 | Phase 2 quick loop + ribbon label / robot-art guards | Phase 2 | `fea4402e` | `verification/phase-2.md` |
 | Visual smoke (built app boots, ribbon labelled, robots distinct) | Phase 2 | `0f7c5720` | `.conductor/evidence/20261215-hub-tile-legibility/capture.mjs` and the three PNG captures |
+| Review fixes F1–F3 + re-run quick/full gates | Phase R1 | `df32eb52` | `verification/phase-R1.md` |
 
 ## Commands run here
 
