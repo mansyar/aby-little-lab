@@ -17,6 +17,7 @@ import {
   TILE_ICON_DISPLAY,
   TILE_ICON_TEXTURE_SIZE,
   TILE_ICON_Y_OFFSET,
+  TILE_LABEL_FONT_SIZE,
   TILE_LABEL_Y_OFFSET,
   TILE_WIDTH,
 } from "./hubGridConstants";
@@ -145,7 +146,7 @@ export function buildWideGrid(grid: HubGrid): void {
       y + TILE_LABEL_Y_OFFSET,
       GAME_TILES[i].label,
       textStyle({
-        fontSize: "17px",
+        fontSize: `${TILE_LABEL_FONT_SIZE}px`,
         color: "#ffffff",
       }),
     );

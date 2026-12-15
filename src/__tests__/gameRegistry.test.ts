@@ -103,7 +103,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "alphabet-match",
     label: "Find the Letter",
     tileKey: "tile_alphabet",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -111,7 +111,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "word-match",
     label: "Find the Word",
     tileKey: "tile_word_match",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -119,7 +119,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "word-builder",
     label: "Build the Word",
     tileKey: "tile_word_builder",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -127,7 +127,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "how-many",
     label: "How Many?",
     tileKey: "tile_how_many",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -135,7 +135,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "first-sounds",
     label: "First Sounds",
     tileKey: "tile_first_sounds",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -143,7 +143,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "more-less",
     label: "More or Less",
     tileKey: "tile_more_less",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -151,7 +151,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "odd-one-out",
     label: "Odd One Out",
     tileKey: "tile_odd_one_out",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -159,7 +159,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "color-match",
     label: "Color Match",
     tileKey: "tile_color_match",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -167,7 +167,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "add-it-up",
     label: "Add It Up",
     tileKey: "tile_add_it_up",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -175,7 +175,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "take-away",
     label: "Take Away",
     tileKey: "tile_take_away",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -183,7 +183,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "memory-match",
     label: "Memory Match",
     tileKey: "tile_memory_match",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -191,7 +191,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "decode-it",
     label: "Decode It",
     tileKey: "tile_decode_it",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {
@@ -199,7 +199,7 @@ const PRE_TRACK_GAME_TILES: readonly GameTile[] = [
     gameId: "number-order",
     label: "Number Order",
     tileKey: "tile_number_order",
-    iconDisplay: 52,
+    iconDisplay: 60,
     iconOffsetY: -44,
   },
   {

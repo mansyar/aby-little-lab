@@ -64,6 +64,8 @@ export const TILE_ICON_TEXTURE_SIZE = textureSizeFor("tile_shape_sorter");
 export const TILE_ICON_Y_OFFSET = -40;
 /** Vertical offset of the secondary text label below the tile center (px). */
 export const TILE_LABEL_Y_OFFSET = 20;
+/** Font size of the secondary text label on wide tiles (px). */
+export const TILE_LABEL_FONT_SIZE = 17;
 
 /** Delay between consecutive entrance elements (ms). */
 export const ENTRANCE_STAGGER = 40;
