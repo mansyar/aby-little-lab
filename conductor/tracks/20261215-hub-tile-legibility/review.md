@@ -5,7 +5,7 @@
 - **Branch:** `t3/hub-tile-legibility`
 - **Range:** `89df9eb6b3568f009967279db86ce41bc17ec61b..HEAD` (excluding `conductor/`)
 - **Date:** `2026-12-15T18:46:53+11:00`
-- **Verdict:** `PASS WITH FINDINGS` (round 1; strict mode — all findings to be fixed)
+- **Verdict:** `PASS` (round 2; all round-1 findings fixed, no new defects)
 
 ## Summary
 
@@ -15,9 +15,10 @@ clearance ≥ 23.8 px wide and ≥ 32 px paged), the Today's-picks ribbon render
 one board-named 16 px label per pick with entrance/dimming/teardown ownership,
 and `tile_fix_it_machine.svg` gains a persistent spanner motif distinct from
 `tile_robot_path.svg` at the 160 px tier. No Critical or High defects. One Medium
-finding (ribbon icons of overridden games can protrude into the chip band) and
-two Low findings (stale icon-only prose, missing scene-level dim assertion) are
-fixable and, under `review.strict: true`, are being fixed in Phase R1.
+finding (ribbon icons of overridden games could protrude into the chip band) and
+two Low findings (stale icon-only prose, missing scene-level dim assertion) were
+fixed in Phase R1 at checkpoint `df32eb52`. The round-2 delta review confirms
+all three resolved with no new defects, so the final verdict is `PASS`.
 
 ## Verification
 
@@ -114,3 +115,4 @@ Both phases are verified with checkpoints `6aeb975b` and `fea4402e`; P1.T1–P1.
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 2 | 0 (Phase R1 queued) |
+| 2 | PASS | 0 | 0 | 0 | 0 | 3 (F1, F2, F3 fixed at `df32eb52`) |
