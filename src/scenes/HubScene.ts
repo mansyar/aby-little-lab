@@ -36,7 +36,13 @@ import {
 } from "../game/hub/playTimeUi";
 import type { ArtKeyEntry } from "../game/hub/prewarm";
 import { createReplayCue } from "../game/hub/replayCue";
-import { buildRibbonRow, wireRibbonTileGesture } from "../game/hub/ribbonRow";
+import {
+  buildRibbonRow,
+  dimRibbonDecorations,
+  type RibbonDecoration,
+  restoreRibbonDecorations,
+  wireRibbonTileGesture,
+} from "../game/hub/ribbonRow";
 import {
   applyTimeUpLock as dimTilesForTimeUp,
   restoreTiles as restoreDimmedTiles,
@@ -115,8 +121,10 @@ export class HubScene extends Phaser.Scene {
   private ribbonTiles: Phaser.GameObjects.Rectangle[] = [];
   /** Game id per ribbon tile, parallel to `ribbonTiles` (the e2e bridge key). */
   private ribbonGameIds: string[] = [];
-  /** Every ribbon object (tiles + icons) owned by the ribbon row. */
+  /** Every ribbon object (tiles + icons + labels) owned by the ribbon row. */
   private ribbonObjects: Phaser.GameObjects.GameObject[] = [];
+  /** Ribbon art dimmed by alpha only, so icon display scale survives restore. */
+  private ribbonDecorations: RibbonDecoration[] = [];
 
   constructor() {
     super({ key: "Hub" });
@@ -150,10 +158,12 @@ export class HubScene extends Phaser.Scene {
         this.grid.applyTimeUpLock();
         // Ribbon tiles are not grid attract targets, so lock them explicitly.
         dimTilesForTimeUp(this.ribbonTiles);
+        dimRibbonDecorations(this.ribbonDecorations);
       },
       restoreTiles: () => {
         this.grid.restoreTiles();
         restoreDimmedTiles(this.ribbonTiles);
+        restoreRibbonDecorations(this.ribbonDecorations);
       },
       waveMascot: () => this.attract.waveMascot(),
       syncPrewarm: () => this.syncPrewarm(),
@@ -459,8 +469,12 @@ export class HubScene extends Phaser.Scene {
     this.ribbonTiles = row.tiles;
     this.ribbonGameIds = row.gameIds;
     this.ribbonObjects = row.objects;
+    this.ribbonDecorations = row.decorations;
     // A fresh row built after the daily cap locks like fresh grid tiles do.
-    if (this.playTime.isTimeUp()) dimTilesForTimeUp(this.ribbonTiles);
+    if (this.playTime.isTimeUp()) {
+      dimTilesForTimeUp(this.ribbonTiles);
+      dimRibbonDecorations(this.ribbonDecorations);
+    }
   }
 
   /** Destroys every ribbon object; safe to call when no row is up. */
@@ -469,6 +483,7 @@ export class HubScene extends Phaser.Scene {
     this.ribbonObjects = [];
     this.ribbonTiles = [];
     this.ribbonGameIds = [];
+    this.ribbonDecorations = [];
   }
 
   /** Ribbon visibility follows the board: shown unfiltered, hidden filtered. */

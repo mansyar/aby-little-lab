@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { dimRibbonDecorations, restoreRibbonDecorations } from "../../../game/hub/ribbonRow";
 import {
   applyTimeUpLock,
   type LockableTile,
@@ -29,6 +30,21 @@ describe("timeUpDim — lock", () => {
     }
     expect(TIME_UP_TILE_ALPHA).toBe(0.45);
     expect(TIME_UP_TILE_SCALE).toBe(0.97);
+
+    // FR-5: ribbon icons and labels dim by alpha only. Passing them through
+    // the scale-changing tile lock would destroy the icon's display scale.
+    const icon = { setAlpha: vi.fn(), setScale: vi.fn() };
+    const label = { setAlpha: vi.fn(), setScale: vi.fn() };
+    dimRibbonDecorations([icon, label]);
+    for (const decoration of [icon, label]) {
+      expect(decoration.setAlpha).toHaveBeenCalledWith(TIME_UP_TILE_ALPHA);
+      expect(decoration.setScale).not.toHaveBeenCalled();
+    }
+    restoreRibbonDecorations([icon, label]);
+    for (const decoration of [icon, label]) {
+      expect(decoration.setAlpha).toHaveBeenLastCalledWith(1);
+      expect(decoration.setScale).not.toHaveBeenCalled();
+    }
   });
 
   it("touches only the tiles that were passed (visible-page contract)", () => {

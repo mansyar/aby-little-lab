@@ -46,8 +46,12 @@ export const RIBBON_TILE_HEIGHT = TILE_HEIGHT;
 export const RIBBON_TILE_SPACING = 24;
 /** Display size of the game icon artwork on a ribbon tile (px). */
 export const RIBBON_ICON_DISPLAY = 72;
-/** Vertical offset of the ribbon icon from the tile center (px): icon-only, centered. */
-export const RIBBON_ICON_Y_OFFSET = 0;
+/** Vertical offset of the ribbon icon from the tile center (px): lifted for its label. */
+export const RIBBON_ICON_Y_OFFSET = -16;
+/** Vertical offset of the ribbon label below the tile center (px). */
+export const RIBBON_LABEL_Y_OFFSET = 36;
+/** Font size of the ribbon label (px): above the 15px legibility floor. */
+export const RIBBON_LABEL_FONT_SIZE = 16;
 /**
  * Top edge of the wide board (px): one ribbon row plus one row gap below
  * RIBBON_TOP (108 + 116 + 18 = 242), so row 0 tiles are fully tappable and

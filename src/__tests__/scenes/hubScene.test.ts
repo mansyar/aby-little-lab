@@ -238,6 +238,12 @@ import { deriveAlbumSlots } from "../../game/childStickerAlbum";
 import artGroupsSource from "../../game/hub/artGroups.ts?raw";
 import { wideGridOrigin, wideTileCenter } from "../../game/hub/gridLayout";
 import {
+  RIBBON_LABEL_FONT_SIZE,
+  RIBBON_LABEL_Y_OFFSET,
+  RIBBON_TILE_HEIGHT,
+  RIBBON_TOP,
+} from "../../game/hub/hubGridConstants";
+import {
   ART_KEYS_BY_GAME,
   type ArtKeyEntry,
   type StartArtPrewarmOptions,
@@ -1148,10 +1154,28 @@ describe("HubScene profile and hierarchy cohesion", () => {
     expect(iconKeys).toEqual(
       expected.map((id) => GAME_TILES.find((tile) => tile.gameId === id)?.tileKey),
     );
-    // Textless: no text objects on the ribbon centre row (y=166) — the band's
-    // other texts are the chip row above and the mascot bubble, not labels.
-    const rowTexts = mockRegistry.filter((obj) => obj.kind === "text" && obj.args?.[1] === 166);
-    expect(rowTexts).toHaveLength(0);
+    // FR-3: exactly one label per pick, named with the board label, beneath
+    // the icon and inside the 176x116 tile. Both tap-target dimensions clear
+    // the 44px floor.
+    const centerY = RIBBON_TOP + RIBBON_TILE_HEIGHT / 2;
+    const expectedLabels = expected.map(
+      (id) => GAME_TILES.find((tile) => tile.gameId === id)?.label,
+    );
+    const ribbonLabels = mockRegistry.filter(
+      (obj) => obj.kind === "text" && obj.args?.[1] === centerY + RIBBON_LABEL_Y_OFFSET,
+    );
+    expect(ribbonLabels).toHaveLength(3);
+    expect(ribbonLabels.map((obj) => obj.args?.[2])).toEqual(expectedLabels);
+    for (const label of ribbonLabels) {
+      const style = label.args?.[3] as { fontSize?: string } | undefined;
+      expect(style?.fontSize).toBe(`${RIBBON_LABEL_FONT_SIZE}px`);
+      expect(Number.parseInt(`${style?.fontSize}`, 10)).toBeGreaterThanOrEqual(15);
+      expect(label.setOrigin).toHaveBeenCalledWith(0.5);
+    }
+    for (const rect of ribbonRects()) {
+      expect(rect.args?.[2]).toBeGreaterThanOrEqual(44);
+      expect(rect.args?.[3]).toBeGreaterThanOrEqual(44);
+    }
   });
 
   it("launches the picked game when a ribbon tile is tapped, via the tile path", async () => {
@@ -1181,14 +1205,31 @@ describe("HubScene profile and hierarchy cohesion", () => {
     expect(ribbonRects()).toHaveLength(3);
 
     const grid = (scene as unknown as { grid: { setGroup: (group: string) => void } }).grid;
+    const rowLabels = mockRegistry.filter(
+      (obj) =>
+        obj.kind === "text" &&
+        obj.args?.[1] === RIBBON_TOP + RIBBON_TILE_HEIGHT / 2 + RIBBON_LABEL_Y_OFFSET,
+    );
+    expect(rowLabels).toHaveLength(3);
+
     grid.setGroup("thinking");
     for (const tile of ribbonRects()) {
       expect(tile.destroy).toHaveBeenCalled();
+    }
+    for (const label of rowLabels) {
+      expect(label.destroy).toHaveBeenCalled();
     }
 
     grid.setGroup("all");
     const restored = ribbonRects().filter((obj) => !(obj.destroy as MockFn).mock.calls.length);
     expect(restored).toHaveLength(3);
+    const liveLabels = mockRegistry.filter(
+      (obj) =>
+        obj.kind === "text" &&
+        obj.args?.[1] === RIBBON_TOP + RIBBON_TILE_HEIGHT / 2 + RIBBON_LABEL_Y_OFFSET &&
+        !(obj.destroy as MockFn).mock.calls.length,
+    );
+    expect(liveLabels).toHaveLength(3);
   });
 
   it("shows earned stickers on the shelf and dashed slots for unearned ones", () => {
