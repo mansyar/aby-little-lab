@@ -108,7 +108,7 @@ Both phases are verified with checkpoints `6aeb975b` and `fea4402e`; P1.T1–P1.
 
 ## Doc sync
 
-`pending` — no product, guideline or tech-stack statement was invalidated by this track; will be confirmed `none` after the fix round.
+`none` — no product, guideline or tech-stack statement was invalidated by this track or its review fixes; no doc file was changed.
 
 ## History
 
