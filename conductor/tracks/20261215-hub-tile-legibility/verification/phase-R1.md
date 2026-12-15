@@ -39,3 +39,11 @@ All commands were run synchronously in the foreground and waited for exit before
 - F3 reads the scene's live `ribbonDecorations` rather than scanning the mock registry so a rebuilt or destroyed row cannot skew the assertion; the "no scale change" proof checks that the tile lock's 0.97 scale was never applied to ribbon art, which is the regression the alpha-only helper exists to prevent.
 - Replaced the inline `0.45` literal in the existing tile-lock assertion with the imported `TIME_UP_TILE_ALPHA` constant so the tile and ribbon assertions share one source of truth.
 - `pnpm verify:quick` reported the same 11 changed source files and 90/90 files / 1,919/1,919 tests as the prior phases plus this fix; `pnpm verify` was fully green including all guards.
+
+## Primary verification
+
+- **Command:** `pnpm verify:quick` — primary agent, independent re-run of the phase Verification command.
+- **Exit:** 0
+- **Result:** pass — `pnpm check` (Biome, 436 files clean), `pnpm typecheck` (app + e2e clean), and `vitest related --run --coverage.enabled=false --passWithNoTests` over the 11 changed source files (90 of 188 test files, 1,919 tests passed).
+- **Independent guard:** `ok=true`; working tree clean; no state/secret violations; no changes outside the three R1 Touches files; `can_squash=true`.
+- **Primary checkpoint (squashed fix commit):** `df32eb52`.

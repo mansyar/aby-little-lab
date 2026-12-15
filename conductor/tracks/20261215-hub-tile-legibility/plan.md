@@ -62,12 +62,15 @@
 - **Covers:** F1, F2, F3
 - **Touches:** `src/game/hub/ribbonRow.ts`, `src/game/hub/hubGridConstants.ts`, `src/__tests__/scenes/hubScene.test.ts`
 - **Verification:** `pnpm verify:quick`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** df32eb52
+- **Evidence:** conductor/tracks/20261215-hub-tile-legibility/verification/phase-R1.md
 
-- [ ] **R1.T1: Anchor ribbon icons for overridden games** — covers: F1
-  - [ ] **R1.T1.1: Position ribbon icons relative to `RIBBON_ICON_Y_OFFSET`, preserving any per-tile delta from `TILE_ICON_Y_OFFSET`, so overridden icons stay inside the ribbon band and clear their label**
-  - [ ] **R1.T1.2: Assert in the existing ribbon test that an overridden game's ribbon icon top edge is >= `RIBBON_TOP` (108)**
-- [ ] **R1.T2: Refresh stale icon-only prose** — covers: F2
-  - [ ] **R1.T2.1: Update the `RIBBON_TOP` JSDoc and the existing ribbon test description to describe labelled ribbon tiles**
-- [ ] **R1.T3: Assert ribbon decoration dimming at scene level** — covers: F3
-  - [ ] **R1.T3.1: Extend the existing time-up test to assert ribbon icons and labels receive the dim alpha without a scale change, and restore on unlock**
+- [x] **R1.T1: Anchor ribbon icons for overridden games** — covers: F1
+  - [x] **R1.T1.1: Position ribbon icons relative to `RIBBON_ICON_Y_OFFSET`, preserving any per-tile delta from `TILE_ICON_Y_OFFSET`, so overridden icons stay inside the ribbon band and clear their label**
+  - [x] **R1.T1.2: Assert in the existing ribbon test that an overridden game's ribbon icon top edge is >= `RIBBON_TOP` (108)**
+- [x] **R1.T2: Refresh stale icon-only prose** — covers: F2
+  - [x] **R1.T2.1: Update the `RIBBON_TOP` JSDoc and the existing ribbon test description to describe labelled ribbon tiles**
+- [x] **R1.T3: Assert ribbon decoration dimming at scene level** — covers: F3
+  - [x] **R1.T3.1: Extend the existing time-up test to assert ribbon icons and labels receive the dim alpha without a scale change, and restore on unlock**
